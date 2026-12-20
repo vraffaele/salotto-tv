@@ -113,7 +113,7 @@ Screens.register('home', {
     Hero.render({ name: 'TV in diretta', kicker: 'In arrivo', description: 'Canali live, guida dei programmi e zapping veloce: è la prossima cosa che costruiamo per Salotto.' });
   },
   refreshContinue: function () {
-    var inner = $('home-inner'), sec = this.section, self = this;
+    var inner = $('home-inner'), sec = this.section;
     var list = sec === 'tv' ? [] : Progress.continueList().filter(function (e) { return sec === 'all' || e.type === sec; });
     var hadFocus = this.contRow && Nav.current && this.contRow.contains(Nav.current);
     if (this.contRow && this.contRow.parentNode) this.contRow.parentNode.removeChild(this.contRow);

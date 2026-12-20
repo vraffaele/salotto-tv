@@ -9,7 +9,7 @@ function setTransform(el, v) {
 }
 
 function ensureVisible(el) {
-  var child = el, p = el.parentElement;
+  var p = el.parentElement;
   while (p && p !== document.body) {
     var mode = p.getAttribute && p.getAttribute('data-scroll');
     if (mode === 'snapx') {
@@ -37,7 +37,6 @@ function ensureVisible(el) {
       if (r.top < pr.top + pad) p.scrollTop -= (pr.top + pad - r.top);
       else if (r.bottom > pr.bottom - pad) p.scrollTop += (r.bottom - (pr.bottom - pad));
     }
-    child = p;
     p = p.parentElement;
   }
 }
