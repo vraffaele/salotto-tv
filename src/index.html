@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080, user-scalable=no">
+<title>Salotto</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen">
+    <div class="hero-bg">
+      <div class="hero-layer" id="hero-a"></div>
+      <div class="hero-layer" id="hero-b"></div>
+      <div class="hero-shade"></div>
+    </div>
+    <div class="nav">
+      <div class="brand"><img src="img/logo.png" class="brand-mark" alt=""><span class="brand-word">Salotto</span></div>
+      <div class="tabs" id="section-tabs">
+        <div class="tile focusable selected" id="tab-all" data-section="all"><span class="tile-label">Home</span></div>
+        <div class="tile focusable" id="tab-movie" data-section="movie"><span class="tile-label">Film</span></div>
+        <div class="tile focusable" id="tab-series" data-section="series"><span class="tile-label">Serie</span></div>
+        <div class="tile focusable" id="tab-tv" data-section="tv"><span class="tile-label">TV</span><span class="tile-dot"></span></div>
+        <div class="tile-ink" id="tile-ink"></div>
+      </div>
+      <div class="nav-right">
+        <div class="icon-btn focusable" id="tab-search"><span class="ico ico-search"></span><span class="btn-label">Cerca</span></div>
+        <div class="icon-btn focusable only-icon" id="tab-settings"><span class="ico ico-gear"></span></div>
+      </div>
+    </div>
+    <div class="hero-info" id="hero-info">
+      <div id="h-kicker" class="h-kicker"></div>
+      <div id="h-title" class="h-title"></div>
+      <div id="h-chips" class="chips"></div>
+      <div id="h-desc" class="h-desc"></div>
+    </div>
+    <div class="home-rows" id="home-rows" data-scroll="snapy"><div class="rows-inner" id="home-inner"></div></div>
+  </div>
+
+  <!-- CERCA -->
+  <div id="screen-search" class="screen">
+    <div class="search-bg"></div>
+    <div class="kb-panel">
+      <div class="kb-kicker"><span class="ico ico-search"></span>Cerca</div>
+      <div class="kb-query" id="kb-query"><span id="kb-text" class="kb-text"></span><span class="caret"></span><span id="kb-ph" class="kb-ph">Film, serie, attori…</span></div>
+      <div class="kb-grid" id="kb-grid"></div>
+      <div id="search-status" class="search-status"></div>
+    </div>
+    <div class="search-rows" id="search-rows" data-scroll="snapy"><div class="rows-inner" id="search-inner"></div></div>
+  </div>
+
+  <!-- DETTAGLIO -->
+  <div id="screen-detail" class="screen">
+    <div class="kb-wrap"><div class="kb" id="d-bg"></div></div>
+    <div class="detail-shade"></div>
+    <div class="detail-body" data-scroll="y" id="d-scroll">
+      <div class="detail-head">
+        <div id="d-title" class="d-title"></div>
+        <div id="d-chips" class="chips"></div>
+        <div class="d-fold">
+          <div id="d-desc" class="d-desc"></div>
+          <div id="d-credits" class="d-credits"></div>
+        </div>
+        <div id="d-actions" class="d-actions"></div>
+      </div>
+      <div id="d-series" class="d-series">
+        <div class="seasons" id="d-seasons-wrap" data-scroll="snapx"><div class="seasons-inner" id="d-seasons"></div></div>
+        <div class="row-items ep-row" data-scroll="snapx"><div class="row-inner" id="d-episodes"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SORGENTI -->
+  <div id="screen-streams" class="screen">
+    <div class="s-bg" id="s-bg"></div>
+    <div class="s-shade"></div>
+    <div class="s-head">
+      <div class="s-poster" id="s-poster"></div>
+      <div class="s-headtext">
+        <div class="s-kicker">Scegli la sorgente</div>
+        <div class="s-title" id="s-title"></div>
+        <div class="s-sub" id="s-sub"></div>
+        <div id="s-status" class="status"><span class="dots"><i></i><i></i><i></i></span> Cerco le sorgenti…</div>
+      </div>
+    </div>
+    <div id="s-list" class="stream-list" data-scroll="y"></div>
+  </div>
+
+  <!-- IMPOSTAZIONI -->
+  <div id="screen-settings" class="screen">
+    <div class="settings-bg"></div>
+    <div class="settings-head"><div class="page-title">Impostazioni</div></div>
+    <div id="set-body" class="settings" data-scroll="y"></div>
+  </div>
+
+  <!-- PLAYER -->
+  <div id="screen-player" class="screen">
+    <object id="av-player" type="application/avplayer"></object>
+    <div id="p-subs" class="p-subs"></div>
+    <div id="p-spinner" class="spinner"><div class="ring"></div><div id="p-buf" class="buf"></div></div>
+    <div id="p-osd" class="osd">
+      <div class="osd-top">
+        <div class="osd-titles"><div id="p-title" class="p-title"></div><div id="p-sub" class="p-sub"></div></div>
+        <div id="p-clock" class="p-clock"></div>
+      </div>
+      <div class="osd-bottom">
+        <div class="osd-row1"><div id="p-state" class="p-state"></div><div id="p-ends" class="p-ends"></div></div>
+        <div class="bar"><div id="p-fill" class="fill"><div class="knob"></div></div><div id="p-seek" class="seekmark"><div id="p-seek-t" class="seek-t"></div></div></div>
+        <div class="osd-row"><div id="p-time" class="p-time"></div><div id="p-remain" class="p-remain"></div></div>
+        <div class="p-hint"><b>◀ ▶</b> salta &nbsp;·&nbsp; <b>OK</b> pausa &nbsp;·&nbsp; <b>▲</b> audio e sottotitoli &nbsp;·&nbsp; <b>Indietro</b> esci</div>
+      </div>
+    </div>
+    <div id="p-pause" class="p-pause">
+      <div class="pp-box">
+        <div class="pp-kicker">Stai guardando</div>
+        <div id="pp-title" class="pp-title"></div>
+        <div id="pp-sub" class="pp-sub"></div>
+        <div id="pp-desc" class="pp-desc"></div>
+      </div>
+    </div>
+    <div id="p-next" class="p-next">
+      <div class="pn-thumb" id="pn-thumb"></div>
+      <div class="pn-text">
+        <div class="pn-k" id="pn-k">Prossimo episodio</div>
+        <div class="pn-title" id="pn-title"></div>
+        <div class="pn-bar"><div id="pn-fill" class="pn-fill"></div></div>
+        <div class="pn-hint"><b>OK</b> guarda ora &nbsp;·&nbsp; <b>Indietro</b> annulla</div>
+      </div>
+    </div>
+    <div id="p-menu" class="p-menu">
+      <div class="menu-col"><div class="menu-h">Audio</div><div id="m-audio"></div></div>
+      <div class="menu-col"><div class="menu-h">Sottotitoli</div><div id="m-subs" data-scroll="y" class="menu-scroll"></div></div>
+    </div>
+    <div id="p-error" class="p-error"></div>
+  </div>
+
+</div>
+
+<div id="clock" class="clock"></div>
+<div id="toast" class="toast"></div>
+<pre id="log" class="log"></pre>
+
+<div id="splash" class="splash">
+  <div class="splash-glow"></div>
+  <div class="splash-center">
+    <img src="img/logo.png" class="splash-mark" alt="">
+    <div class="splash-word">Salotto</div>
+    <div class="splash-bar"><div></div></div>
+  </div>
+</div>
+
+<!-- core -->
+<script src="js/core/util.js"></script>
+<script src="js/core/log.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/net.js"></script>
+<script src="js/core/addons.js"></script>
+<script src="js/core/account.js"></script>
+<script src="js/core/progress.js"></script>
+<script src="js/core/media.js"></script>
+<!-- ui -->
+<script src="js/ui/nav.js"></script>
+<script src="js/ui/lazy.js"></script>
+<script src="js/ui/components.js"></script>
+<!-- player -->
+<script src="js/player/html5-fallback.js"></script>
+<script src="js/player/subtitles.js"></script>
+<script src="js/player/player.js"></script>
+<!-- screens -->
+<script src="js/screens/router.js"></script>
+<script src="js/screens/common.js"></script>
+<script src="js/screens/home.js"></script>
+<script src="js/screens/search.js"></script>
+<script src="js/screens/detail.js"></script>
+<script src="js/screens/streams.js"></script>
+<script src="js/screens/player.js"></script>
+<script src="js/screens/settings.js"></script>
+<!-- avvio -->
+<script src="js/main.js"></script>
+</body>
+</html>
