@@ -6,6 +6,16 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **TV in diretta** nella sezione TV: canali da una playlist M3U con il programma in onda e il
+  successivo dalla guida XMLTV (anche `.gz`, letta in streaming e filtrata sui canali della playlist).
+  Fonti predefinite: canali italiani gratuiti di Free-TV/IPTV e guida di epgshare01, modificabili
+  in *Impostazioni → TV in diretta*.
+- Zapping col telecomando: ▲▼ e P+/P−, numeri dei canali, PRE-CH, elenco canali laterale con OK,
+  banner con orari e avanzamento del programma, preferiti col tasto rosso, ultimo canale ricordato.
+- Se un canale non parte si prova l'indirizzo di riserva; se il segnale cade si riprova una volta.
+- `npm run test:tv`: test dei parser M3U e XMLTV, anche in CI.
+
 ### Modificato
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
   invece di quattro file grandi. Il comportamento dell'app non cambia.
