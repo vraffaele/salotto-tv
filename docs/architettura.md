@@ -1,0 +1,73 @@
+# Architettura
+
+## Vincoli di partenza
+
+- **Motore web**: i Samsung Tizen 2018 hanno Chromium 56. Niente moduli ES, niente bundler:
+  l'app è un insieme di script classici caricati in ordine da `index.html`, scritti in ES5
+  (più `Promise` e `fetch`, che su Chromium 56 ci sono).
+- **Telecomando**: tutta l'interfaccia si usa con frecce, OK e Indietro. Non c'è mouse né touch.
+- **Prestazioni**: la GPU del TV regge bene `transform` e `opacity`, male tutto il resto.
+  Le animazioni usano solo quelle; c'è un'impostazione "Effetti grafici: Leggeri" per i TV più lenti.
+- **Nessun server**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+
+## Ordine di caricamento
+
+Ogni file dichiara i propri globali con `var`/`function` di primo livello e può usare quelli
+dei file caricati prima. I file caricati dopo si possono usare solo dentro funzioni chiamate più tardi
+(non durante il caricamento). L'ordine è quello di `src/index.html`:
+
+| Cartella | File | Contenuto |
+|---|---|---|
+| `core/` | `util.js` | `APP_VERSION`, codici dei tasti (`KEY`), `$`, `h`, formattazione, `toast` |
+| | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Mostra log tecnico*), errori globali |
+| | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
+| | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
+| | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
+| | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
+| | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
+| | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
+| `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
+| | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
+| | `components.js` | righe, card, bottoni, pill |
+| `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
+| | `subtitles.js` | parser SRT/VTT |
+| | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
+| `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
+| | `common.js` | utilità condivise, sfondo `Hero` |
+| | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
+| | `main.js` | gestione dei tasti e avvio |
+
+`npm run check` verifica che ogni file sia caricato da `index.html` e che nessun globale sia
+dichiarato due volte; ESLint conosce i globali degli altri file leggendoli dal sorgente.
+
+## Schermate
+
+Ogni schermata è un oggetto registrato con `Screens.register('nome', { show, hide, resume, leave, onKey… })`
+e corrisponde a un `<div id="screen-nome">` in `index.html`. `Screens.push(nome, parametri)` la apre,
+`Screens.back()` torna alla precedente e ripristina il fuoco dov'era.
+
+## Protocollo addon
+
+Salotto implementa il lato client del protocollo pubblico degli addon Stremio:
+
+1. legge il `manifest.json` di ogni addon (risorse, tipi, prefissi degli id, cataloghi);
+2. per ogni richiesta sceglie solo gli addon che dichiarano di supportarla (`Addons.supports`);
+3. chiede `catalog`, `meta`, `stream` e `subtitles` con URL del tipo
+   `<base>/<risorsa>/<tipo>/<id>[/<extra>].json`.
+
+Cinemeta è sempre presente come fonte di schede; se al primo avvio la rete non risponde
+si usa una copia minima del suo manifest.
+
+## Dati salvati sul TV
+
+Tutto in `localStorage`, con prefisso `salotto.`:
+
+| Chiave | Contenuto |
+|---|---|
+| `addons` | addon installati (URL e manifest) |
+| `authKey`, `user` | sessione dell'account Stremio |
+| `progress` | punto di visione per video (massimo 400 voci) |
+| `lang`, `autoNext`, `lite` | impostazioni |
+
+Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:
+un id diverso è un'altra app per il TV, che riparte senza dati.

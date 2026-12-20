@@ -1,0 +1,462 @@
+/* Salotto — player AVPlay (decoder hardware Samsung). */
+'use strict';
+
+/* ---------- Player ---------- */
+var Player = {
+  av: null, p: null, state: 'idle', time: 0, duration: 0,
+  pendingSeek: null, seekStreak: 0, lastSeekAt: 0,
+  menuOpen: false, errorShown: false,
+  audioTracks: [], subs: null,
+
+  start: function (p) {
+    // p: { url, title, subtitle, meta, video, type, videoId, startAt, nextVideo }
+    var self = this;
+    this.p = p; this.time = (p.startAt || 0) * 1000; this.duration = 0; this.state = 'loading';
+    this.pendingSeek = null; this.errorShown = false; this.audioTracks = [];
+    this.subs = { mode: 'none', cues: [], offset: 0, external: [], embedded: [], activeKey: 'none' };
+    this.lastSub = '';
+    this.next = { stream: null, prefetched: false, shown: false, dismissed: false };
+    $('p-next').classList.remove('show');
+    $('screen-player').classList.remove('next-on');
+    this.hidePauseInfo();
+    var art = artFor(p.meta || {});
+    setTitle($('p-title'), p.title || '', art.logo, 'p-name');
+    $('p-sub').textContent = p.subtitle || '';
+    $('p-error').classList.remove('show');
+    this.setSubText('');
+    this.spinner(true);
+    this.showOsd(true);
+    this.av = (window.webapis && webapis.avplay) ? webapis.avplay : Html5AV;
+    var av = this.av;
+    Log.info('play', p.url);
+    try { av.stop(); } catch (e) {}
+    try { av.close(); } catch (e) {}
+    try {
+      av.open(p.url);
+      var scale = 1920 / (window.innerWidth || 1920);
+      av.setDisplayRect(0, 0, Math.round(1920 * scale), Math.round(1080 * scale));
+      try { av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX'); } catch (e) {}
+      av.setListener({
+        onbufferingstart: function () { self.spinner(true); },
+        onbufferingprogress: function (pct) { $('p-buf').textContent = pct ? pct + '%' : ''; },
+        onbufferingcomplete: function () { self.spinner(false); },
+        oncurrentplaytime: function (ms) { if (ms > 0) self.time = ms; self.renderProgress(); self.checkNext(); },
+        onstreamcompleted: function () { self.onEnded(); },
+        onerror: function (err) { Log.error('avplay', err); self.fail('Errore di riproduzione (' + err + ').'); },
+        onevent: function (type, data) { Log.info('avplay evento', type, data); },
+        onsubtitlechange: function (duration, text) { if (self.subs.mode === 'embedded') self.embeddedSub(text, duration); },
+        ondrmevent: function () {}
+      });
+      av.prepareAsync(function () {
+        if (self.p !== p) return;
+        self.duration = av.getDuration() || 0;
+        self.loadTracks();
+        av.play();
+        self.state = 'playing';
+        if (p.startAt > 5) {
+          av.seekTo(Math.floor(p.startAt * 1000), function () { self.spinner(false); }, function (e) { Log.error('seek iniziale', e); });
+        } else self.spinner(false);
+        self.showOsd();
+      }, function (err) {
+        Log.error('prepare', err);
+        self.fail('Impossibile aprire il video (' + err + '). Prova un\'altra sorgente.');
+      });
+    } catch (e) {
+      Log.error('player', e.message);
+      this.fail('Errore: ' + e.message);
+    }
+    this.loadExternalSubs();
+    clearInterval(this.saveTimer); clearInterval(this.subTimer);
+    this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);
+    this.subTimer = setInterval(function () { self.updateExternalSub(); }, 200);
+  },
+
+  stop: function () {
+    this.saveProgress();
+    clearInterval(this.saveTimer); clearInterval(this.subTimer);
+    clearTimeout(this.seekTimer); clearTimeout(this.osdTimer); clearTimeout(this.embTimer);
+    this.pendingSeek = null;
+    clearTimeout(this.pauseTimer);
+    this.hidePauseInfo();
+    $('p-next').classList.remove('show');
+    if (this.av) {
+      try { this.av.stop(); } catch (e) {}
+      try { this.av.close(); } catch (e) {}
+    }
+    this.state = 'idle';
+    this.p = null;
+    this.setSubText('');
+    this.closeMenu();
+    $('p-error').classList.remove('show');
+    this.errorShown = false;
+    this.spinner(false);
+  },
+
+  /* ---- stato e OSD ---- */
+  spinner: function (on) { $('p-spinner').classList.toggle('show', !!on); if (!on) $('p-buf').textContent = ''; },
+  fail: function (msg) {
+    this.spinner(false);
+    this.errorShown = true;
+    this.state = 'error';
+    var e = $('p-error');
+    e.textContent = msg + '\n\nPremi OK o Indietro per tornare alle sorgenti.';
+    e.classList.add('show');
+  },
+  showOsd: function (persistent) {
+    var osd = $('p-osd'), self = this;
+    osd.classList.add('show');
+    $('screen-player').classList.add('osd-on');
+    this.renderProgress();
+    clearTimeout(this.osdTimer);
+    if (!persistent && this.state === 'playing') {
+      this.osdTimer = setTimeout(function () {
+        if (self.menuOpen) return;
+        osd.classList.remove('show');
+        $('screen-player').classList.remove('osd-on');
+      }, 4000);
+    }
+  },
+  osdVisible: function () { return $('p-osd').classList.contains('show'); },
+  renderProgress: function () {
+    var d = this.duration, t = this.pendingSeek !== null ? this.pendingSeek : this.time;
+    $('p-fill').style.width = d ? Math.min(100, this.time / d * 100) + '%' : '0%';
+    var mark = $('p-seek');
+    if (this.pendingSeek !== null && d) {
+      mark.style.display = 'block';
+      mark.style.left = Math.min(100, t / d * 100) + '%';
+      $('p-seek-t').textContent = fmtTime(t / 1000);
+    } else mark.style.display = 'none';
+    $('p-time').textContent = fmtTime(t / 1000);
+    $('p-remain').textContent = d ? '−' + fmtTime(Math.max(0, d - t) / 1000) : '';
+    $('p-ends').textContent = d ? 'Finisce alle ' + clockText(new Date(Date.now() + Math.max(0, d - t))) : '';
+    $('p-clock').textContent = clockText();
+    var st = $('p-state');
+    if (this.state === 'paused') { st.textContent = 'In pausa'; st.className = 'p-state paused'; }
+    else if (this.pendingSeek !== null) { st.textContent = (t >= this.time ? '▶▶  +' : '◀◀  −') + fmtTime(Math.abs(t - this.time) / 1000); st.className = 'p-state seeking'; }
+    else { st.textContent = ''; st.className = 'p-state'; }
+  },
+
+  /* ---- schermata di pausa "Stai guardando" ---- */
+  showPauseInfo: function () {
+    var p = this.p;
+    if (!p || this.state !== 'paused' || this.menuOpen) return;
+    var art = artFor(p.meta || {});
+    setTitle($('pp-title'), p.meta.name, art.logo, 'pp-name');
+    $('pp-sub').textContent = p.video ? epLabel(p.video) + '  ' + (p.video.title || p.video.name || '') : (p.meta.releaseInfo || '');
+    $('pp-desc').textContent = (p.video && (p.video.overview || p.video.description)) || p.meta.description || '';
+    $('p-pause').classList.add('show');
+    $('screen-player').classList.add('pause-on');
+    $('p-osd').classList.remove('show');
+    $('screen-player').classList.remove('osd-on');
+  },
+  hidePauseInfo: function () { $('p-pause').classList.remove('show'); $('screen-player').classList.remove('pause-on'); },
+  pauseInfoVisible: function () { return $('p-pause').classList.contains('show'); },
+
+  /* ---- prossimo episodio ---- */
+  checkNext: function () {
+    var p = this.p, n = this.next, self = this;
+    if (!p || !p.nextVideo || !this.duration || !Store.get('autoNext', true)) return;
+    var remain = (this.duration - this.time) / 1000;
+    if (!n.prefetched && remain < 120) {
+      n.prefetched = true;
+      var want = p.stream || {}, found = null;
+      Addons.streams(p.type, p.nextVideo.id, function (addon, streams) {
+        if (self.p !== p || found) return;
+        streams.forEach(function (s) {
+          if (found || !s.url || !/^https?:/i.test(s.url)) return;
+          var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
+          if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
+            found = { url: s.url, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
+          }
+        });
+        if (found) { n.stream = found; Log.info('prossimo episodio pronto', found.name); }
+      });
+    }
+    if (n.stream && !n.dismissed && remain <= 25 && remain > 0) {
+      if (!n.shown) {
+        n.shown = true;
+        var v = p.nextVideo, art = artFor(p.meta);
+        var th = $('pn-thumb'); th.innerHTML = '';
+        th.appendChild(Lazy.img(v.thumbnail || art.bg));
+        $('pn-title').textContent = epLabel(v) + '  ' + (v.title || v.name || '');
+        $('p-next').classList.add('show');
+        $('screen-player').classList.add('next-on');
+      }
+      $('pn-k').textContent = 'Prossimo episodio tra ' + Math.ceil(remain) + ' s';
+      $('pn-fill').style.width = Math.max(0, Math.min(100, (25 - remain) / 25 * 100)) + '%';
+    }
+  },
+  playNext: function () {
+    var p = this.p, n = this.next;
+    if (!p || !n.stream) return false;
+    this.time = this.duration;
+    this.saveProgress();
+    var v = p.nextVideo;
+    var np = {
+      url: n.stream.url, title: p.meta.name,
+      subtitle: epLabel(v) + '  ' + (v.title || v.name || ''),
+      meta: p.meta, video: v, type: p.type, videoId: v.id, startAt: 0,
+      nextVideo: nextEpisode(p.meta, v), stream: n.stream
+    };
+    Store.set('lastStream.' + p.meta.id, { addon: n.stream.addon, name: n.stream.name });
+    // la lista sorgenti, quando ci torni, mostrerà l'episodio nuovo
+    Screens.map.streams.stale = { meta: p.meta, video: v, type: p.type, videoId: v.id, startAt: 0 };
+    this.stop();
+    this.start(np);
+    toast('▶  ' + epLabel(v));
+    return true;
+  },
+
+  /* ---- comandi ---- */
+  togglePause: function () {
+    if (this.state === 'playing') {
+      try { this.av.pause(); } catch (e) {}
+      this.state = 'paused';
+      this.saveProgress();
+      this.showOsd(true);
+      var self = this;
+      clearTimeout(this.pauseTimer);
+      this.pauseTimer = setTimeout(function () { self.showPauseInfo(); }, 5000);
+    } else if (this.state === 'paused') {
+      clearTimeout(this.pauseTimer);
+      this.hidePauseInfo();
+      try { this.av.play(); } catch (e) {}
+      this.state = 'playing';
+      this.showOsd();
+    }
+  },
+  seekBy: function (sec, accelerate) {
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    var now = Date.now();
+    if (accelerate) {
+      this.seekStreak = (now - this.lastSeekAt < 450) ? this.seekStreak + 1 : 0;
+      if (this.seekStreak > 10) sec *= 6; else if (this.seekStreak > 4) sec *= 3;
+    }
+    this.lastSeekAt = now;
+    var base = this.pendingSeek !== null ? this.pendingSeek : this.time;
+    var max = this.duration ? this.duration - 3000 : base + sec * 1000;
+    this.pendingSeek = Math.max(0, Math.min(max, base + sec * 1000));
+    this.showOsd(this.state === 'paused');
+    var self = this;
+    clearTimeout(this.seekTimer);
+    this.seekTimer = setTimeout(function () {
+      var target = self.pendingSeek;
+      if (target === null) return;
+      self.spinner(true);
+      try {
+        self.av.seekTo(Math.floor(target), function () {
+          self.time = target; self.pendingSeek = null; self.spinner(false); self.renderProgress();
+        }, function (e) {
+          Log.error('seek', e); self.pendingSeek = null; self.spinner(false); self.renderProgress();
+        });
+      } catch (e) { Log.error('seek', e.message); self.pendingSeek = null; self.spinner(false); }
+    }, 700);
+  },
+
+  onKey: function (e) {
+    var k = e.keyCode;
+    if (this.errorShown) {
+      if (k === KEY.ENTER) { Screens.back(); return true; }
+      return false;
+    }
+    if (this.pauseInfoVisible()) {
+      this.hidePauseInfo();
+      if (k === KEY.ENTER || k === KEY.PLAY || k === KEY.PLAYPAUSE) { this.togglePause(); return true; }
+      this.showOsd(true);
+      return true;
+    }
+    if ($('p-next').classList.contains('show')) {
+      if (k === KEY.ENTER) { this.playNext(); return true; }
+      if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) { this.next.dismissed = true; $('p-next').classList.remove('show'); $('screen-player').classList.remove('next-on'); return true; }
+    }
+    if (this.menuOpen) {
+      if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE || k === KEY.GREEN || k === KEY.YELLOW) { this.closeMenu(); return true; }
+      return false; // frecce e OK li gestisce Nav dentro al menu
+    }
+    switch (k) {
+      case KEY.ENTER: case KEY.PLAYPAUSE: this.togglePause(); return true;
+      case KEY.PLAY: if (this.state === 'paused') this.togglePause(); return true;
+      case KEY.PAUSE: if (this.state === 'playing') this.togglePause(); return true;
+      case KEY.LEFT: this.seekBy(-10, true); return true;
+      case KEY.RIGHT: this.seekBy(10, true); return true;
+      case KEY.RW: this.seekBy(-60); return true;
+      case KEY.FF: this.seekBy(60); return true;
+      case KEY.CH_DOWN: this.seekBy(-300); return true;
+      case KEY.CH_UP: this.seekBy(300); return true;
+      case KEY.UP: case KEY.GREEN: case KEY.YELLOW: this.openMenu(); return true;
+      case KEY.DOWN: this.showOsd(); return true;
+      case KEY.STOP: Screens.back(); return true;
+      case KEY.BACK: case KEY.ESC: case KEY.BACKSPACE:
+        if (!this.osdVisible()) { this.showOsd(); toast('Premi di nuovo Indietro per uscire', 2000); return true; }
+        return false; // esce (Screens.back → stop)
+    }
+    return false;
+  },
+
+  /* ---- fine episodio / progressi ---- */
+  saveProgress: function () {
+    var p = this.p;
+    if (!p || !this.duration || this.time < 10000) return;
+    Progress.save({
+      metaId: p.meta.id, type: p.type, videoId: p.videoId,
+      name: p.meta.name, poster: p.meta.poster || artFor(p.meta).poster,
+      background: artFor(p.meta).bg, logo: p.meta.logo || '',
+      label: p.video ? epLabel(p.video) : '',
+      time: Math.floor(this.time / 1000), duration: Math.floor(this.duration / 1000),
+      isSeries: !!p.video, finished: this.time / this.duration > 0.92
+    });
+  },
+  onEnded: function () {
+    var p = this.p;
+    if (!p) return;
+    if (!this.next.dismissed && this.playNext()) return;
+    this.time = this.duration;
+    this.saveProgress();
+    var next = p.nextVideo;
+    Screens.back();
+    if (!next && Screens.top() && Screens.top().name === 'streams') Screens.back();  // film finito: torna alla scheda
+    if (next) {
+      var s = Screens.top();
+      if (s && s.name === 'streams') {
+        s.show({ meta: p.meta, video: next, type: p.type, videoId: next.id, startAt: 0 });
+        toast('Prossimo episodio: ' + epLabel(next));
+      }
+    }
+  },
+
+  /* ---- tracce audio / sottotitoli ---- */
+  loadTracks: function () {
+    var tracks = [];
+    try { tracks = this.av.getTotalTrackInfo() || []; } catch (e) { Log.error('tracce', e.message); }
+    this.audioTracks = []; this.subs.embedded = [];
+    for (var i = 0; i < tracks.length; i++) {
+      var t = tracks[i], info = {};
+      try { info = JSON.parse(t.extra_info); } catch (e) {}
+      if (t.type === 'AUDIO') this.audioTracks.push({ index: t.index, lang: info.language || '', codec: info.fourCC || '', ch: info.channels || '' });
+      else if (t.type === 'TEXT') this.subs.embedded.push({ index: t.index, lang: info.track_lang || info.language || '' });
+    }
+    Log.info('tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    this.autoSelect();
+  },
+  autoSelect: function () {
+    var pref = Store.get('lang', 'ita');
+    try { this.av.setSilentSubtitle(true); } catch (e) {}
+    if (pref === 'off') return;
+    var a = this.audioTracks.filter(function (t) { return langIs(t.lang, pref); })[0];
+    if (a) { this.selectAudio(a); return; }  // audio già nella tua lingua: niente sottotitoli
+    var emb = this.subs.embedded.filter(function (t) { return langIs(t.lang, pref); })[0];
+    if (emb) { this.selectSub('emb:' + emb.index); return; }
+    this.wantExternalLang = pref;  // appena arrivano i sottotitoli esterni scelgo quelli
+    this.tryAutoExternal();
+  },
+  tryAutoExternal: function () {
+    if (!this.wantExternalLang || this.subs.mode !== 'none') return;
+    var pref = this.wantExternalLang;
+    var ext = this.subs.external.filter(function (s) { return langIs(s.lang, pref); })[0];
+    if (ext) { this.wantExternalLang = null; this.selectSub('ext:' + this.subs.external.indexOf(ext)); }
+  },
+  loadExternalSubs: function () {
+    var p = this.p, self = this;
+    Addons.subtitles(p.type, p.videoId).then(function (list) {
+      if (self.p !== p) return;
+      var pref = Store.get('lang', 'ita');
+      list.sort(function (a, b) { return (langIs(b.lang, pref) ? 1 : 0) - (langIs(a.lang, pref) ? 1 : 0); });
+      self.subs.external = list.slice(0, 40);
+      Log.info('sottotitoli esterni', self.subs.external.length);
+      self.tryAutoExternal();
+    });
+  },
+  selectAudio: function (t) {
+    try { this.av.setSelectTrack('AUDIO', t.index); this.currentAudio = t.index; }
+    catch (e) { Log.error('audio', e.message); toast('Traccia audio non selezionabile'); }
+  },
+  selectSub: function (key) {
+    var self = this, p = this.p;
+    this.subs.activeKey = key;
+    this.subs.cues = [];
+    this.setSubText('');
+    if (key === 'none') {
+      this.subs.mode = 'none';
+      try { this.av.setSilentSubtitle(true); } catch (e) {}
+      return;
+    }
+    if (key.indexOf('emb:') === 0) {
+      this.subs.mode = 'embedded';
+      try { this.av.setSilentSubtitle(false); this.av.setSelectTrack('TEXT', +key.slice(4)); }
+      catch (e) { Log.error('sub interni', e.message); toast('Sottotitolo non disponibile'); }
+      return;
+    }
+    var s = this.subs.external[+key.slice(4)];
+    if (!s) return;
+    try { this.av.setSilentSubtitle(true); } catch (e) {}
+    this.subs.mode = 'external';
+    fetchText(s.url).then(function (txt) {
+      if (self.p !== p || self.subs.activeKey !== key) return;
+      self.subs.cues = parseSubs(txt);
+      Log.info('sottotitoli caricati', s.lang, self.subs.cues.length, 'righe');
+      if (!self.subs.cues.length) toast('File sottotitoli vuoto o non leggibile');
+    }, function (e) { Log.error('sub esterni', e.message); toast('Impossibile scaricare i sottotitoli'); });
+  },
+  updateExternalSub: function () {
+    if (this.subs.mode !== 'external' || !this.subs.cues.length) return;
+    var t = this.time;
+    if (this.state === 'playing') { try { t = this.av.getCurrentTime(); } catch (e) {} }
+    var cue = findCue(this.subs.cues, t - this.subs.offset);
+    var txt = cue ? cue.t : '';
+    if (txt !== this.lastSub) { this.lastSub = txt; this.setSubText(txt); }
+  },
+  embeddedSub: function (text, duration) {
+    var self = this;
+    this.setSubText(String(text || '').replace(/<[^>]+>/g, ''));
+    clearTimeout(this.embTimer);
+    this.embTimer = setTimeout(function () { self.setSubText(''); }, Math.max(500, +duration || 3000));
+  },
+  setSubText: function (t) { var el = $('p-subs'); el.textContent = t; el.style.display = t ? 'block' : 'none'; },
+
+  /* ---- menu tracce ---- */
+  openMenu: function () {
+    this.hidePauseInfo();
+    var self = this, audio = $('m-audio'), subs = $('m-subs');
+    audio.innerHTML = ''; subs.innerHTML = '';
+    if (!this.audioTracks.length) audio.appendChild(h('div', 'menu-empty', 'Traccia unica'));
+    this.audioTracks.forEach(function (t, i) {
+      var label = langName(t.lang) + (t.codec ? ' · ' + t.codec : '') + (t.ch ? ' · ' + t.ch + 'ch' : '');
+      var b = makeButton(label, function () { self.selectAudio(t); self.openMenu(); }, 'menu-item');
+      if (self.currentAudio === t.index || (self.currentAudio === undefined && i === 0)) b.classList.add('selected');
+      audio.appendChild(b);
+    });
+    var opts = [{ key: 'none', label: 'Nessuno' }];
+    this.subs.embedded.forEach(function (t) { opts.push({ key: 'emb:' + t.index, label: langName(t.lang) + ' · nel file' }); });
+    this.subs.external.forEach(function (s, i) { opts.push({ key: 'ext:' + i, label: langName(s.lang) + ' · ' + s.source }); });
+    var focusEl = null;
+    opts.forEach(function (o) {
+      var b = makeButton(o.label, function () { self.selectSub(o.key); self.closeMenu(); }, 'menu-item');
+      if (o.key === self.subs.activeKey) { b.classList.add('selected'); focusEl = b; }
+      subs.appendChild(b);
+    });
+    if (this.subs.mode === 'external') {
+      var off = h('div', 'menu-offset', 'Ritardo sottotitoli: ' + (this.subs.offset / 1000).toFixed(1) + 's');
+      subs.appendChild(off);
+      subs.appendChild(makeButton('Anticipa 0,5 s', function () { self.subs.offset -= 500; self.openMenu(); }, 'menu-item'));
+      subs.appendChild(makeButton('Ritarda 0,5 s', function () { self.subs.offset += 500; self.openMenu(); }, 'menu-item'));
+    }
+    var wasOpen = this.menuOpen, prevFocus = Nav.current && Nav.current.textContent;
+    this.menuOpen = true;
+    $('p-menu').classList.add('show');
+    this.showOsd(true);
+    Nav.setScope($('p-menu'));
+    if (wasOpen && prevFocus) {
+      var same = Nav.items().filter(function (el) { return el.textContent === prevFocus; })[0];
+      if (same) { Nav.focus(same); return; }
+    }
+    if (focusEl) Nav.focus(focusEl); else Nav.first();
+  },
+  closeMenu: function () {
+    if (!this.menuOpen) return;
+    this.menuOpen = false;
+    $('p-menu').classList.remove('show');
+    Nav.blur();
+    Nav.setScope($('screen-player'));
+    this.showOsd();
+  }
+};

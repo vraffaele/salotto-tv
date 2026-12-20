@@ -1,0 +1,193 @@
+/* Salotto — impostazioni. */
+'use strict';
+
+/* ================= IMPOSTAZIONI ================= */
+Screens.register('settings', {
+  show: function () { this.render(); Nav.first(); },
+  resume: function () { if (!Account.user()) this.render(); },
+  hide: function () { this.stopLink(); },
+  leave: function () { this.stopLink(); },
+  startLink: function () {
+    var self = this, token = {};
+    this.stopLink();
+    this.linkToken = token;
+    this.link = null;
+    if (this.qrEls) { this.qrEls.status.textContent = 'Creo il codice…'; this.qrEls.img.style.visibility = 'hidden'; }
+    Account.linkCreate().then(function (r) {
+      if (self.linkToken !== token) return;
+      self.link = r; self.linkAt = Date.now();
+      self.paintLink();
+      self.poll = setInterval(function () {
+        if (self.linkToken !== token) return;
+        if (Date.now() - self.linkAt > 5 * 60 * 1000) { self.startLink(); return; }   // codice scaduto: ne creo uno nuovo
+        Account.linkRead(r.code).then(function (authKey) {
+          if (!authKey || self.linkToken !== token) return;
+          self.stopLink();
+          if (self.qrEls) self.qrEls.status.textContent = 'Collegato! Importo gli addon…';
+          Account.useAuthKey(authKey).then(function () { return Account.syncAddons(); }).then(function (n) {
+            toast('Accesso riuscito · ' + n + ' addon importati');
+            if (Screens.top() === self) self.render('sync');
+          }, function (e) {
+            toast('Collegato, ma la sincronizzazione non è riuscita: ' + e.message, 5000);
+            if (Screens.top() === self) self.render('sync');
+          });
+        }, function () {});
+      }, 3000);
+    }, function (e) {
+      if (self.linkToken !== token) return;
+      Log.error('link stremio', e.message);
+      if (self.qrEls) self.qrEls.status.textContent = 'Non riesco a creare il codice (' + e.message + '). Riprova con "Nuovo codice".';
+    });
+  },
+  paintLink: function () {
+    if (!this.qrEls || !this.link) return;
+    var r = this.link;
+    this.qrEls.img.src = /^https?:/.test(r.qrcode || '') || /^data:/.test(r.qrcode || '') ? r.qrcode :
+      'https://link.stremio.com/qr?data=' + encodeURIComponent(r.link);
+    this.qrEls.code.textContent = r.code;
+    this.qrEls.status.innerHTML = '<span class="dots"><i></i><i></i><i></i></span> In attesa di conferma dal telefono';
+  },
+  stopLink: function () { clearInterval(this.poll); this.poll = null; this.linkToken = null; },
+  section: function (title, sub) {
+    var s = h('div', 'set-section');
+    s.appendChild(h('div', 'set-h', title));
+    if (sub) s.appendChild(h('div', 'set-note', sub));
+    $('set-body').appendChild(s);
+    return s;
+  },
+  render: function (focusKey) {
+    var self = this, body = $('set-body');
+    body.innerHTML = '';
+    function key(el, k) { el.setAttribute('data-k', k); return el; }
+
+    /* Account Stremio */
+    var user = Account.user();
+    var acc = this.section('Account Stremio', user
+      ? 'Collegato come ' + user.email + '. Gestisci gli addon da web.stremio.com (telefono o PC), poi qui premi Sincronizza.'
+      : null);
+    if (!user) {
+      var qr = h('div', 'qr-box');
+      var qrImg = h('div', 'qr-img');
+      var img = h('img'); img.style.visibility = 'hidden';
+      img.onload = function () { img.style.visibility = 'visible'; };
+      qrImg.appendChild(img);
+      qrImg.appendChild(h('div', 'qr-loading', '…'));
+      qr.appendChild(qrImg);
+      var txt = h('div', 'qr-text');
+      txt.appendChild(h('div', 'qr-title', 'Accedi col telefono'));
+      ['Inquadra il codice QR con la fotocamera del telefono',
+        'Accedi al tuo account Stremio e conferma',
+        'Fatto: Salotto importa da solo i tuoi addon'].forEach(function (t, i) {
+        var st = h('div', 'qr-step');
+        st.appendChild(h('span', 'qr-num', String(i + 1)));
+        st.appendChild(document.createTextNode(t));
+        txt.appendChild(st);
+      });
+      txt.appendChild(h('div', 'qr-alt', 'oppure apri link.stremio.com e scrivi il codice'));
+      var code = h('div', 'qr-code', '····');
+      txt.appendChild(code);
+      var status = h('div', 'qr-status');
+      txt.appendChild(status);
+      qr.appendChild(txt);
+      acc.appendChild(qr);
+      this.qrEls = { img: img, code: code, status: status };
+      var btns = h('div', 'btn-row');
+      btns.appendChild(key(makeButton('Nuovo codice', function () { self.startLink(); }), 'newcode'));
+      btns.appendChild(key(makeButton(this.showEmail ? 'Nascondi email e password' : 'Usa email e password', function () {
+        self.showEmail = !self.showEmail; self.render('emailtoggle');
+      }), 'emailtoggle'));
+      acc.appendChild(btns);
+      if (this.showEmail) {
+        var email = key(h('input', 'input focusable'), 'email'); email.type = 'email'; email.placeholder = 'Email Stremio';
+        var pass = key(h('input', 'input focusable'), 'pass'); pass.type = 'password'; pass.placeholder = 'Password';
+        acc.appendChild(email); acc.appendChild(pass);
+        var login = key(makeButton('Accedi e importa gli addon', function () {
+          toast('Accesso in corso…');
+          Account.login(email.value.trim(), pass.value).then(function () { return Account.syncAddons(); })
+            .then(function (n) { toast(n + ' addon importati'); self.stopLink(); self.render('sync'); },
+              function (e) { Log.error('login', e.message); toast('Errore: ' + e.message, 5000); });
+        }, 'primary'), 'login');
+        pass._onSubmit = login._onEnter;
+        acc.appendChild(login);
+      }
+      if (this.link && this.poll && Date.now() - this.linkAt < 5 * 60 * 1000) this.paintLink();
+      else this.startLink();
+    } else {
+      this.stopLink();
+      acc.appendChild(key(makeButton('Sincronizza addon', function () {
+        toast('Sincronizzo…');
+        Account.syncAddons().then(function (n) { toast(n + ' addon sincronizzati'); self.render('sync'); },
+          function (e) { toast('Errore: ' + e.message, 5000); });
+      }, 'primary'), 'sync'));
+      acc.appendChild(key(makeButton('Esci dall\'account', function () { Account.logout(); self.link = null; self.render('newcode'); }), 'logout'));
+    }
+
+    /* Addon */
+    var ad = this.section('Addon installati', Addons.list.length + ' addon. Cinemeta è sempre attivo: fornisce schede, stagioni ed episodi.');
+    Addons.list.forEach(function (a, i) {
+      var row = h('div', 'addon-row');
+      var logo = h('div', 'addon-logo');
+      if (a.manifest.logo) logo.appendChild(Lazy.img(a.manifest.logo));
+      else logo.textContent = (a.manifest.name || '?').charAt(0).toUpperCase();
+      row.appendChild(logo);
+      var info = h('div', 'addon-info');
+      info.appendChild(h('div', 'addon-name', a.manifest.name + '  ·  v' + (a.manifest.version || '?')));
+      var res = (a.manifest.resources || []).map(function (r) {
+        var n = typeof r === 'string' ? r : r.name;
+        return { catalog: 'cataloghi', meta: 'schede', stream: 'sorgenti', subtitles: 'sottotitoli', addon_catalog: 'addon' }[n] || n;
+      });
+      info.appendChild(h('div', 'addon-meta', res.join(' · ') + '   —   ' + (a.manifest.types || []).map(typeLabel).join(', ')));
+      row.appendChild(info);
+      if (a.fixed) row.appendChild(pill('Sempre attivo', 'accent'));
+      else row.appendChild(key(makeButton('Rimuovi', function () {
+        Addons.remove(i); toast('Rimosso ' + a.manifest.name); self.render('rm' + Math.max(0, i - 1));
+      }, 'small'), 'rm' + i));
+      ad.appendChild(row);
+    });
+    var url = key(h('input', 'input focusable'), 'url'); url.type = 'url';
+    url.placeholder = 'URL addon (…/manifest.json) — OK per scrivere';
+    var addBtn = key(makeButton('Aggiungi addon', function () {
+      if (!url.value.trim()) { Nav.focus(url); return; }
+      toast('Scarico il manifest…');
+      Addons.add(url.value).then(function (m) { toast('Aggiunto ' + m.name); self.render('url'); },
+        function (e) { toast('Errore: ' + e.message, 5000); });
+    }), 'add');
+    url._onSubmit = addBtn._onEnter;
+    ad.appendChild(url);
+    var bar = h('div', 'btn-row');
+    bar.appendChild(addBtn);
+    bar.appendChild(key(makeButton('Ripristina predefiniti', function () {
+      Addons.resetDefaults().then(function () { toast('Addon predefiniti ripristinati'); self.render('reset'); });
+    }), 'reset'));
+    ad.appendChild(bar);
+
+    /* Preferenze */
+    var pr = this.section('Preferenze');
+    var order = ['ita', 'eng', 'spa', 'fre', 'off'];
+    var names = { ita: 'Italiano', eng: 'Inglese', spa: 'Spagnolo', fre: 'Francese', off: 'Nessuna' };
+    var lang = Store.get('lang', 'ita');
+    pr.appendChild(key(makeButton('Lingua preferita:  ' + names[lang], function () {
+      Store.set('lang', order[(order.indexOf(lang) + 1) % order.length]); self.render('lang');
+    }), 'lang'));
+    pr.appendChild(h('div', 'set-note', 'Se il video ha l\'audio in questa lingua la sceglie da solo, altrimenti attiva i sottotitoli in questa lingua.'));
+    var lite = Store.get('lite', false);
+    pr.appendChild(key(makeButton('Effetti grafici:  ' + (lite ? 'Leggeri' : 'Completi'), function () {
+      Store.set('lite', !lite); applyLite(); self.render('lite');
+    }), 'lite'));
+    pr.appendChild(h('div', 'set-note', 'Scegli "Leggeri" se le animazioni ti sembrano lente.'));
+    var autoNext = Store.get('autoNext', true);
+    pr.appendChild(key(makeButton('Episodio successivo automatico:  ' + (autoNext ? 'Sì' : 'No'), function () {
+      Store.set('autoNext', !autoNext); self.render('autonext');
+    }), 'autonext'));
+    pr.appendChild(key(makeButton('Mostra / nascondi log tecnico', function () { toggleLog(); }), 'log'));
+    pr.appendChild(h('div', 'set-note version', 'Salotto ' + APP_VERSION + '  ·  nessuna pubblicità, nessun tracciamento'));
+
+    if (focusKey) {
+      var f = body.querySelector('[data-k="' + focusKey + '"]');
+      if (f) { Nav.focus(f); return; }
+      Nav.first();
+    }
+  }
+});
+
+function applyLite() { document.body.classList.toggle('lite', !!Store.get('lite', false)); }

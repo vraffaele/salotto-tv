@@ -1,0 +1,46 @@
+# --- Build ---
+/build/
+/dist/
+*.wgt
+.manifest.tmp
+.delta.lst
+signature*.xml
+author-signature.xml
+
+# --- Certificati e firme: MAI nel repository ---
+*.p12
+*.pfx
+*.pem
+*.key
+*.csr
+*.cer
+*.crt
+*.jks
+*.keystore
+profiles.xml
+SamsungCertificate/
+tizen-studio-data/
+
+# --- Configurazione locale (IP del TV, profilo) e log ---
+.salotto.local.json
+ip-tv.txt
+*.log
+log-*.txt
+
+# --- Tizen Studio / IDE ---
+.project
+.settings/
+.tproject
+.sign/
+.buildResult/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# --- Node ---
+node_modules/
+
+# --- Sistema ---
+Thumbs.db
+desktop.ini
+.DS_Store
