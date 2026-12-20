@@ -163,10 +163,10 @@ var Player = {
       Addons.streams(p.type, p.nextVideo.id, function (addon, streams) {
         if (self.p !== p || found) return;
         streams.forEach(function (s) {
-          if (found || !s.url || !/^https?:/i.test(s.url)) return;
+          if (found || !StreamServer.canPlay(s)) return;
           var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
           if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
-            found = { url: s.url, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
+            found = { url: StreamServer.playUrl(s), addon: addon.manifest.id, name: s.name || '', binge: bg || null };
           }
         });
         if (found) { n.stream = found; Log.info('prossimo episodio pronto', found.name); }

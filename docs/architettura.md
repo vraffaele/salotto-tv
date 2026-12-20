@@ -8,7 +8,9 @@
 - **Telecomando**: tutta l'interfaccia si usa con frecce, OK e Indietro. Non c'è mouse né touch.
 - **Prestazioni**: la GPU del TV regge bene `transform` e `opacity`, male tutto il resto.
   Le animazioni usano solo quelle; c'è un'impostazione "Effetti grafici: Leggeri" per i TV più lenti.
-- **Nessun server**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+- **Nessun server proprio**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+  Per le sorgenti torrent usa, se l'utente lo imposta, il server di streaming di Stremio su un PC di casa
+  (vedi [server-streaming.md](server-streaming.md)).
 
 ## Ordine di caricamento
 
@@ -23,6 +25,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
+| | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
@@ -68,6 +71,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `lang`, `autoNext`, `lite` | impostazioni |
+| `streamServer`, `torrentMode` | indirizzo del server di streaming e modo di riproduzione dei torrent (`direct`/`hls`) |
 
 Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:
 un id diverso è un'altra app per il TV, che riparte senza dati.

@@ -13,6 +13,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
 
 ### Aggiunto
+- **Server di streaming**: con Stremio aperto su un PC di casa, le sorgenti torrent diventano riproducibili.
+  In *Impostazioni → Server di streaming* si scrive l'IP del PC o lo si cerca nella rete, con verifica;
+  modo "Compatibile" (sperimentale) che fa convertire il video in HLS dal PC.
 - Lint con ESLint (sintassi ES5 e blocco delle API assenti su Chromium 56).
 - Controlli di coerenza (`npm run check`): versione allineata, script caricati, globali duplicati,
   nessun certificato nel repository.

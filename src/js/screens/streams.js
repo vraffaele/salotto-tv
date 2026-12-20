@@ -21,6 +21,10 @@ function streamTags(txt) {
   return t;
 }
 
+function fmtSpeed(bps) {
+  return bps >= 1048576 ? (bps / 1048576).toFixed(1).replace('.', ',') + ' MB/s' : Math.round(bps / 1024) + ' KB/s';
+}
+
 Screens.register('streams', {
   show: function (p) {
     var self = this, token = {}, art = artFor(p.meta);
@@ -78,9 +82,11 @@ Screens.register('streams', {
     if (e.keyCode >= 37 && e.keyCode <= 40) this.autoFocus = false;
     return false;
   },
-  leave: function () { this.token = null; },
+  leave: function () { this.token = null; this.cancelWarm(); },
+  hide: function () { this.cancelWarm(); },
+  cancelWarm: function () { if (this.warming) { this.warming.cancel(); this.warming = null; toast('Annullato', 1200); } },
   makeItem: function (addon, s, p) {
-    var url = s.url, playable = !!(url && /^https?:\/\//i.test(url));
+    var self = this, torrent = StreamServer.isTorrent(s) && !StreamServer.isHttp(s), playable = StreamServer.canPlay(s);
     var it = h('div', 'stream focusable' + (playable ? '' : ' disabled'));
     var left = h('div', 's-left');
     left.appendChild(h('div', 's-addon', addon.manifest.name || ''));
@@ -89,26 +95,48 @@ Screens.register('streams', {
     var txt = (s.name || '') + ' ' + (s.title || s.description || '') + ' ' + ((s.behaviorHints && s.behaviorHints.filename) || '');
     var tags = h('div', 's-tags');
     streamTags(txt).forEach(function (t) { tags.appendChild(pill(t[0], 'tag ' + t[1])); });
+    if (torrent && playable) tags.appendChild(pill('Torrent', 'tag size'));
     right.appendChild(tags);
     right.appendChild(h('div', 's-desc', s.title || s.description || ''));
     var warns = [];
-    if (!playable) warns.push(s.infoHash ? 'Torrent: qui servono link diretti (HTTP)' : s.ytId ? 'Video YouTube' : s.externalUrl ? 'Link esterno' : 'Formato non supportato');
+    if (!playable) warns.push(s.infoHash ? 'Torrent: imposta il server di streaming in Impostazioni' : s.ytId ? 'Video YouTube' : s.externalUrl ? 'Link esterno' : 'Formato non supportato');
     if (/\bDTS\b/i.test(txt) && !/\b(AC3|EAC3|DDP?|DD\+|AAC|Atmos)\b/i.test(txt)) warns.push('audio DTS: il TV potrebbe restare muto');
     if (/\b(DV|DoVi|Dolby ?Vision)\b/i.test(txt) && !/HDR/i.test(txt)) warns.push('solo Dolby Vision: colori sbagliati');
     if (/\bav1\b/i.test(txt)) warns.push('AV1 non è supportato da questo TV');
     if (s.behaviorHints && s.behaviorHints.proxyHeaders) warns.push('richiede header speciali');
     if (warns.length) right.appendChild(h('div', 's-warn', '⚠  ' + warns.join('  ·  ')));
     it.appendChild(left); it.appendChild(right);
-    if (playable) it._onEnter = function () {
+    function play() {
       Store.set('lastStream.' + p.meta.id, { addon: addon.manifest.id, name: s.name || '' });
       Screens.push('player', {
-        url: url, title: p.meta.name,
+        url: StreamServer.playUrl(s), title: p.meta.name,
         subtitle: p.video ? epLabel(p.video) + '  ' + (p.video.title || p.video.name || '') : (p.meta.releaseInfo || ''),
         meta: p.meta, video: p.video, type: p.type, videoId: p.videoId, startAt: p.startAt || 0,
         nextVideo: p.video ? nextEpisode(p.meta, p.video) : null,
         stream: { addon: addon.manifest.id, name: s.name || '', binge: (s.behaviorHints && s.behaviorHints.bingeGroup) || null }
       });
-    };
+    }
+    /* torrent: prima faccio partire il download sul server, poi apro il player */
+    function warmThenPlay() {
+      if (self.warming) return;
+      var token = self.token, w = StreamServer.warm(s, function (st) {
+        toast('Collego il torrent…  ' + st.peers + ' peer' + (st.speed ? '  ·  ' + fmtSpeed(st.speed) : ''), 95000);
+      });
+      self.warming = w;
+      toast('Collego il torrent…', 95000);
+      w.then(function () {
+        if (self.warming !== w || self.token !== token) return;
+        self.warming = null;
+        toast('Avvio…', 1500);
+        play();
+      }, function (e) {
+        if (self.warming !== w) return;
+        self.warming = null;
+        Log.error('torrent', e.message);
+        if (e.message !== 'annullato') toast('Il torrent non parte: ' + e.message, 6000);
+      });
+    }
+    if (playable) it._onEnter = torrent ? warmThenPlay : play;
     return it;
   }
 });

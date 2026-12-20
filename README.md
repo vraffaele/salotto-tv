@@ -29,7 +29,8 @@ configurato nel tuo account Stremio; di default sono attivi solo Cinemeta (sched
 
 ### Limiti noti
 
-- Si riproducono solo sorgenti con **link HTTP diretti**: le sorgenti solo-torrent sono mostrate in grigio.
+- Le sorgenti **torrent** si riproducono solo con un server di streaming di Stremio acceso su un PC di casa
+  (vedi [docs/server-streaming.md](docs/server-streaming.md)); senza, restano in grigio.
 - I Samsung 2018 non decodificano l'audio **DTS** e non supportano il **Dolby Vision** (hanno HDR10+).
 
 ## Installazione
