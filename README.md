@@ -22,6 +22,8 @@ Sviluppato e provato su un **Samsung QE65Q6FNA**. Dovrebbe funzionare sui Samsun
 - **Lingua preferita**: sceglie l'audio giusto o attiva i sottotitoli nella tua lingua
 - **Account Stremio**: accesso col telefono (QR) o con email e password, poi importa gli stessi addon
   che usi altrove
+- **TV in diretta**: canali da una playlist M3U con guida dei programmi (XMLTV), zapping con ▲▼ e
+  numeri, elenco canali, preferiti. Dettagli in [docs/tv-in-diretta.md](docs/tv-in-diretta.md)
 
 Salotto è un client generico: **non include né consiglia addon di contenuti**. Usa gli addon che hai
 configurato nel tuo account Stremio; di default sono attivi solo Cinemeta (schede) e OpenSubtitles
@@ -55,7 +57,8 @@ src/                 l'app Tizen, così come finisce nel pacchetto .wgt
   config.xml         manifest Tizen (id, versione, permessi)
   index.html         tutte le schermate
   css/style.css      grafica 1920×1080
-  js/core/           utilità, log, storage, rete, protocollo addon, account, progressi
+  lib/               librerie esterne (pako, per la guida TV compressa)
+  js/core/           utilità, log, storage, rete, protocollo addon, account, progressi, TV in diretta
   js/ui/             navigazione col telecomando e componenti
   js/player/         player AVPlay, sottotitoli, fallback HTML5 per il PC
   js/screens/        una schermata per file (home, cerca, scheda, sorgenti, impostazioni…)
@@ -80,7 +83,7 @@ Senza Node va bene anche `python -m http.server 8080 -d src`.
 
 ```bash
 npm install
-npm test             # ESLint + controlli di coerenza
+npm test             # ESLint + controlli di coerenza + test della TV in diretta
 ```
 
 Il codice deve girare su **Chromium 56**: sintassi ES5, niente `Promise.prototype.finally`,
@@ -105,4 +108,4 @@ a cui accedi: usa solo fonti che hai il diritto di guardare.
 ## Licenza
 
 Codice rilasciato con licenza [MIT](LICENSE). I font Outfit e Inter sono distribuiti con la
-[SIL Open Font License 1.1](src/fonts/OFL.txt).
+[SIL Open Font License 1.1](src/fonts/OFL.txt); pako con la [licenza MIT](src/lib/pako-LICENSE.txt).

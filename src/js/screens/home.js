@@ -14,11 +14,15 @@ Screens.register('home', {
   show: function () { this.load(); },
   resume: function () {
     if (this.version !== Addons.version) { this.load(); return; }
+    if (this.section === 'tv') { TvGuide.refresh(); return; }
     var lf = this.lastFocus, wasCont = lf && this.contRow && this.contRow.contains(lf);
     this.refreshContinue();
     if (wasCont && this.contRow) Nav.focus(this.contRow._inner.firstChild);
   },
-  onKey: function (e) { if (e.keyCode >= 37 && e.keyCode <= 40) this.userMoved = true; return false; },
+  onKey: function (e) {
+    if (e.keyCode >= 37 && e.keyCode <= 40) this.userMoved = true;
+    return this.section === 'tv' ? TvGuide.onKey(e) : false;
+  },
   focusFirstRow: function () {
     if (this.userMoved || Screens.top() !== this) return;
     var c = $('home-inner').querySelector('.card.focusable');
@@ -59,16 +63,17 @@ Screens.register('home', {
     $('home-rows').scrollTop = 0;
     this.contRow = null;
     this.markTabs();
-    if (sec === 'tv') { this.showTvPlaceholder(); }
+    $('screen-home').classList.toggle('tv-mode', sec === 'tv');
+    if (sec === 'tv') TvGuide.render(inner, token, keepFocus);
     this.refreshContinue();
     var cats = Addons.homeCatalogs(sec);
     if (!cats.length) {
       if (sec !== 'tv') {
         inner.appendChild(h('div', 'empty', SECTION_INFO[sec].empty));
         Hero.render({ name: SECTION_INFO[sec].kicker || 'Salotto', kicker: '', description: '' });
+        Splash.done();
+        if (!keepFocus) Nav.first();
       }
-      Splash.done();
-      if (!keepFocus) Nav.first();
       return;
     }
     var pending = cats.length;
@@ -87,7 +92,7 @@ Screens.register('home', {
           card._onFocus = function () { Hero.show(m); };
           row._inner.appendChild(card);
         });
-        if (!self.heroSet) { self.heroSet = true; Hero.render(metas[0]); }
+        if (!self.heroSet && sec !== 'tv') { self.heroSet = true; Hero.render(metas[0]); }
         self.focusFirstRow();
         Splash.done();
       }, function (e) {
@@ -97,20 +102,13 @@ Screens.register('home', {
         if (self.loadToken !== token) return;
         if (--pending === 0) {
           Splash.done();
-          if (!inner.querySelector('.card.focusable')) {
+          if (sec !== 'tv' && !inner.querySelector('.card.focusable')) {
             inner.appendChild(h('div', 'empty', 'Non riesco a caricare i cataloghi. Controlla la connessione o gli addon in Impostazioni.'));
             if (!keepFocus) Nav.first();
           }
         }
       });
     });
-  },
-  showTvPlaceholder: function () {
-    var box = h('div', 'tv-soon');
-    box.appendChild(h('div', 'tv-soon-icon'));
-    box.appendChild(h('div', 'tv-soon-text', 'Ci stiamo lavorando: qui arriveranno i canali, la guida TV e lo zapping col telecomando.'));
-    $('home-inner').appendChild(box);
-    Hero.render({ name: 'TV in diretta', kicker: 'In arrivo', description: 'Canali live, guida dei programmi e zapping veloce: è la prossima cosa che costruiamo per Salotto.' });
   },
   refreshContinue: function () {
     var inner = $('home-inner'), sec = this.section;

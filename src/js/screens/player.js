@@ -3,7 +3,10 @@
 
 /* ================= PLAYER ================= */
 Screens.register('player', {
-  show: function (p) { document.body.classList.add('playing'); Player.start(p); },
-  leave: function () { Player.stop(); document.body.classList.remove('playing'); },
+  show: function (p) {
+    document.body.classList.add('playing');
+    if (p.live) Live.tune(p.channel, 0); else Player.start(p);
+  },
+  leave: function () { Live.stop(); Player.stop(); document.body.classList.remove('playing', 'live'); $('screen-player').classList.remove('live'); },
   onKey: function (e) { return Player.onKey(e); }
 });
