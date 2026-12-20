@@ -27,7 +27,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
-| | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
+| | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
 | | `components.js` | righe, card, bottoni, pill |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |

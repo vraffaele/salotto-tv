@@ -6,6 +6,10 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Corretto
+- Poster, sfondi e loghi che non comparivano sul TV: se l'indirizzo HTTPS non risponde,
+  l'immagine riprova in HTTP; il primo errore di ogni sito finisce nel log tecnico (tasto BLU).
+
 ### Modificato
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
   invece di quattro file grandi. Il comportamento dell'app non cambia.
