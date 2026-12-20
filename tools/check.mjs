@@ -50,7 +50,7 @@ for (const f of loaded.filter((x) => fs.existsSync(x))) {
 }
 
 // --- file che non devono finire nel repository ---
-let tracked = [];
+let tracked;
 try {
   tracked = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean);
 } catch {

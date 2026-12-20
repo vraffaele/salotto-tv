@@ -16,14 +16,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # npm ci quando ci sarà package-lock.json
-      - run: npm install --no-audit --no-fund
+          cache: npm
+      - run: npm ci
       - name: Lint
         run: npm run lint
       - name: Controlli di coerenza
         run: npm run check
       - name: config.xml valido
-        run: xmllint --noout src/config.xml
+        run: command -v xmllint || sudo apt-get install -y -q libxml2-utils; xmllint --noout src/config.xml
       - name: Archivio del sorgente dell'app
         uses: actions/upload-artifact@v4
         with:
