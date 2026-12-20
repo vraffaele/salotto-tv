@@ -55,7 +55,8 @@ quanti peer ha trovato e apre il player appena il video è pronto. Indietro annu
 | Cosa | Indirizzo sul server |
 |---|---|
 | Verifica | `GET /stats.json` |
-| Video diretto | `GET /<infoHash>/<fileIdx>` (`-1` se l'addon non indica il file: lo sceglie il server) |
+| Preparazione | `POST /<infoHash>/create` con tracker (`peerSearch`) e, se manca `fileIdx`, stagione ed episodio (`guessFileIdx`): il server risponde con il file giusto (`guessedFileIdx`) |
+| Video diretto | `GET /<infoHash>/<fileIdx>?tr=<tracker>…` (`-1` se il file resta sconosciuto: lo sceglie il server) |
 | Stato del torrent | `GET /<infoHash>/stats.json` (peer, velocità) |
 | Video convertito | `GET /hlsv2/<id>/master.m3u8?mediaURL=<video diretto>&videoCodecs=…&audioCodecs=…` |
 

@@ -121,7 +121,7 @@ Screens.register('streams', {
       if (self.warming) return;
       var token = self.token, w = StreamServer.warm(s, function (st) {
         toast('Collego il torrent…  ' + st.peers + ' peer' + (st.speed ? '  ·  ' + fmtSpeed(st.speed) : ''), 95000);
-      });
+      }, 0, p.video);
       self.warming = w;
       toast('Collego il torrent…', 95000);
       w.then(function () {

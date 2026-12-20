@@ -166,10 +166,17 @@ var Player = {
           if (found || !StreamServer.canPlay(s)) return;
           var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
           if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
-            found = { url: StreamServer.playUrl(s), addon: addon.manifest.id, name: s.name || '', binge: bg || null };
+            found = { s: s, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
           }
         });
-        if (found) { n.stream = found; Log.info('prossimo episodio pronto', found.name); }
+        if (!found) return;
+        var f = found;
+        // per i torrent il server sceglie il file dell'episodio e riceve i tracker prima di partire
+        (StreamServer.isHttp(f.s) ? Promise.resolve() : StreamServer.prepare(f.s, p.nextVideo)).then(function () {
+          if (self.p !== p) return;
+          n.stream = { url: StreamServer.playUrl(f.s), addon: f.addon, name: f.name, binge: f.binge };
+          Log.info('prossimo episodio pronto', f.name);
+        });
       });
     }
     if (n.stream && !n.dismissed && remain <= 25 && remain > 0) {

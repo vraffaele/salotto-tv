@@ -16,6 +16,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - **Server di streaming**: con Stremio aperto su un PC di casa, le sorgenti torrent diventano riproducibili.
   In *Impostazioni → Server di streaming* si scrive l'IP del PC o lo si cerca nella rete, con verifica;
   modo "Compatibile" (sperimentale) che fa convertire il video in HLS dal PC.
+  I tracker indicati dall'addon vengono passati al server (i peer arrivano prima) e, se l'addon non
+  dice quale file usare, il server sceglie quello dell'episodio giusto anche nei torrent con la stagione intera.
 - Lint con ESLint (sintassi ES5 e blocco delle API assenti su Chromium 56).
 - Controlli di coerenza (`npm run check`): versione allineata, script caricati, globali duplicati,
   nessun certificato nel repository.
