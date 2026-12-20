@@ -40,9 +40,48 @@ var StreamServer = {
   isHttp: function (s) { return !!(s && s.url && /^https?:\/\//i.test(s.url)); },
   canPlay: function (s) { return this.isHttp(s) || (this.isTorrent(s) && !!this.base()); },
 
+  /* tracker e DHT indicati dall'addon (campo "sources", es. "tracker:udp://…", "dht:<hash>") */
+  sources: function (s) {
+    return (s.sources || []).filter(function (x) { return typeof x === 'string' && x; });
+  },
+  /* come i client ufficiali: i tracker vanno nell'URL come ?tr=…, così il server trova i peer prima */
   directUrl: function (s) {
     var idx = typeof s.fileIdx === 'number' && s.fileIdx >= 0 ? s.fileIdx : -1;
-    return this.base() + '/' + s.infoHash.toLowerCase() + '/' + idx;
+    var q = this.sources(s).map(function (x) { return 'tr=' + encodeURIComponent(x); });
+    return this.base() + '/' + s.infoHash.toLowerCase() + '/' + idx + (q.length ? '?' + q.join('&') : '');
+  },
+  /* Se l'addon indica tracker, o non indica il file, registra il torrent sul server
+   * (POST /<infoHash>/create, come fanno i client ufficiali). Senza fileIdx il server sceglie il
+   * file giusto per l'episodio (guessFileIdx con stagione ed episodio), non solo il più grande:
+   * serve per i torrent con la stagione intera. Il file scelto resta in s.fileIdx.
+   * Non fallisce mai: in caso di errore si va avanti con il link semplice. */
+  prepare: function (s, video) {
+    var hash = s.infoHash.toLowerCase(), src = this.sources(s);
+    var hasIdx = typeof s.fileIdx === 'number' && s.fileIdx >= 0;
+    if (this.isHttp(s) || (!src.length && hasIdx)) return Promise.resolve(s);
+    var body = { torrent: { infoHash: hash } };
+    if (src.length) {
+      var all = ['dht:' + hash].concat(src.map(function (x) { return /^(tracker|dht):/.test(x) ? x : 'tracker:' + x; }));
+      body.peerSearch = { sources: all.filter(function (x, i) { return all.indexOf(x) === i; }), min: 40, max: 200 };
+    }
+    if (hasIdx) body.guessFileIdx = false;
+    else {
+      body.guessFileIdx = {};
+      if (video && isFinite(video.season)) body.guessFileIdx.season = video.season;
+      if (video && isFinite(video.episode)) body.guessFileIdx.episode = video.episode;
+    }
+    return fetchJSON(this.base() + '/' + hash + '/create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }, 20000).then(function (r) {
+      if (!hasIdx && r && typeof r.guessedFileIdx === 'number' && r.guessedFileIdx >= 0) {
+        s.fileIdx = r.guessedFileIdx;
+        Log.info('torrent: file scelto dal server', r.guessedFileIdx);
+      }
+      return s;
+    }, function (e) {
+      Log.error('torrent create', e.message);
+      return s;
+    });
   },
   hlsUrl: function (s) {
     var id = s.infoHash.toLowerCase().slice(0, 12) + Date.now().toString(36);
@@ -57,10 +96,11 @@ var StreamServer = {
 
   /* Avvia il torrent sul server e aspetta che il file sia pronto (intestazioni HTTP ricevute),
    * così il player non va in timeout mentre il server cerca i peer.
+   * Prima registra il torrent con prepare() (tracker, scelta del file per l'episodio video).
    * onProgress({ peers, speed }) viene chiamato ogni ~1,5 s. Restituisce una Promise
    * con un metodo cancel(). Si usa XHR perché fetch su Chromium 56 non si può interrompere. */
-  warm: function (s, onProgress, ms) {
-    var self = this, url = this.directUrl(s), xhr = new XMLHttpRequest(), poll = null, timer = null, done = false;
+  warm: function (s, onProgress, ms, video) {
+    var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false;
     var cancel = function () {};
     var statsUrl = this.base() + '/' + s.infoHash.toLowerCase() + '/stats.json';
     var pr = new Promise(function (resolve, reject) {
@@ -77,8 +117,12 @@ var StreamServer = {
         else finish(new Error(xhr.status ? 'il server risponde HTTP ' + xhr.status : 'server non raggiungibile'));
       };
       xhr.onerror = function () { finish(new Error('server di streaming non raggiungibile')); };
-      xhr.open('GET', url, true);
-      xhr.send();
+      self.prepare(s, video).then(function () {
+        if (done) return;
+        url = self.directUrl(s);
+        xhr.open('GET', url, true);
+        xhr.send();
+      });
       timer = setTimeout(function () { finish(new Error('nessun peer ha risposto in tempo')); }, ms || 90000);
       if (onProgress) poll = setInterval(function () {
         fetchJSON(statsUrl, null, 2500).then(function (st) {
