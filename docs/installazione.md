@@ -187,5 +187,6 @@ Progressi e impostazioni restano salvati.
 | Il video parte senza audio | Probabilmente è audio DTS, che questo TV non legge. Scegli una sorgente con AC3, DD+ o AAC. |
 | Colori strani (verdi o viola) | È una sorgente solo Dolby Vision. Scegline una HDR o SDR. |
 | Animazioni lente | **Impostazioni → Effetti grafici: Leggeri** |
+| Sorgenti torrent in grigio o "il torrent non parte" | Serve il server di streaming sul PC: vedi [server-streaming.md](server-streaming.md). |
 
 Per qualunque altro errore apri **Impostazioni → Mostra log tecnico** e allega una foto dello schermo quando apri una segnalazione.
