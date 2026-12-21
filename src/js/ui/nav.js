@@ -76,6 +76,9 @@ var Nav = {
     var cur = this.current, cr = cur.getBoundingClientRect();
     var cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
     var best = null, bestScore = Infinity, items = this.items();
+    // data-nav="rows" (impostazioni): su/giù va sempre alla riga più vicina, senza saltarne;
+    // destra/sinistra resta sulla stessa riga
+    var rows = this.scope.getAttribute && this.scope.getAttribute('data-nav') === 'rows';
     // in su/giù tra righe di locandine: preferisci quella più a sinistra visibile (stile TV)
     for (var i = 0; i < items.length; i++) {
       var el = items[i];
@@ -86,14 +89,19 @@ var Nav = {
       else if (dir === 'right') { if (r.left < cr.right - 4) continue; main = r.left - cr.right; cross = Math.abs(y - cy); }
       else if (dir === 'up') { if (r.bottom > cr.top + 4) continue; main = cr.top - r.bottom; cross = Math.abs(x - cx); }
       else { if (r.top < cr.bottom - 4) continue; main = r.top - cr.bottom; cross = Math.abs(x - cx); }
+      if (rows && (dir === 'left' || dir === 'right') && (r.bottom <= cy || r.top >= cy)) continue;
       if ((dir === 'up' || dir === 'down') && (r.right < 0 || r.left > 1920)) cross += 5000; // fuori schermo
-      var score = (dir === 'left' || dir === 'right') ? main + cross * 4 : main * 2 + cross;
+      var score = (dir === 'left' || dir === 'right') ? main + cross * 4 : main * (rows ? 20 : 2) + cross;
       if (score < bestScore) { bestScore = score; best = el; }
     }
-    // tornando su una riga, riprendi la locandina dove l'avevi lasciata
+    // tornando su una riga, riprendi la locandina dove l'avevi lasciata. Solo se è sulla stessa riga
+    // di quella trovata: in un contenitore a più righe si tornerebbe indietro, all'infinito.
     if (best && (dir === 'up' || dir === 'down') && best.parentElement !== cur.parentElement) {
-      var rowInner = best.parentElement;
-      if (rowInner && rowInner._last && rowInner._last.parentElement === rowInner && rowInner._last.offsetParent !== null) best = rowInner._last;
+      var last = best.parentElement && best.parentElement._last;
+      if (last && last.parentElement === best.parentElement && last.offsetParent !== null) {
+        var lr = last.getBoundingClientRect(), br = best.getBoundingClientRect(), mid = lr.top + lr.height / 2;
+        if (mid > br.top && mid < br.bottom) best = last;
+      }
     }
     if (best) {
       if (cur.parentElement) cur.parentElement._last = cur;

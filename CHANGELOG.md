@@ -21,19 +21,24 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   righe "Up Next" e "Watchlist" in Home.
 
 ### Corretto
+- **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
+  "Cerca nella rete" e non si arrivava alle voci sotto. La memoria della posizione vale ora solo sulla stessa riga.
 - **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
   Durante la riproduzione ora tutta la pagina è trasparente.
 - Player: punto di ripresa e scelta della traccia audio dopo `play()`, uno alla volta
   (prima davano `PLAYER_ERROR_INVALID_STATE`); il log riporta la traccia video.
 
 ### Modificato
+- **Impostazioni riprogettate**: otto categorie a sinistra, ognuna col suo stato (PC acceso, collegato, addon
+  installati…), e a destra solo le voci di quella scelta. Interruttori, menu a tendina, e un secondo OK
+  prima di scollegare o rimuovere qualcosa.
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
   invece di quattro file grandi. Il comportamento dell'app non cambia.
 - Il sorgente dell'app è in `src/`; build e installazione passano da `scripts/salotto.ps1`
   (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
 
 ### Aggiunto
-- **Guarda su Netflix / Prime Video / …**: in *Impostazioni → Servizi in abbonamento* si sceglie cosa si paga
+- **Guarda su Netflix / Prime Video / …**: in *Impostazioni → Abbonamenti* si sceglie cosa si paga
   e si inserisce una chiave API di TMDB (gratuita). Se il titolo è su uno di quei servizi in Italia, nella scheda
   compare per primo "Guarda su …", che apre l'app del TV. Con una chiave di Streaming Availability
   (piano gratuito) Salotto prova anche ad aprire direttamente il titolo (Netflix, Prime Video; sperimentale,

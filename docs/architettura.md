@@ -22,7 +22,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | Cartella | File | Contenuto |
 |---|---|---|
 | `core/` | `util.js` | `APP_VERSION`, codici dei tasti (`KEY`), `$`, `h`, formattazione, `toast` |
-| | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Mostra log tecnico*), errori globali |
+| | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Aspetto e info → Log tecnico*), errori globali |
 | | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
@@ -37,6 +37,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
 | | `components.js` | righe, card, bottoni, pill |
+| | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |
@@ -45,6 +46,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |
 | | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
+| | `settings-panels.js` | `SetPanels`: le categorie delle Impostazioni; per aggiungerne una basta una voce nell'elenco |
 | | `tv.js` | `TvGuide`: la sezione TV della Home (righe di canali, "in onda ora") |
 | | `main.js` | gestione dei tasti e avvio |
 

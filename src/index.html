@@ -94,9 +94,13 @@
 
   <!-- IMPOSTAZIONI -->
   <div id="screen-settings" class="screen">
-    <div class="settings-bg"></div>
+    <div id="set-glow" class="set-glow"></div>
     <div class="settings-head"><div class="page-title">Impostazioni</div></div>
-    <div id="set-body" class="settings" data-scroll="y"></div>
+    <div id="set-side" class="set-side" data-scroll="y"></div>
+    <div id="set-panel" class="set-panel">
+      <div id="set-head" class="set-head"></div>
+      <div id="set-body" class="set-body" data-scroll="y" data-nav="rows"></div>
+    </div>
   </div>
 
   <!-- PLAYER -->
@@ -223,6 +227,7 @@
 <script src="js/ui/components.js"></script>
 <script src="js/ui/dropdown.js"></script>
 <script src="js/ui/pcalert.js"></script>
+<script src="js/ui/setkit.js"></script>
 <!-- player -->
 <script src="js/player/html5-fallback.js"></script>
 <script src="js/player/subtitles.js"></script>
@@ -238,6 +243,7 @@
 <script src="js/screens/streams.js"></script>
 <script src="js/screens/player.js"></script>
 <script src="js/screens/settings.js"></script>
+<script src="js/screens/settings-panels.js"></script>
 <!-- avvio -->
 <script src="js/main.js"></script>
 </body>
