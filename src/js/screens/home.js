@@ -78,7 +78,7 @@ Screens.register('home', {
       Addons.catalog(c.addon, c.type, c.id).then(function (metas) {
         if (self.loadToken !== token) return;
         clearSkeleton(row);
-        if (!metas.length) { row.parentNode.removeChild(row); return; }
+        if (!metas.length) { if (row.parentNode) row.parentNode.removeChild(row); return; }
         metas.slice(0, 40).forEach(function (m) {
           m.type = m.type || c.type;
           var card = makeCard({ name: m.name, poster: m.poster || artFor(m).poster }, function () {
