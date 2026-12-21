@@ -9,7 +9,8 @@ var Player = {
   audioTracks: [], subs: null,
 
   start: function (p) {
-    // p: { url, title, subtitle, meta, video, type, videoId, startAt, nextVideo }
+    // p: { url, title, subtitle, meta, video, type, videoId, startAt, nextVideo, stream, auto }
+    // auto (solo se la sorgente l'ha scelta Salotto): { next(sec), hasLighter(), lighter(sec) }, vedi autoplay.js
     var self = this;
     this.p = p; this.time = (p.startAt || 0) * 1000; this.duration = 0; this.state = 'loading';
     this.pendingSeek = null; this.errorShown = false; this.audioTracks = [];
@@ -19,6 +20,8 @@ var Player = {
     $('p-next').classList.remove('show');
     $('screen-player').classList.remove('next-on');
     this.hidePauseInfo();
+    this.stalls = []; this.stallTimer = null; this.startedAt = 0;
+    $('p-stall').classList.remove('show');
     var art = artFor(p.meta || {});
     setTitle($('p-title'), p.title || '', art.logo, 'p-name');
     $('p-sub').textContent = p.subtitle || '';
@@ -39,9 +42,9 @@ var Player = {
       av.setDisplayRect(0, 0, Math.round(1920 * scale), Math.round(1080 * scale));
       try { av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX'); } catch (e) {}
       av.setListener({
-        onbufferingstart: function () { self.spinner(true); },
+        onbufferingstart: function () { self.spinner(true); self.stalled(); },
         onbufferingprogress: function (pct) { $('p-buf').textContent = pct ? pct + '%' : ''; },
-        onbufferingcomplete: function () { self.spinner(false); },
+        onbufferingcomplete: function () { self.spinner(false); clearTimeout(self.stallTimer); },
         oncurrentplaytime: function (ms) { if (ms > 0) self.time = ms; self.renderProgress(); self.checkNext(); },
         onstreamcompleted: function () { self.onEnded(); },
         onerror: function (err) { Log.error('avplay', err); self.fail('Errore di riproduzione (' + err + ').'); },
@@ -51,6 +54,8 @@ var Player = {
       });
       av.prepareAsync(function () {
         if (self.p !== p) return;
+        clearTimeout(self.startTimer);
+        self.startedAt = Date.now();
         self.duration = av.getDuration() || 0;
         av.play();
         self.state = 'playing';
@@ -79,6 +84,11 @@ var Player = {
       Log.error('player', e.message);
       this.fail('Errore: ' + e.message);
     }
+    // scelta automatica: se dopo 20 s non c'è ancora il video si prova un'altra sorgente
+    clearTimeout(this.startTimer);
+    if (p.auto && this.state === 'loading') this.startTimer = setTimeout(function () {
+      if (self.p === p && self.state === 'loading') { Log.info('avvio troppo lento'); self.tryNext(); }
+    }, 20000);
     if (!p.live) this.loadExternalSubs();
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);
@@ -92,6 +102,8 @@ var Player = {
     clearTimeout(this.seekTimer); clearTimeout(this.osdTimer); clearTimeout(this.embTimer);
     this.pendingSeek = null;
     clearTimeout(this.pauseTimer);
+    clearTimeout(this.startTimer); clearTimeout(this.stallTimer);
+    $('p-stall').classList.remove('show');
     this.hidePauseInfo();
     $('p-next').classList.remove('show');
     if (this.av) {
@@ -109,9 +121,40 @@ var Player = {
 
   /* ---- stato e OSD ---- */
   spinner: function (on) { $('p-spinner').classList.toggle('show', !!on); if (!on) $('p-buf').textContent = ''; },
+  /* passa alla prossima sorgente dal punto in cui si era; false se non si può */
+  tryNext: function () {
+    var p = this.p;
+    if (!p || !p.auto) return false;
+    if (p.switching) return true;   // AVPlay può segnalare più errori di fila
+    p.switching = p.auto.next(this.resumeAt());
+    return p.switching;
+  },
+  /* punto da cui riprendere con un'altra sorgente; nei primi secondi il salto iniziale può non essere avvenuto */
+  resumeAt: function () {
+    var t = Math.floor(this.time / 1000);
+    return Date.now() - this.startedAt < 20000 ? Math.max(t, this.p.startAt || 0) : t;
+  },
+  /* il video si è fermato a caricare: se capita spesso (o a lungo) si propone una sorgente più leggera */
+  stalled: function () {
+    var self = this, p = this.p, now = Date.now();
+    if (!p || !p.auto || this.state !== 'playing' || this.pendingSeek !== null) return;
+    if (now - this.startedAt < 10000 || now - this.lastSeekAt < 10000) return;   // normale all'avvio e dopo un salto
+    function offer() {
+      if (self.p !== p || !p.auto.hasLighter()) return;
+      $('p-stall').classList.add('show');
+      clearTimeout(self.stallHide);
+      self.stallHide = setTimeout(function () { $('p-stall').classList.remove('show'); }, 15000);
+    }
+    this.stalls = this.stalls.filter(function (t) { return now - t < 5 * 60 * 1000; });
+    this.stalls.push(now);
+    clearTimeout(this.stallTimer);
+    if (this.stalls.length >= 3) offer();
+    else this.stallTimer = setTimeout(offer, 15000);
+  },
   fail: function (msg) {
     var live = this.p && this.p.live;
     if (live && Live.onFail()) return;
+    if (this.tryNext()) return;
     this.spinner(false);
     this.errorShown = true;
     this.state = 'error';
@@ -178,24 +221,34 @@ var Player = {
     var remain = (this.duration - this.time) / 1000;
     if (!n.prefetched && remain < 120) {
       n.prefetched = true;
-      var want = p.stream || {}, found = null;
+      var want = p.stream || {}, found = null, all = [];
+      var ready = function (f) {
+        // per i torrent il server sceglie il file dell'episodio e riceve i tracker prima di partire
+        (StreamServer.isHttp(f.s) ? Promise.resolve() : StreamServer.prepare(f.s, p.nextVideo)).then(function () {
+          if (self.p !== p) return;
+          n.stream = { url: StreamServer.playUrl(f.s), addon: f.addon, name: f.name, binge: f.binge, key: f.key, manual: !!(found && want.manual) };
+          Log.info('prossimo episodio pronto', f.name);
+        });
+      };
       Addons.streams(p.type, p.nextVideo.id, function (addon, streams) {
         if (self.p !== p || found) return;
         streams.forEach(function (s) {
           if (found || !StreamServer.canPlay(s)) return;
+          var d = AutoPick.describe(addon, s);
+          all.push({ s: s, _f: d });
           var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
           if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
-            found = { s: s, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
+            found = { s: s, addon: d.addon, name: d.name, binge: d.binge || null, key: d.key };
           }
         });
-        if (!found) return;
-        var f = found;
-        // per i torrent il server sceglie il file dell'episodio e riceve i tracker prima di partire
-        (StreamServer.isHttp(f.s) ? Promise.resolve() : StreamServer.prepare(f.s, p.nextVideo)).then(function () {
-          if (self.p !== p) return;
-          n.stream = { url: StreamServer.playUrl(f.s), addon: f.addon, name: f.name, binge: f.binge };
-          Log.info('prossimo episodio pronto', f.name);
-        });
+        if (found) ready(found);
+      }).then(function () {
+        // la stessa sorgente non c'è per il prossimo episodio: ne sceglie una Salotto
+        if (self.p !== p || found || !p.auto) return;
+        var sel = StreamFilter.load(), ctx = AutoPick.context({ meta: p.meta, video: p.nextVideo }, null);
+        var b = AutoPick.best(all.filter(function (x) { return StreamFilter.matches(x._f, sel); }), ctx,
+          function (f) { return AutoPlay.hasFailed(f); });
+        if (b) ready({ s: b.s, addon: b._f.addon, name: b._f.name, binge: b._f.binge || null, key: b._f.key });
       });
     }
     if (n.stream && !n.dismissed && remain <= 25 && remain > 0) {
@@ -213,7 +266,7 @@ var Player = {
     }
   },
   playNext: function () {
-    var p = this.p, n = this.next;
+    var p = this.p, n = this.next, self = this;
     if (!p || !n.stream) return false;
     this.time = this.duration;
     this.saveProgress();
@@ -224,9 +277,19 @@ var Player = {
       meta: p.meta, video: v, type: p.type, videoId: v.id, startAt: 0,
       nextVideo: nextEpisode(p.meta, v), stream: n.stream
     };
-    Store.set('lastStream.' + p.meta.id, { addon: n.stream.addon, name: n.stream.name });
+    Store.set('lastStream.' + p.meta.id, { addon: n.stream.addon, name: n.stream.name, binge: n.stream.binge, manual: n.stream.manual });
     // la lista sorgenti, quando ci torni, mostrerà l'episodio nuovo
-    Screens.map.streams.stale = { meta: p.meta, video: v, type: p.type, videoId: v.id, startAt: 0 };
+    var stale = Screens.map.streams.stale = { meta: p.meta, video: v, type: p.type, videoId: v.id, startAt: 0 };
+    // se questa non parte, la schermata delle sorgenti sceglie da capo per l'episodio nuovo
+    if (p.auto) np.auto = {
+      next: function (sec) {
+        AutoPlay.markFailed(n.stream.key);
+        stale.auto = true; stale.startAt = sec;
+        setTimeout(function () { if (self.p === np) Screens.back(); }, 0);
+        return true;
+      },
+      hasLighter: function () { return false; }, lighter: function () { return false; }
+    };
     this.stop();
     this.start(np);
     toast('▶  ' + epLabel(v));
@@ -283,6 +346,10 @@ var Player = {
   onKey: function (e) {
     var k = e.keyCode;
     if (this.p && this.p.live && !this.menuOpen) return Live.onKey(e);
+    if (k === KEY.RED && $('p-stall').classList.contains('show') && this.p.auto) {
+      if (!this.p.switching) this.p.switching = this.p.auto.lighter(this.resumeAt());
+      return true;
+    }
     if (this.errorShown) {
       if (k === KEY.ENTER) { Screens.back(); return true; }
       return false;
@@ -341,13 +408,13 @@ var Player = {
     if (!this.next.dismissed && this.playNext()) return;
     this.time = this.duration;
     this.saveProgress();
-    var next = p.nextVideo;
+    var next = p.nextVideo, auto = !!p.auto && !this.next.dismissed && Store.get('autoNext', true);
     Screens.back();
     if (!next && Screens.top() && Screens.top().name === 'streams') Screens.back();  // film finito: torna alla scheda
     if (next) {
       var s = Screens.top();
       if (s && s.name === 'streams') {
-        s.show({ meta: p.meta, video: next, type: p.type, videoId: next.id, startAt: 0 });
+        s.show({ meta: p.meta, video: next, type: p.type, videoId: next.id, startAt: 0, auto: auto });
         toast('Prossimo episodio: ' + epLabel(next));
       }
     }
@@ -367,6 +434,7 @@ var Player = {
       else if (t.type === 'TEXT') this.subs.embedded.push({ index: t.index, lang: info.track_lang || info.language || '' });
     }
     Log.info('traccia video', video || 'nessuna', 'tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    if (!video && tracks.length && this.tryNext()) return;
     if (!video && tracks.length) toast('Il TV non trova il video in questo file (codec non supportato?): prova un\'altra sorgente', 8000);
     this.autoSelect();
   },

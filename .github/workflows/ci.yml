@@ -24,6 +24,8 @@ jobs:
         run: npm run check
       - name: Test della TV in diretta
         run: npm run test:tv
+      - name: Test della scelta automatica
+        run: npm run test:auto
       - name: Test di "Stasera cosa guardo?"
         run: npm run test:tonight
       - name: config.xml valido

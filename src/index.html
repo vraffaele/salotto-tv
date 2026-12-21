@@ -131,6 +131,20 @@
     </div>
     <div class="s-filters" data-scroll="snapx"><div id="s-filters" class="s-filters-inner"></div></div>
     <div id="s-list" class="stream-list" data-scroll="y"></div>
+    <!-- scelta automatica: copre l'elenco finché non parte il video -->
+    <div id="s-auto" class="s-auto">
+      <div class="sa-box">
+        <div id="sa-title" class="sa-title"></div>
+        <div id="sa-sub" class="sa-sub"></div>
+        <div class="sa-line"><div class="ring sa-ring"></div><div><div id="sa-state" class="sa-state"></div><div id="sa-note" class="sa-note"></div></div></div>
+        <div id="sa-card" class="sa-card">
+          <div id="sa-from" class="s-addon"></div>
+          <div id="sa-tags" class="sa-tags"></div>
+          <div id="sa-why" class="sa-why"></div>
+        </div>
+        <div class="btn focusable" id="sa-manual"><span class="btn-label">Scegli a mano</span></div>
+      </div>
+    </div>
   </div>
 
   <!-- IMPOSTAZIONI -->
@@ -182,6 +196,7 @@
       <div class="menu-col"><div class="menu-h">Audio</div><div id="m-audio"></div></div>
       <div class="menu-col"><div class="menu-h">Sottotitoli</div><div id="m-subs" data-scroll="y" class="menu-scroll"></div></div>
     </div>
+    <div id="p-stall" class="p-stall"><i></i>Il video si ferma spesso. Tasto <b>ROSSO</b>: passa a una sorgente più leggera</div>
     <div id="p-error" class="p-error"></div>
     <!-- TV in diretta -->
     <div id="lv-osd" class="lv-osd">
@@ -256,6 +271,7 @@
 <script src="js/core/addons.js"></script>
 <script src="js/core/streaming.js"></script>
 <script src="js/core/streamfilter.js"></script>
+<script src="js/core/autopick.js"></script>
 <script src="js/core/account.js"></script>
 <script src="js/core/progress.js"></script>
 <script src="js/core/refract.js"></script>
@@ -284,6 +300,7 @@
 <script src="js/screens/tonight.js"></script>
 <script src="js/screens/detail.js"></script>
 <script src="js/screens/streams.js"></script>
+<script src="js/screens/autoplay.js"></script>
 <script src="js/screens/player.js"></script>
 <script src="js/screens/settings.js"></script>
 <script src="js/screens/settings-panels.js"></script>

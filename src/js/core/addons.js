@@ -169,15 +169,41 @@ var Addons = {
     }
     return next();
   },
-  /* chiama onResult(addon, streams) man mano che ogni addon risponde */
-  streams: function (type, id, onResult) {
+  /* le richieste delle sorgenti di un titolo: [{ addon, reply }], reply → elenco, o null se l'addon non risponde.
+   * Per 10 minuti si riusano, anche se ancora in corso: la scheda le fa partire in anticipo
+   * e alla pressione di "Guarda ora" le risposte ci sono già. */
+  _asked: {},
+  askStreams: function (type, id) {
+    var self = this, key = this.version + '|' + type + '|' + id, now = Date.now(), old = this._asked[key], t0 = now;
+    for (var k in this._asked) if (now - this._asked[k].t > 10 * 60 * 1000) delete this._asked[k];
+    if (old && this._asked[key]) return old.list;
     var cands = this.list.filter(function (a) { return Addons.supports(a, 'stream', type, id); });
     Log.info('stream: chiedo a', cands.length, 'addon per', type, id);
-    return Promise.all(cands.map(function (a) {
-      return fetchJSON(Addons.url(a, 'stream', type, id), null, 25000).then(function (r) {
-        onResult(a, (r && r.streams) || []);
-      }, function (e) { Log.error('stream', a.manifest.name, e.message); });
-    })).then(function () { return cands.length; });
+    var entry = { t: now }, any = false;
+    entry.list = cands.map(function (a) {
+      return { addon: a, reply: fetchJSON(Addons.url(a, 'stream', type, id), null, 25000).then(function (r) {
+        var list = (r && r.streams) || [];
+        if (list.length) any = true;
+        Log.info('stream:', a.manifest.name, list.length, 'sorgenti in', Date.now() - t0, 'ms');
+        return list;
+      }, function (e) {
+        Log.error('stream', a.manifest.name, e.message);
+        if (self._asked[key] === entry) delete self._asked[key];   // la prossima volta si richiede
+        return null;
+      }) };
+    });
+    this._asked[key] = entry;
+    Promise.all(entry.list.map(function (x) { return x.reply; })).then(function () {
+      if (!any && self._asked[key] === entry) delete self._asked[key];
+    });
+    return entry.list;
+  },
+  /* chiama onResult(addon, streams) man mano che ogni addon risponde */
+  streams: function (type, id, onResult) {
+    var asked = this.askStreams(type, id);
+    return Promise.all(asked.map(function (x) {
+      return x.reply.then(function (streams) { if (streams) onResult(x.addon, streams); });
+    })).then(function () { return asked.length; });
   },
   subtitles: function (type, id) {
     var cands = this.list.filter(function (a) { return Addons.supports(a, 'subtitles', type, id); });

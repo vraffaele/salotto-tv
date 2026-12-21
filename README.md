@@ -16,6 +16,7 @@ Sviluppato e provato su un **Samsung QE65Q6FNA**. Dovrebbe funzionare sui Samsun
 - **Stasera cosa guardo?**: dici quanto tempo hai e che genere vuoi, e propone tre titoli, prima quelli nei tuoi abbonamenti
 - **Ricerca** su tutti gli addon che la supportano, con tastiera a schermo pensata per il telecomando
 - **Scheda** di film e serie con stagioni, episodi, progressi e "Riprendi da…"
+- **Scelta automatica della sorgente**: "Guarda ora" parte subito con la migliore per qualità, peso e lingua; a mano si può sempre cambiare
 - **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati,
   filtri per fonte, qualità, HDR, codec, audio, lingua e tipo, e ordinamento (le scelte restano memorizzate)
   che il TV non decodifica (DTS, solo Dolby Vision)

@@ -91,6 +91,7 @@ var STREAM_FILTERS = [
 
 var STREAM_SORTS = [
   { id: 'addon', label: 'Come arrivano' },
+  { id: 'auto', label: 'Consigliate prima' },
   { id: 'quality', label: 'Qualità migliore' },
   { id: 'big', label: 'Più grandi prima' },
   { id: 'small', label: 'Più leggere prima' }
@@ -167,7 +168,8 @@ var StreamFilter = {
     var self = this;
     return function (a, b) {
       var d = 0;
-      if (sort === 'quality') d = self.score(b) - self.score(a);
+      if (sort === 'auto') d = b.points - a.points;   // calcolati da AutoPick
+      else if (sort === 'quality') d = self.score(b) - self.score(a);
       else if (sort === 'big') d = b.size - a.size;
       else if (sort === 'small') d = (a.size || Infinity) - (b.size || Infinity);
       if (d !== d) d = 0;   // NaN (Infinity - Infinity)
