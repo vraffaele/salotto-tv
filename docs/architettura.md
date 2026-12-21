@@ -35,7 +35,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
-| | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
+| | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
 | | `components.js` | righe, card, bottoni, pill |
 | | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |

@@ -28,14 +28,12 @@ function setTitle(box, name, logo, textCls) {
   box.innerHTML = '';
   box.appendChild(h('div', textCls, name || ''));
   if (!logo) return;
-  var img = new Image();
-  img.onload = function () {
+  Lazy.load(logo, function (url, img) {
     if (box._tok !== tok || img.naturalWidth < 40) return;
     img.className = 'logo-img';
     box.innerHTML = '';
     box.appendChild(img);
-  };
-  img.src = logo;
+  });
 }
 function fillChips(box, m, extra) {
   box.innerHTML = '';
@@ -73,16 +71,15 @@ var Hero = {
     }
     if (art.bg === this.lastBg) return;
     this.lastBg = art.bg;
-    var img = new Image(), want = art.bg;
-    img.onload = function () {
+    var want = art.bg;
+    Lazy.load(want, function (url) {
       if (self.lastBg !== want) return;
       var next = self.cur === 'a' ? 'b' : 'a';
       var el = $('hero-' + next);
-      el.style.backgroundImage = 'url("' + want + '")';
+      el.style.backgroundImage = 'url("' + url + '")';
       el.classList.add('show');
       $('hero-' + self.cur).classList.remove('show');
       self.cur = next;
-    };
-    img.src = want;
+    });
   }
 };
