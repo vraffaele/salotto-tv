@@ -22,6 +22,8 @@ jobs:
         run: npm run lint
       - name: Controlli di coerenza
         run: npm run check
+      - name: Test della TV in diretta
+        run: npm run test:tv
       - name: config.xml valido
         run: command -v xmllint || sudo apt-get install -y -q libxml2-utils; xmllint --noout src/config.xml
       - name: Archivio del sorgente dell'app

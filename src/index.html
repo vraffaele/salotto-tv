@@ -38,6 +38,7 @@
       <div id="h-desc" class="h-desc"></div>
     </div>
     <div class="home-rows" id="home-rows" data-scroll="snapy"><div class="rows-inner" id="home-inner"></div></div>
+    <div id="tv-dial" class="lv-dial"></div>
   </div>
 
   <!-- CERCA -->
@@ -135,6 +136,26 @@
       <div class="menu-col"><div class="menu-h">Sottotitoli</div><div id="m-subs" data-scroll="y" class="menu-scroll"></div></div>
     </div>
     <div id="p-error" class="p-error"></div>
+    <!-- TV in diretta -->
+    <div id="lv-osd" class="lv-osd">
+      <div class="lv-top"><div class="lv-live"><i></i>In diretta</div><div id="lv-clock" class="lv-clock"></div></div>
+      <div class="lv-bottom">
+        <div class="lv-card"><div id="lv-logo" class="lv-logo"></div><div id="lv-num" class="lv-num"></div></div>
+        <div class="lv-info">
+          <div class="lv-chan"><span id="lv-name"></span><span id="lv-fav" class="lv-fav">★</span></div>
+          <div id="lv-now" class="lv-now"></div>
+          <div id="lv-times" class="lv-times"><span id="lv-start"></span><div class="lv-bar"><div id="lv-fill" class="lv-fill"></div></div><span id="lv-end"></span></div>
+          <div id="lv-desc" class="lv-desc"></div>
+          <div id="lv-next" class="lv-next"></div>
+          <div class="p-hint"><b>▲ ▼</b> canale &nbsp;·&nbsp; <b>0–9</b> numero &nbsp;·&nbsp; <b>OK</b> elenco &nbsp;·&nbsp; <b>Rosso</b> preferito &nbsp;·&nbsp; <b>Verde</b> audio &nbsp;·&nbsp; <b>Indietro</b> guida</div>
+        </div>
+      </div>
+    </div>
+    <div id="lv-list" class="lv-list">
+      <div class="lv-list-h">Canali</div>
+      <div id="lv-items" class="lv-items" data-scroll="y"></div>
+    </div>
+    <div id="lv-dial" class="lv-dial"></div>
   </div>
 
 </div>
@@ -152,6 +173,8 @@
   </div>
 </div>
 
+<!-- librerie -->
+<script src="lib/pako_inflate.min.js"></script>
 <!-- core -->
 <script src="js/core/util.js"></script>
 <script src="js/core/log.js"></script>
@@ -162,6 +185,7 @@
 <script src="js/core/progress.js"></script>
 <script src="js/core/refract.js"></script>
 <script src="js/core/media.js"></script>
+<script src="js/core/livetv.js"></script>
 <!-- ui -->
 <script src="js/ui/nav.js"></script>
 <script src="js/ui/lazy.js"></script>
@@ -170,10 +194,12 @@
 <script src="js/player/html5-fallback.js"></script>
 <script src="js/player/subtitles.js"></script>
 <script src="js/player/player.js"></script>
+<script src="js/player/live.js"></script>
 <!-- screens -->
 <script src="js/screens/router.js"></script>
 <script src="js/screens/common.js"></script>
 <script src="js/screens/home.js"></script>
+<script src="js/screens/tv.js"></script>
 <script src="js/screens/search.js"></script>
 <script src="js/screens/detail.js"></script>
 <script src="js/screens/streams.js"></script>

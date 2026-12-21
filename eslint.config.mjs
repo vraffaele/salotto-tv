@@ -42,7 +42,7 @@ const MODERN_METHODS = [
 ];
 
 export default [
-  { ignores: ['build/**', 'dist/**', 'node_modules/**'] },
+  { ignores: ['build/**', 'dist/**', 'node_modules/**', 'src/lib/**'] },
 
   {
     ...js.configs.recommended,
@@ -58,6 +58,9 @@ export default [
         ...globals.browser,
         Promise: 'readonly',
         tizen: 'readonly',
+        pako: 'readonly',
+        Uint8Array: 'readonly',
+        TextDecoder: 'readonly',
         webapis: 'readonly'
       }
     },

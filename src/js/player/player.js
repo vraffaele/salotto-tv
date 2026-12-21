@@ -23,6 +23,7 @@ var Player = {
     setTitle($('p-title'), p.title || '', art.logo, 'p-name');
     $('p-sub').textContent = p.subtitle || '';
     $('p-error').classList.remove('show');
+    $('screen-player').classList.toggle('live', !!p.live);
     this.setSubText('');
     this.spinner(true);
     this.showOsd(true);
@@ -33,6 +34,7 @@ var Player = {
     try { av.close(); } catch (e) {}
     try {
       av.open(p.url);
+      if (p.ua) { try { av.setStreamingProperty('USER_AGENT', p.ua); } catch (e) {} }
       var scale = 1920 / (window.innerWidth || 1920);
       av.setDisplayRect(0, 0, Math.round(1920 * scale), Math.round(1080 * scale));
       try { av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX'); } catch (e) {}
@@ -65,7 +67,7 @@ var Player = {
       Log.error('player', e.message);
       this.fail('Errore: ' + e.message);
     }
-    this.loadExternalSubs();
+    if (!p.live) this.loadExternalSubs();
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);
     this.subTimer = setInterval(function () { self.updateExternalSub(); }, 200);
@@ -96,11 +98,15 @@ var Player = {
   /* ---- stato e OSD ---- */
   spinner: function (on) { $('p-spinner').classList.toggle('show', !!on); if (!on) $('p-buf').textContent = ''; },
   fail: function (msg) {
+    var live = this.p && this.p.live;
+    if (live && Live.onFail()) return;
     this.spinner(false);
     this.errorShown = true;
     this.state = 'error';
     var e = $('p-error');
-    e.textContent = msg + '\n\nPremi OK o Indietro per tornare alle sorgenti.';
+    e.textContent = live
+      ? 'Questo canale ora non si vede.\n\nPremi ▲ ▼ per cambiare canale, OK per l\'elenco, Indietro per la guida.'
+      : msg + '\n\nPremi OK o Indietro per tornare alle sorgenti.';
     e.classList.add('show');
   },
   showOsd: function (persistent) {
@@ -257,6 +263,7 @@ var Player = {
 
   onKey: function (e) {
     var k = e.keyCode;
+    if (this.p && this.p.live && !this.menuOpen) return Live.onKey(e);
     if (this.errorShown) {
       if (k === KEY.ENTER) { Screens.back(); return true; }
       return false;
@@ -298,7 +305,7 @@ var Player = {
   /* ---- fine episodio / progressi ---- */
   saveProgress: function () {
     var p = this.p;
-    if (!p || !this.duration || this.time < 10000) return;
+    if (!p || p.live || !this.duration || this.time < 10000) return;
     Progress.save({
       metaId: p.meta.id, type: p.type, videoId: p.videoId,
       name: p.meta.name, poster: p.meta.poster || artFor(p.meta).poster,
