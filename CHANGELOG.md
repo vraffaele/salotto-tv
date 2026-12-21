@@ -6,6 +6,11 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- Filtro sorgenti **Per questo TV**, attivo di base: *Solo compatibili* nasconde AV1, audio solo DTS/TrueHD
+  e "solo Dolby Vision"; *Compatibili e leggeri* toglie anche remux e file oltre 30 GB.
+  Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
+
 ### Corretto
 - **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
   Durante la riproduzione ora tutta la pagina è trasparente.

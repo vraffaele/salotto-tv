@@ -13,6 +13,9 @@ function streamInfo(txt) {
   o.audio = /atmos/i.test(txt) ? 'atmos' : /\bddp|dd\+|e-?ac-?3/i.test(txt) ? 'ddp' : /\bac-?3\b|\bdd\b|5\.1/i.test(txt) ? '51' : null;
   /* DTS senza una traccia alternativa che il TV sa decodificare */
   o.dtsOnly = /\bDTS\b/i.test(txt) && !/\b(AC3|EAC3|DDP?|DD\+|AAC|Atmos)\b/i.test(txt);
+  /* audio che il TV non decodifica (DTS, TrueHD, anche "TrueHD Atmos") senza AC3/E-AC3/AAC in alternativa */
+  o.badAudio = /\bDTS\b|true-?hd/i.test(txt) && !/\b(AC-?3|E-?AC-?3|DDP?(5\.1|7\.1)?|DD\+|AAC)\b/i.test(txt);
+  o.remux = /\bremux\b|\bbdremux\b/i.test(txt);
   var sz = txt.match(/(\d+(?:[.,]\d+)?)\s?(GB|MB)\b/i);
   o.sizeText = sz ? sz[1].replace(',', '.') + ' ' + sz[2].toUpperCase() : null;
   o.size = sz ? parseFloat(sz[1].replace(',', '.')) * (/gb/i.test(sz[2]) ? 1024 : 1) : 0;   // in MB
@@ -41,7 +44,18 @@ function streamTags(txt) {
 /* Gruppi di filtri. Ogni opzione ha un test su "f", le caratteristiche di una sorgente:
  * streamInfo(...) più addon (id), addonName e kind ('http' | 'torrent' | 'altro').
  * La prima opzione di ogni gruppo è "tutte" e non filtra. */
+/* Sorgenti che questo TV (Samsung 2018) riproduce: niente AV1, niente audio solo DTS/TrueHD,
+ * niente "solo Dolby Vision" (colori sbagliati). Il 4K HEVC con HDR10/HDR10+ resta. */
+function streamCompatible(f) { return !f.av1 && !f.badAudio && !(f.dv && !f.hdr); }
+
 var STREAM_FILTERS = [
+  { id: 'compat', label: 'Per questo TV', options: [
+    { id: 'tv', label: 'Solo compatibili', test: streamCompatible },
+    /* i remux e i file oltre 30 GB partono solo con tanti peer e una rete veloce */
+    { id: 'fast', label: 'Compatibili e leggeri (no remux, max 30 GB)', test: function (f) {
+      return streamCompatible(f) && !f.remux && !(f.size > 30 * 1024);
+    } }
+  ] },
   { id: 'addon', label: 'Fonte', options: [] },   // riempito con gli addon che rispondono
   { id: 'q', label: 'Qualità', options: [
     { id: '4K', label: '4K', test: function (f) { return f.res === '4K'; } },
@@ -88,7 +102,9 @@ var StreamFilter = {
   /* scelte salvate: { addon: 'id', q: '1080p', …, sort: 'quality' } */
   load: function () {
     var v = Store.get(this.KEY, null);
-    return v && typeof v === 'object' ? v : {};
+    v = v && typeof v === 'object' ? v : {};
+    if (!('compat' in v)) v.compat = 'tv';   // di base si vedono solo le sorgenti compatibili ('all' = tutte)
+    return v;
   },
   save: function (sel) { Store.set(this.KEY, sel); },
 
@@ -144,7 +160,7 @@ var StreamFilter = {
   /* punteggio per "qualità migliore": risoluzione, poi HDR, poi audio, poi dimensione */
   score: function (f) {
     var r = { '4K': 4, '1080p': 3, '720p': 2, 'SD': 1 }[f.res] || 0;
-    return r * 1000 + (f.hdr ? 300 : 0) + (f.audio ? 100 : 0) - (f.dtsOnly ? 50 : 0) - (f.av1 ? 500 : 0) + Math.min(99, f.size / 1024);
+    return r * 1000 + (f.hdr ? 300 : 0) + (f.audio ? 100 : 0) - (f.badAudio ? 50 : 0) - (f.av1 ? 500 : 0) + Math.min(99, f.size / 1024);
   },
   /* confronto per Array.sort; a parità resta l'ordine di arrivo (f.n) */
   compare: function (sort) {
