@@ -8,7 +8,9 @@
 - **Telecomando**: tutta l'interfaccia si usa con frecce, OK e Indietro. Non c'è mouse né touch.
 - **Prestazioni**: la GPU del TV regge bene `transform` e `opacity`, male tutto il resto.
   Le animazioni usano solo quelle; c'è un'impostazione "Effetti grafici: Leggeri" per i TV più lenti.
-- **Nessun server**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+- **Nessun server proprio**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+  Per le sorgenti torrent usa, se l'utente lo imposta, il server di streaming di Stremio su un PC di casa
+  (vedi [server-streaming.md](server-streaming.md)).
 
 ## Ordine di caricamento
 
@@ -24,6 +26,8 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
+| | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
+| | `streamfilter.js` | `streamInfo`/`streamTags` (qualità, HDR, codec, audio, lingua dal testo della sorgente), `StreamFilter`: filtri, conteggi, ordinamento, scelte salvate |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
@@ -32,6 +36,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
 | | `components.js` | righe, card, bottoni, pill |
+| | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
@@ -76,6 +81,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |
 | `tv.cache`, `tv.epgCache` | copie di canali e guida |
 | `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
+| `streamServer`, `torrentMode` | indirizzo del server di streaming e modo di riproduzione dei torrent (`direct`/`hls`) |
 
 Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:
 un id diverso è un'altra app per il TV, che riparte senza dati.

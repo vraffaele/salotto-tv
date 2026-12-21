@@ -63,7 +63,7 @@ Screens.register('search', {
     inner.appendChild(row);
     return promise.then(function (metas) {
       clearSkeleton(row);
-      if (!metas.length) { row.parentNode.removeChild(row); return 0; }
+      if (!metas.length) { if (row.parentNode) row.parentNode.removeChild(row); return 0; }
       metas.slice(0, 40).forEach(function (m) {
         row._inner.appendChild(makeCard({ name: m.name, poster: m.poster || artFor(m).poster }, function () {
           Screens.push('detail', { type: m.type, id: m.id, preview: m });

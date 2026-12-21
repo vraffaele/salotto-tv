@@ -52,12 +52,24 @@ var Player = {
       av.prepareAsync(function () {
         if (self.p !== p) return;
         self.duration = av.getDuration() || 0;
-        self.loadTracks();
         av.play();
         self.state = 'playing';
+        // AVPlay accetta setSelectTrack e seekTo solo a riproduzione avviata, e non due operazioni
+        // insieme (altrimenti PLAYER_ERROR_INVALID_STATE): prima il punto di ripresa, poi le tracce.
         if (p.startAt > 5) {
-          av.seekTo(Math.floor(p.startAt * 1000), function () { self.spinner(false); }, function (e) { Log.error('seek iniziale', e); });
-        } else self.spinner(false);
+          var tries = 0;
+          var seek = function () {
+            if (self.p !== p) return;
+            av.seekTo(Math.floor(p.startAt * 1000), function () {
+              self.spinner(false); self.loadTracks();
+            }, function (e) {
+              Log.error('seek iniziale', e);
+              if (++tries < 4) setTimeout(seek, 1500);   // il flusso del torrent può non essere ancora pronto
+              else { self.spinner(false); self.loadTracks(); }
+            });
+          };
+          seek();
+        } else { self.spinner(false); self.loadTracks(); }
         self.showOsd();
       }, function (err) {
         Log.error('prepare', err);
@@ -170,13 +182,20 @@ var Player = {
       Addons.streams(p.type, p.nextVideo.id, function (addon, streams) {
         if (self.p !== p || found) return;
         streams.forEach(function (s) {
-          if (found || !s.url || !/^https?:/i.test(s.url)) return;
+          if (found || !StreamServer.canPlay(s)) return;
           var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
           if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
-            found = { url: s.url, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
+            found = { s: s, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
           }
         });
-        if (found) { n.stream = found; Log.info('prossimo episodio pronto', found.name); }
+        if (!found) return;
+        var f = found;
+        // per i torrent il server sceglie il file dell'episodio e riceve i tracker prima di partire
+        (StreamServer.isHttp(f.s) ? Promise.resolve() : StreamServer.prepare(f.s, p.nextVideo)).then(function () {
+          if (self.p !== p) return;
+          n.stream = { url: StreamServer.playUrl(f.s), addon: f.addon, name: f.name, binge: f.binge };
+          Log.info('prossimo episodio pronto', f.name);
+        });
       });
     }
     if (n.stream && !n.dismissed && remain <= 25 && remain > 0) {
@@ -339,13 +358,16 @@ var Player = {
     var tracks = [];
     try { tracks = this.av.getTotalTrackInfo() || []; } catch (e) { Log.error('tracce', e.message); }
     this.audioTracks = []; this.subs.embedded = [];
+    var video = null;
     for (var i = 0; i < tracks.length; i++) {
       var t = tracks[i], info = {};
       try { info = JSON.parse(t.extra_info); } catch (e) {}
+      if (t.type === 'VIDEO' && !video) video = { codec: info.fourCC || '', w: info.Width || '', h: info.Height || '' };
       if (t.type === 'AUDIO') this.audioTracks.push({ index: t.index, lang: info.language || '', codec: info.fourCC || '', ch: info.channels || '' });
       else if (t.type === 'TEXT') this.subs.embedded.push({ index: t.index, lang: info.track_lang || info.language || '' });
     }
-    Log.info('tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    Log.info('traccia video', video || 'nessuna', 'tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    if (!video && tracks.length) toast('Il TV non trova il video in questo file (codec non supportato?): prova un\'altra sorgente', 8000);
     this.autoSelect();
   },
   autoSelect: function () {

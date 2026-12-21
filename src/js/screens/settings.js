@@ -258,6 +258,63 @@ Screens.register('settings', {
     } else epgInfo += 'si scarica quando apri la sezione TV.';
     tv.appendChild(h('div', 'set-note', (LiveTV.loaded ? LiveTV.channels.length + ' canali. ' : '') + epgInfo +
       ' Nella sezione TV: numeri per cambiare canale, tasto rosso per i preferiti.'));
+    /* Server di streaming (torrent) */
+    var srvBase = StreamServer.base();
+    var sv = this.section('Server di streaming',
+      'Per le sorgenti torrent serve il server di streaming di Stremio acceso su un PC della stessa rete ' +
+      '(basta aprire Stremio sul PC). Il PC scarica il torrent e il TV lo riproduce come un video normale.');
+    var srvStatus = h('div', 'set-note srv-status', srvBase ? 'Verifico ' + srvBase + '…' : 'Nessun server impostato: le sorgenti torrent restano in grigio.');
+    sv.appendChild(srvStatus);
+    var srvIn = key(h('input', 'input focusable'), 'srvurl'); srvIn.type = 'url';
+    srvIn.placeholder = 'Indirizzo IP del PC, es. 192.168.1.11 — OK per scrivere';
+    srvIn.value = srvBase ? srvBase.replace(/^http:\/\//, '').replace(':' + StreamServer.PORT, '') : '';
+    var srvSave = key(makeButton('Salva e verifica', function () {
+      var b = StreamServer.normalize(srvIn.value);
+      if (!b) { Nav.focus(srvIn); return; }
+      srvStatus.textContent = 'Verifico ' + b + '…';
+      StreamServer.check(b).then(function () {
+        StreamServer.setBase(b); toast('Server di streaming collegato'); self.render('srvsave');
+      }, function (e) {
+        srvStatus.textContent = '✗  ' + b + ' non risponde (' + e.message + '). Stremio è aperto sul PC? Indirizzo giusto?';
+      });
+    }, 'primary'), 'srvsave');
+    srvIn._onSubmit = srvSave._onEnter;
+    sv.appendChild(srvIn);
+    var srvBar = h('div', 'btn-row');
+    srvBar.appendChild(srvSave);
+    srvBar.appendChild(key(makeButton('Cerca nella rete', function () {
+      if (self.scanning) return;
+      self.scanning = true;
+      srvStatus.textContent = 'Cerco un server di streaming nella rete di casa…';
+      StreamServer.detect(function (n, tot) {
+        srvStatus.textContent = 'Cerco un server di streaming nella rete di casa…  ' + n + ' / ' + tot;
+      }).then(function (b) {
+        self.scanning = false;
+        if (!b) { srvStatus.textContent = '✗  Nessun server trovato. Apri Stremio sul PC e riprova, oppure scrivi il suo indirizzo IP.'; return; }
+        StreamServer.setBase(b); toast('Trovato: ' + b);
+        if (Screens.top() === self) self.render('srvscan');
+      }, function (e) {
+        self.scanning = false;
+        srvStatus.textContent = '✗  Ricerca non riuscita (' + e.message + '). Scrivi l\'indirizzo IP del PC.';
+      });
+    }), 'srvscan'));
+    if (srvBase) srvBar.appendChild(key(makeButton('Rimuovi', function () {
+      StreamServer.setBase(''); toast('Server di streaming rimosso'); self.render('srvscan');
+    }), 'srvdel'));
+    sv.appendChild(srvBar);
+    var hls = StreamServer.mode() === 'hls';
+    sv.appendChild(key(makeButton('Riproduzione torrent:  ' + (hls ? 'Compatibile (converte sul PC, sperimentale)' : 'Diretta'), function () {
+      StreamServer.setMode(hls ? 'direct' : 'hls'); self.render('srvmode');
+    }), 'srvmode'));
+    sv.appendChild(h('div', 'set-note', '"Diretta" manda al TV il file originale (consigliata). "Compatibile" lo fa convertire dal PC: ' +
+      'usala se un video non parte o resta muto (per esempio audio DTS). Richiede un PC più potente.'));
+    if (srvBase) StreamServer.check(srvBase).then(function (n) {
+      StreamServer.report(true, srvBase);
+      srvStatus.textContent = '✓  Collegato a ' + srvBase + (n ? '  ·  ' + n + (n === 1 ? ' torrent attivo' : ' torrent attivi') : '');
+    }, function () {
+      StreamServer.report(false, srvBase);
+      srvStatus.textContent = '✗  ' + srvBase + ' non risponde. Apri Stremio sul PC (o controlla che sia acceso).';
+    });
 
     /* Preferenze */
     var pr = this.section('Preferenze');

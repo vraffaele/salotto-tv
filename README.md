@@ -15,7 +15,8 @@ Sviluppato e provato su un **Samsung QE65Q6FNA**. Dovrebbe funzionare sui Samsun
 - **Home** con "Continua a guardare" e i cataloghi di tutti gli addon, divisi in Film, Serie e TV
 - **Ricerca** su tutti gli addon che la supportano, con tastiera a schermo pensata per il telecomando
 - **Scheda** di film e serie con stagioni, episodi, progressi e "Riprendi da…"
-- **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati
+- **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati,
+  filtri per fonte, qualità, HDR, codec, audio, lingua e tipo, e ordinamento (le scelte restano memorizzate)
   che il TV non decodifica (DTS, solo Dolby Vision)
 - **Player AVPlay**: salti di 10 s e 5 min, menu audio e sottotitoli (SRT/VTT, ritardo regolabile),
   prossimo episodio automatico
@@ -31,7 +32,8 @@ configurato nel tuo account Stremio; di default sono attivi solo Cinemeta (sched
 
 ### Limiti noti
 
-- Si riproducono solo sorgenti con **link HTTP diretti**: le sorgenti solo-torrent sono mostrate in grigio.
+- Le sorgenti **torrent** si riproducono solo con un server di streaming di Stremio acceso su un PC di casa
+  (vedi [docs/server-streaming.md](docs/server-streaming.md)); senza, restano in grigio.
 - I Samsung 2018 non decodificano l'audio **DTS** e non supportano il **Dolby Vision** (hanno HDR10+).
 
 ## Installazione
