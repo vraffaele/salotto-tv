@@ -100,6 +100,11 @@ Screens.register('detail', {
         Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); hide.parentNode.removeChild(hide); Nav.focus(first);
       }), 'hide');
     }
+    // le sorgenti si cercano già adesso: quando si preme "Guarda ora" le risposte sono pronte
+    clearTimeout(this.early);
+    if (first && AutoPick.enabled()) this.early = setTimeout(function () {
+      if (self.meta === meta && Screens.top() === self) Addons.askStreams(meta.type, target ? target.id : vid);
+    }, 500);
     this.addServices(meta, first);
     if (prevKey) {
       var again = this.el.querySelector('[data-k="' + prevKey + '"]');

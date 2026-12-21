@@ -19,7 +19,8 @@ var AutoPick = {
     quality: { label: 'Massima qualità', http: 80, torrent: 50 },
     light: { label: 'Partenza veloce', http: 18, torrent: 12 }
   },
-  GOOD: 90,   // da questo punteggio in su non serve aspettare gli addon più lenti
+  RACE_GAP: 32,   // quanto può valere meno della prima una sorgente provata insieme a lei
+  GOOD: 75,   // da questo punteggio in su non serve aspettare gli addon più lenti
 
   enabled: function () { return Store.get('autoSource', true) !== false; },
   profile: function () { var p = Store.get('autoProfile', 'balanced'); return this.PROFILES[p] ? p : 'balanced'; },
@@ -111,15 +112,22 @@ var AutoPick = {
 
   /* la migliore di list (elementi con ._f = describe(...)), oppure null; a parità vince chi ha più
    * condivisioni, poi l'ordine di arrivo. skip(f) → true esclude una sorgente */
-  best: function (list, ctx, skip) {
-    var self = this, top = null, topPts = 0;
-    list.forEach(function (x) {
-      var f = x._f;
-      if (!self.eligible(f, ctx) || (skip && skip(f))) return;
-      var pts = self.score(f, ctx);
-      if (!top || pts > topPts || (pts === topPts && (f.seeds || 0) > (top._f.seeds || 0))) { top = x; topPts = pts; }
+  best: function (list, ctx, skip) { return this.top(list, ctx, skip, 1)[0] || null; },
+  /* le prime n da provare insieme: solo quelle non troppo peggiori della prima (il 720p non entra
+   * in gara con un buon 1080p solo perché parte prima), e un torrent una volta sola */
+  top: function (list, ctx, skip, n) {
+    var self = this, all = [], out = [], hashes = {};
+    list.forEach(function (x, i) {
+      if (self.eligible(x._f, ctx) && !(skip && skip(x._f))) all.push({ x: x, i: i, pts: self.score(x._f, ctx), seeds: x._f.seeds || 0 });
     });
-    return top;
+    all.sort(function (a, b) { return b.pts - a.pts || b.seeds - a.seeds || a.i - b.i; });
+    all.forEach(function (a) {
+      var f = a.x._f, id = f.kind === 'torrent' ? f.key.split(':')[0] : f.key;
+      if (out.length >= n || hashes[id] || a.pts < all[0].pts - self.RACE_GAP) return;
+      hashes[id] = true;
+      out.push(a.x);
+    });
+    return out;
   },
 
   /* perché proprio questa, in parole: ["nella tua lingua", "18 Mbit/s: peso giusto", …] */

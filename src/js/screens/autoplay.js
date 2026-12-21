@@ -4,15 +4,15 @@
 /* Lavora sopra la schermata delle sorgenti, che intanto si riempie come sempre:
  *   open()      copre l'elenco con "Scelgo la sorgente migliore"
  *   onStreams() a ogni addon che risponde: appena c'è una buona candidata la prova
- *   attempt()   link diretto → player; torrent → prima lo avvia sul PC, con un tempo massimo
+ *   attempt()   prova insieme le migliori e apre nel player la prima che manda dati
  *   next()      quella sorgente non va: si passa alla successiva, dallo stesso punto
  *   manual()    toglie la copertura e lascia l'elenco, con il fuoco sulla migliore
  * La scelta la fa AutoPick (core/autopick.js); qui ci sono solo i passaggi. */
 var AutoPlay = {
   s: null,             // schermata delle sorgenti, mentre si sta scegliendo
-  item: null, warm: null, timer: null, openedAt: 0, tries: 0, maxMbps: 0,
+  item: null, race: null, timer: null, openedAt: 0, tries: 0, maxMbps: 0,
   failed: {},          // chiave della sorgente → quando non è partita
-  MAX_TRIES: 5, GRACE: 1500, PATIENCE: 6000, WARM_MS: 25000, FAILED_TTL: 30 * 60 * 1000,
+  MAX_TRIES: 4, RACERS: 3, GRACE: 500, PATIENCE: 5000, WARM_MS: 20000, MORE_MS: 7000, BETTER_MS: 2500, MIN_BYTES: 1024 * 1024, FAILED_TTL: 30 * 60 * 1000,
 
   isOpen: function () { return !!this.s; },
 
@@ -42,7 +42,7 @@ var AutoPlay = {
   },
   close: function () {
     clearTimeout(this.timer); this.timer = null;
-    if (this.warm) { var w = this.warm; this.warm = null; w.cancel(); }
+    this.endRace();
     if (!this.s) return;
     var el = this.s.el;
     this.s = null;
@@ -70,11 +70,12 @@ var AutoPlay = {
   hasFailed: function (f) { var t = this.failed[f.key]; return !!t && Date.now() - t < this.FAILED_TTL; },
   markFailed: function (key) { if (key) this.failed[key] = Date.now(); },
   /* la migliore tra quelle che passano i filtri scelti dall'utente */
-  pick: function (screen, ctx) {
+  pick: function (screen, ctx) { return this.picks(screen, ctx, 1)[0] || null; },
+  picks: function (screen, ctx, n) {
     var self = this, list = screen.items.filter(function (it) {
       return !it.classList.contains('disabled') && StreamFilter.matches(it._f, screen.sel);
     });
-    return AutoPick.best(list, ctx || this.context(screen), function (f) { return self.hasFailed(f); });
+    return AutoPick.top(list, ctx || this.context(screen), function (f) { return self.hasFailed(f); }, n);
   },
 
   /* un addon ha risposto (o hanno finito tutti): se c'è già una buona sorgente si aspetta un attimo
@@ -98,8 +99,8 @@ var AutoPlay = {
     var token = s.token, torrents = s.items.some(function (it) { return it._f.kind === 'torrent' && !it.classList.contains('disabled'); });
     (torrents ? StreamServer.probe(15000) : Promise.resolve()).then(function () {
       if (self.s !== s || s.token !== token || self.item) return;
-      var it = self.tries < self.MAX_TRIES ? self.pick(s) : null;
-      if (it) { self.attempt(it); return; }
+      var its = self.tries < self.MAX_TRIES ? self.picks(s, null, self.RACERS) : [];
+      if (its.length) { self.attempt(its); return; }
       if (!s.done && self.tries < self.MAX_TRIES) return;   // arriveranno altre risposte
       self.giveUp();
     });
@@ -118,47 +119,84 @@ var AutoPlay = {
       : 'Nessuna sorgente adatta da far partire da sola: scegli dall\'elenco');
   },
 
-  /* ---------- tentativo ---------- */
-  attempt: function (it) {
-    var self = this, s = this.s, f = it._f, token = s.token;
-    this.item = it;
+  /* ---------- tentativo ----------
+   * Le migliori partono insieme e vince la prima che manda davvero dati; se è pronta una meno buona
+   * si aspetta un attimo quella sopra. Un link diretto è pronto subito. Le altre si fermano. */
+  attempt: function (its) {
+    var self = this, s = this.s, token = s.token, race = { open: its.length, runs: [], ready: [], timer: null }, t0 = Date.now();
+    this.item = its[0];
+    this.race = race;
     this.tries++;
-    this.paint(it);
-    Log.info('scelta automatica:', f.name.replace(/\n/g, ' '), f.res || '?', f.kind, 'punti', Math.round(AutoPick.score(f, this.context(s))));
-    if (f.kind !== 'torrent') {
-      // un attimo per leggere cosa sta partendo
-      this.say('Avvio…');
-      this.timer = setTimeout(function () { self.launch(it); }, 700);
-      return;
+    this.paint(its[0]);
+    this.say(its.length > 1 ? 'Provo le ' + its.length + ' migliori insieme…' : its[0]._f.kind === 'torrent' ? 'Collego il torrent…' : 'Avvio…');
+    function alive() { return self.race === race && self.s === s && s.token === token; }
+    function ready(it) {
+      if (!alive()) return;
+      Log.info('pronta in', Date.now() - t0, 'ms:', it._f.res || '?', it._f.kind);
+      race.ready.push(it);
+      race.ready.sort(function (a, b) { return its.indexOf(a) - its.indexOf(b); });
+      if (race.ready[0] === its[0]) { self.launch(its[0]); return; }
+      if (!race.timer) race.timer = setTimeout(function () { if (alive()) self.launch(race.ready[0]); }, self.BETTER_MS);
+      settle();
     }
-    this.say('Collego il torrent…');
-    var w = StreamServer.warm(it._stream, function (st) {
-      if (self.warm === w) self.note(st.peers + ' peer' + (st.speed ? '  ·  ' + fmtSpeed(st.speed) : ''));
-    }, this.WARM_MS, s.p.video);
-    this.warm = w;
-    w.then(function () {
-      if (self.warm !== w || self.s !== s || s.token !== token) return;
-      self.warm = null;
-      self.launch(it);
-    }, function (e) {
-      if (self.warm !== w || self.s !== s || s.token !== token) return;
-      self.warm = null;
-      Log.error('scelta automatica', e.message);
-      self.retry(it);
+    /* nessuna delle altre può più arrivare: inutile aspettare */
+    function settle() { if (race.ready.length && race.ready.length === race.open) self.launch(race.ready[0]); }
+    function run(it) {
+      var f = it._f;
+      Log.info('scelta automatica:', f.name.replace(/\n/g, ' '), f.res || '?', f.kind, 'punti', Math.round(AutoPick.score(f, self.context(s))));
+      if (f.kind !== 'torrent') { setTimeout(function () { ready(it); }, 400); return; }
+      var w = StreamServer.warm(it._stream, function (st) {
+        if (alive() && (st.speed || it === its[0])) self.note(st.peers + ' peer' + (st.speed ? '  ·  ' + fmtSpeed(st.speed) : ''));
+      }, self.WARM_MS, s.p.video, self.MIN_BYTES);
+      race.runs.push({ it: it, w: w });
+      w.then(function () { ready(it); }, function (e) {
+        if (!alive()) return;
+        Log.error('scelta automatica', e.message);
+        if (!StreamServer.isOffline()) self.markFailed(f.key);
+        race.open--;
+        if (race.open) settle(); else self.retry();
+      });
+    }
+    its.slice().forEach(run);
+    /* ancora niente: entrano in gara anche le successive, senza aspettare che le prime si arrendano */
+    race.more = setTimeout(function () {
+      if (!alive() || race.ready.length) return;
+      var hash = function (f) { return f.kind === 'torrent' ? f.key.split(':')[0] : f.key; };
+      var tried = its.map(function (x) { return hash(x._f); });
+      var next = AutoPick.top(s.items.filter(function (x) {
+        return !x.classList.contains('disabled') && StreamFilter.matches(x._f, s.sel);
+      }), self.context(s), function (f) { return self.hasFailed(f) || tried.indexOf(hash(f)) >= 0; }, 2);
+      if (!next.length) return;
+      self.say('Sono lente, ne provo altre…');
+      race.open += next.length;
+      next.forEach(function (x) { its.push(x); });
+      next.forEach(run);
+    }, this.MORE_MS);
+  },
+  /* chiude la gara: annulla le connessioni di prova e ferma sul server i torrent che non hanno vinto */
+  endRace: function (winner) {
+    var race = this.race;
+    if (!race) return;
+    this.race = null;
+    clearTimeout(race.timer); clearTimeout(race.more);
+    race.runs.forEach(function (r) {
+      r.w.cancel();
+      if (r.it !== winner) StreamServer.drop(r.it._stream);
     });
   },
-  /* la sorgente non è partita: se è colpa del PC spento non la si scarta */
-  retry: function (it) {
-    if (!StreamServer.isOffline() || it._f.kind !== 'torrent') this.markFailed(it._f.key);
+  /* nessuna è partita: si passa alle successive */
+  retry: function () {
+    this.endRace();
     this.item = null;
     $('sa-card').classList.remove('show');
-    this.say('Quella non parte, provo la prossima…');
+    this.say('Non partono, provo le prossime…');
     this.note('');
     this.go();
   },
   launch: function (it) {
     var s = this.s;
     if (!s || Screens.top() !== s) return;
+    this.endRace(it);
     this.close();
     Nav.focus(it);   // tornando dal player il fuoco è sulla sorgente in uso
     it._play(true);
@@ -191,6 +229,7 @@ var AutoPlay = {
       setTimeout(function () {   // fuori dal callback di AVPlay
         if (screen.token !== token || !Screens.top() || Screens.top().name !== 'player') return;
         Screens.back();
+        if (it._f.kind === 'torrent') StreamServer.drop(it._stream);
         screen.p.startAt = sec;
         self.open(screen, msg);
         // il PC può essersi spento durante la visione: lo si chiede di nuovo prima di dare la colpa al torrent
