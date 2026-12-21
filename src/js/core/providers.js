@@ -1,9 +1,10 @@
 /* Salotto — "dove si guarda": servizi in abbonamento (Netflix, Prime Video…) e le loro app sul TV.
  *
- * Fonte dei dati: TMDB /watch/providers (dati JustWatch), regione Italia, con la chiave API
- * dell'utente salvata nelle impostazioni. TMDB dice su quali servizi c'è il titolo,
- * ma non dà il codice del titolo dentro il servizio: per ora Salotto apre l'app giusta
- * e il titolo lo si cerca lì. */
+ * Fonti dei dati, con le chiavi API dell'utente salvate nelle impostazioni (regione Italia):
+ * - Streaming Availability (movieofthenight, diretta o via RapidAPI): servizi E link al titolo,
+ *   da cui si ricava il codice per aprire il titolo nell'app (deep link, sperimentale);
+ * - TMDB /watch/providers (dati JustWatch): solo i servizi, quindi si apre l'app e basta.
+ * Se ci sono tutte e due vince Streaming Availability. */
 'use strict';
 
 var Services = {
@@ -12,16 +13,16 @@ var Services = {
   /* tmdb: id dei provider TMDB; name: riconosce il nome del provider o dell'app;
    * apps: id Tizen noti, provati in ordine se il nome non basta. */
   LIST: [
-    { key: 'netflix', label: 'Netflix', tmdb: [8, 1796, 175], name: /netflix/i,
+    { key: 'netflix', label: 'Netflix', sa: 'netflix', tmdb: [8, 1796, 175], name: /netflix/i,
       apps: ['org.tizen.netflix-app', '3201907018807', '11101200001'] },
-    { key: 'prime', label: 'Prime Video', tmdb: [119, 9, 2100], name: /prime ?video|amazon/i,
+    { key: 'prime', label: 'Prime Video', sa: 'prime', tmdb: [119, 9, 2100], name: /prime ?video|amazon/i,
       apps: ['org.tizen.primevideo', 'evKhCgZelL.AmazonIgnitionLauncher2', '3201910019365', '3201512006785'] },
-    { key: 'disney', label: 'Disney+', tmdb: [337], name: /disney/i,
+    { key: 'disney', label: 'Disney+', sa: 'disney', tmdb: [337], name: /disney/i,
       apps: ['MCmYXNxgcu.DisneyPlus', '3201901017640'] },
-    { key: 'max', label: 'HBO Max', tmdb: [1899, 384], name: /^(hbo ?)?max\b|hbo max/i, apps: [] },
-    { key: 'now', label: 'NOW', tmdb: [39], name: /^now( tv)?$/i, apps: [] },
-    { key: 'apple', label: 'Apple TV+', tmdb: [350, 2], name: /apple ?tv/i, apps: ['3201807016597'] },
-    { key: 'paramount', label: 'Paramount+', tmdb: [531], name: /paramount/i, apps: [] },
+    { key: 'max', label: 'HBO Max', sa: 'hbo', tmdb: [1899, 384], name: /^(hbo ?)?max\b|hbo max/i, apps: [] },
+    { key: 'now', label: 'NOW', sa: 'now', tmdb: [39], name: /^now( tv)?$/i, apps: [] },
+    { key: 'apple', label: 'Apple TV+', sa: 'apple', tmdb: [350, 2], name: /apple ?tv/i, apps: ['3201807016597'] },
+    { key: 'paramount', label: 'Paramount+', sa: 'paramount', tmdb: [531], name: /paramount/i, apps: [] },
     { key: 'raiplay', label: 'RaiPlay', tmdb: [222], name: /raiplay/i, apps: [] },
     { key: 'infinity', label: 'Mediaset Infinity', tmdb: [359, 110], name: /infinity/i, apps: [] },
     { key: 'timvision', label: 'TIMVISION', tmdb: [109], name: /timvision/i, apps: [] },
@@ -30,7 +31,20 @@ var Services = {
   cache: {},
 
   key: function () { return String(Store.get('tmdbKey', '') || '').trim(); },
-  setKey: function (k) { Store.set('tmdbKey', String(k || '').trim()); this.cache = {}; },
+  setKey: function (k) { Store.set('tmdbKey', String(k || '').trim()); this.clearCache(); },
+  saKey: function () { return String(Store.get('saKey', '') || '').trim(); },
+  setSaKey: function (k) { Store.set('saKey', String(k || '').trim()); this.clearCache(); },
+  /* deep link sperimentale: se no, apre solo l'app */
+  deepLink: function () { return Store.get('deepLink', true); },
+  clearCache: function () {
+    this.cache = {};
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('salotto.wp.') === 0) localStorage.removeItem(k);
+      }
+    } catch (e) {}
+  },
   /* servizi pagati scelti dall'utente (chiavi di LIST) */
   mine: function () { return Store.get('myServices', []); },
   isMine: function (k) { return this.mine().indexOf(k) >= 0; },
@@ -46,6 +60,9 @@ var Services = {
       return s.tmdb.indexOf(p.provider_id) >= 0 || s.name.test(p.provider_name || '');
     })[0] || null;
   },
+  matchSa: function (svc) {
+    return this.LIST.filter(function (s) { return s.sa === svc.id || s.name.test(svc.name || ''); })[0] || null;
+  },
 
   tmdb: function (path) {
     var k = this.key();
@@ -58,39 +75,85 @@ var Services = {
   /* Controlla la chiave (usata dalle impostazioni). */
   check: function () { return this.tmdb('/configuration'); },
 
+  /* Streaming Availability: chiave "motn-key-…" = API diretta, altrimenti chiave RapidAPI. */
+  sa: function (path, k) {
+    k = k || this.saKey();
+    if (!k) return Promise.reject(new Error('manca la chiave Streaming Availability'));
+    var direct = k.indexOf('motn-key-') === 0;
+    var url = (direct ? 'https://api.movieofthenight.com/v4' : 'https://streaming-availability.p.rapidapi.com') + path;
+    var headers = direct ? { 'X-API-Key': k } :
+      { 'X-RapidAPI-Key': k, 'X-RapidAPI-Host': 'streaming-availability.p.rapidapi.com' };
+    return fetchJSON(url, { headers: headers }, 10000);
+  },
+  /* Controlla la chiave con un titolo qualsiasi (Matrix): consuma una richiesta. */
+  checkSa: function (k) { return this.sa('/shows/tt0133093?country=' + this.REGION.toLowerCase(), k); },
+
   /* Servizi in abbonamento (o gratuiti) su cui c'è il titolo in Italia: [{ service, provider, link }].
-   * Solo quelli scelti nelle impostazioni, nell'ordine in cui TMDB li mette. */
+   * link è il link web al titolo (solo con Streaming Availability). Solo i servizi scelti. */
   lookup: function (meta) {
-    var self = this, id = imdbId(meta);
-    if (!id || !this.key() || !this.mine().length) return Promise.resolve([]);
-    var mem = this.cache[id] || Store.get('wp.' + id, null);
-    var done = mem && Date.now() - mem.at < this.TTL ? Promise.resolve(mem.r) : this.fetch(id, meta.type).then(function (r) {
-      var c = { at: Date.now(), r: r };
-      self.cache[id] = c; Store.set('wp.' + id, c);
-      return r;
-    });
-    return done.then(function (r) {
+    var self = this, id = imdbId(meta), src = this.saKey() ? 'sa' : this.key() ? 'tmdb' : null;
+    if (!id || !src || !this.mine().length) return Promise.resolve([]);
+    var ck = src + '.' + id;
+    var mem = this.cache[ck] || Store.get('wp.' + ck, null);
+    var done = mem && Date.now() - mem.at < this.TTL ? Promise.resolve(mem.r) :
+      (src === 'sa' ? this.fetchSa(id) : this.fetch(id, meta.type)).then(function (r) {
+        var c = { at: Date.now(), r: r };
+        self.cache[ck] = c; Store.set('wp.' + ck, c);
+        return r;
+      });
+    return done.then(function (list) {
       var out = [], seen = {};
-      [].concat(r.flatrate || [], r.free || [], r.ads || []).forEach(function (p) {
-        var s = self.match(p);
+      list.forEach(function (o) {
+        var s = self.byKey(o.key);
         if (!s || seen[s.key] || !self.isMine(s.key)) return;
         seen[s.key] = true;
-        out.push({ service: s, provider: p.provider_name, link: r.link });
+        out.push({ service: s, provider: o.name, link: o.link || null, videoLink: o.videoLink || null });
       });
       return out;
     }, function (e) { Log.info('dove si guarda', id, e.message); return []; });
+  },
+  /* Le due fonti restituiscono la stessa forma: [{ key, name, link?, videoLink? }] */
+  fetchSa: function (imdb) {
+    var self = this, region = this.REGION.toLowerCase();
+    return this.sa('/shows/' + imdb + '?country=' + region).then(function (show) {
+      var opts = (show.streamingOptions && show.streamingOptions[region]) || [];
+      return opts.filter(function (o) { return o.type === 'subscription' || o.type === 'free'; }).map(function (o) {
+        var s = self.matchSa(o.service || {});
+        return s ? { key: s.key, name: (o.service || {}).name, link: o.link, videoLink: o.videoLink } : null;
+      }).filter(function (o) { return o; });
+    });
   },
   fetch: function (imdb, type) {
     var self = this;
     return this.tmdb('/find/' + imdb + '?external_source=imdb_id').then(function (f) {
       var hit = type === 'series' ? (f.tv_results || [])[0] : (f.movie_results || [])[0];
       hit = hit || (f.movie_results || [])[0] || (f.tv_results || [])[0];
-      if (!hit) return {};
+      if (!hit) return [];
       var kind = (f.tv_results || [])[0] === hit ? 'tv' : 'movie';
       return self.tmdb('/' + kind + '/' + hit.id + '/watch/providers').then(function (w) {
-        return (w.results && w.results[self.REGION]) || {};
+        var r = (w.results && w.results[self.REGION]) || {};
+        return [].concat(r.flatrate || [], r.free || [], r.ads || []).map(function (p) {
+          var s = self.match(p);
+          return s ? { key: s.key, name: p.provider_name } : null;
+        }).filter(function (o) { return o; });
       });
     });
+  },
+
+  /* Dato del deep link per l'app del TV, ricavato dal link web (null se non lo so fare).
+   * Formati presi da prove su TV Samsung: il launcher passa all'app un PAYLOAD {"values": …}. */
+  deepValue: function (s, link) {
+    var m;
+    if (!link) return null;
+    if (s.key === 'netflix') {
+      m = link.match(/netflix\.com\/(?:[a-z-]+\/)?(?:title|watch)\/(\d+)/i);
+      return m ? 'm=https://www.netflix.com/title/' + m[1] + '&source_type=4' : null;
+    }
+    if (s.key === 'prime') {
+      m = link.match(/amzn1\.dv\.gti\.[\w-]+/) || link.match(/\/(?:detail|dp)\/([A-Z0-9]{10,})/i);
+      return m ? (m[1] || m[0]) : null;
+    }
+    return null;
   },
 
   /* ---------- App sul TV ---------- */
@@ -118,17 +181,37 @@ var Services = {
       return byName ? byName.id : null;
     });
   },
-  /* Apre l'app del servizio. Risolve con l'id lanciato. */
-  open: function (s) {
+  /* Apre l'app del servizio; con found.link prova prima ad aprire direttamente il titolo.
+   * Risolve con { appId, deep } (deep = true se il deep link è stato accettato). */
+  open: function (s, found) {
+    var self = this, value = found && this.deepLink() ? this.deepValue(s, found.videoLink || found.link) : null;
     return this.appFor(s).then(function (appId) {
       if (!appId) throw new Error(s.label + ' non è installata sul TV');
-      return new Promise(function (resolve, reject) {
-        Log.info('apro', s.label, appId);
-        try {
-          tizen.application.launch(appId, function () { resolve(appId); },
-            function (e) { reject(new Error(e.message || e.name)); });
-        } catch (e) { reject(e); }
+      if (!value) return self.launch(appId).then(function () { return { appId: appId, deep: false }; });
+      return self.launchDeep(appId, value).then(function () { return { appId: appId, deep: true }; }, function (e) {
+        Log.info('deep link rifiutato', s.label, e.message, '— apro solo l\'app');
+        return self.launch(appId).then(function () { return { appId: appId, deep: false }; });
       });
+    });
+  },
+  launch: function (appId) {
+    return new Promise(function (resolve, reject) {
+      Log.info('apro', appId);
+      try {
+        tizen.application.launch(appId, function () { resolve(); },
+          function (e) { reject(new Error(e.message || e.name)); });
+      } catch (e) { reject(e); }
+    });
+  },
+  launchDeep: function (appId, value) {
+    return new Promise(function (resolve, reject) {
+      Log.info('apro col titolo', appId, value);
+      try {
+        var ctl = new tizen.ApplicationControl('http://samsung.com/appcontrol/operation/eden_resume', null, null, null,
+          [new tizen.ApplicationControlData('PAYLOAD', [JSON.stringify({ values: value })])]);
+        tizen.application.launchAppControl(ctl, appId, function () { resolve(); },
+          function (e) { reject(new Error(e.message || e.name)); });
+      } catch (e) { reject(e); }
     });
   }
 };

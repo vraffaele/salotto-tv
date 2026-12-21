@@ -21,7 +21,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ### Aggiunto
 - **Guarda su Netflix / Prime Video / …**: in *Impostazioni → Servizi in abbonamento* si sceglie cosa si paga
   e si inserisce una chiave API di TMDB (gratuita). Se il titolo è su uno di quei servizi in Italia, nella scheda
-  compare per primo "Guarda su …", che apre l'app del TV. Per ora si apre l'app, non il titolo.
+  compare per primo "Guarda su …", che apre l'app del TV. Con una chiave di Streaming Availability
+  (piano gratuito) Salotto prova anche ad aprire direttamente il titolo (Netflix, Prime Video; sperimentale,
+  si può spegnere); se l'app rifiuta, apre solo l'app.
   Nuovi permessi Tizen: `application.launch` e `application.info`.
 - **Schermata "PC spento"**: all'avvio e prima di far partire un torrent l'app controlla (in 3 s) se il server
   di streaming sul PC risponde. Se il PC è spento compare una schermata con *Riprova* e *Sfoglia il catalogo*;
