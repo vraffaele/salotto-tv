@@ -28,12 +28,12 @@ TV del 2018, dove l'app ufficiale di Stremio non c'è. Niente pubblicità, nient
 | Cosa | Funziona subito? |
 |---|---|
 | Sfogliare e cercare film e serie, con trame e locandine | ✅ Sì |
-| Guardare i canali italiani gratuiti in diretta, con la guida dei programmi | ✅ Sì |
 | Vedere un film o un episodio dentro Salotto | ➕ Serve almeno un addon che fornisca i video, nel tuo account Stremio |
 | "Guarda su Netflix", Prime Video, Disney+… (apre l'app del TV) | ➕ Serve l'abbonamento, e una chiave gratuita ([come si fa](#guarda-su-netflix-prime-video-e-gli-altri)) |
 | "Stasera cosa guardo?": tre proposte in base a tempo e genere | ➕ Serve la stessa chiave gratuita |
 | Sorgenti torrent | ➕ Serve un PC acceso in casa ([come si fa](#sorgenti-torrent)) |
 | Segnare da solo gli episodi visti | ➕ Serve un account Refract ([come si fa](#refract)) |
+| Canali in diretta, con la guida dei programmi | ➕ Serve una tua playlist M3U ([come si fa](#canali-in-diretta)) |
 
 In più: riprende da dove eri rimasto, sceglie da sola la sorgente migliore, passa all'episodio successivo,
 gestisce audio e sottotitoli.
@@ -184,7 +184,7 @@ Ora puoi spegnere il PC: a Salotto non serve più, salvo che per i torrent e gli
 ## Primo avvio
 
 1. Sul TV apri **App** e cerca **Salotto**, di solito in fondo all'elenco.
-2. Per provare subito che tutto vada: in alto scegli **TV** e apri un canale. Alcuni canali si vedono solo dall'Italia.
+2. Per provare subito che tutto vada: in alto scegli **Film** o **Serie** e apri una scheda: compaiono trama e locandina.
 3. Per usare i tuoi addon, collega Stremio. Se non hai un account, crealo gratis su [stremio.com](https://www.stremio.com). Poi:
    1. in alto a destra scegli l'**ingranaggio** → **Account Stremio**;
    2. inquadra il **codice QR** con la fotocamera del telefono e conferma l'accesso;
@@ -254,9 +254,12 @@ Il TV non sa scaricare torrent: lo fa per lui un PC di casa, che deve restare **
 [Refract](https://getrefract.app) tiene il conto degli episodi visti. In **Impostazioni → Refract** compare un codice:
 apri `getrefract.app/device` sul telefono, scrivilo e conferma. Salotto segna solo le serie, mai i film.
 
-### Altri canali in diretta
+### Canali in diretta
 
-I canali gratuiti sono già pronti. Per usare un'altra lista: [docs/tv-in-diretta.md](docs/tv-in-diretta.md).
+Salotto non include canali: usa la tua playlist M3U (e, se l'hai, la guida XMLTV). Apri la sezione **TV** e premi
+**+**, oppure **Impostazioni → TV in diretta**. Inquadra il QR col telefono, incolla l'indirizzo della playlist
+e premi invio: il TV la carica da solo. Puoi anche scriverlo col telecomando. Dettagli in
+[docs/tv-in-diretta.md](docs/tv-in-diretta.md).
 
 ---
 
@@ -318,7 +321,7 @@ src/                 l'app Tizen, così come finisce nel pacchetto .wgt
   config.xml         manifest Tizen (id, versione, permessi)
   index.html         tutte le schermate
   css/style.css      grafica 1920×1080
-  lib/               librerie esterne (pako, per la guida TV compressa)
+  lib/               librerie esterne (pako per la guida TV compressa, qrcode per i QR)
   js/core/           utilità, log, storage, rete, protocollo addon, account, progressi, TV in diretta
   js/ui/             navigazione col telecomando e componenti
   js/player/         player AVPlay, sottotitoli, fallback HTML5 per il PC
@@ -370,4 +373,4 @@ a cui accedi: usa solo fonti che hai il diritto di guardare.
 ## Licenza
 
 Codice rilasciato con licenza [MIT](LICENSE). I font Outfit e Inter sono distribuiti con la
-[SIL Open Font License 1.1](src/fonts/OFL.txt); pako con la [licenza MIT](src/lib/pako-LICENSE.txt).
+[SIL Open Font License 1.1](src/fonts/OFL.txt); pako e qrcode-generator con la licenza MIT ([pako](src/lib/pako-LICENSE.txt), [qrcode](src/lib/qrcode-LICENSE.txt)).
