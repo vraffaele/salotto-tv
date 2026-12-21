@@ -19,6 +19,11 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
 
 ### Aggiunto
+- **Schermata "PC spento"**: all'avvio e prima di far partire un torrent l'app controlla (in 3 s) se il server
+  di streaming sul PC risponde. Se il PC è spento compare una schermata con *Riprova* e *Sfoglia il catalogo*;
+  nella Home resta la pillola "PC spento" e le sorgenti torrent sono segnate. Il catalogo e i link diretti
+  funzionano come sempre. L'app riprova da sola ogni 20 s e, appena il PC risponde, lo dice e fa partire
+  la sorgente scelta.
 - **Filtri delle sorgenti**: sopra l'elenco una barra con *Fonte* (addon), *Qualità* (4K/1080p/720p/SD),
   *Colore* (HDR/SDR, senza solo Dolby Vision), *Codec* (HEVC/H.264, senza AV1), *Audio* (Atmos, Dolby, senza DTS),
   *Lingua* (italiano/altre), *Tipo* (diretto/torrent) e *Ordina* (qualità migliore, più grandi, più leggere).

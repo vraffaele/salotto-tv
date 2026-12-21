@@ -30,6 +30,7 @@ document.addEventListener('keydown', function (e) {
   }
 
   if (k === KEY.BLUE) { toggleLog(); e.preventDefault(); return; }
+  if (PcAlert.onKey(e)) { e.preventDefault(); return; }
   var s = Screens.top();
   if (s && s.onKey && s.onKey(e)) { e.preventDefault(); return; }
 
@@ -65,6 +66,8 @@ function tickClock() { $('clock').textContent = clockText(); }
   [600, 1600, 3000].forEach(function (ms) { setTimeout(function () { Screens.map.home.markTabs(); }, ms); });
   if (!(window.webapis && webapis.avplay)) document.body.classList.add('no-tizen');
   Log.info('Salotto', APP_VERSION, navigator.userAgent);
+  PcAlert.init();
+  PcAlert.checkAtStart();   // il PC con il server di streaming è acceso?
   Addons.init().then(function () {
     Log.info('addon:', Addons.list.map(function (a) { return a.manifest.name; }));
     Screens.push('home');
