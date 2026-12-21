@@ -14,7 +14,8 @@
 
 Ogni file dichiara i propri globali con `var`/`function` di primo livello e può usare quelli
 dei file caricati prima. I file caricati dopo si possono usare solo dentro funzioni chiamate più tardi
-(non durante il caricamento). L'ordine è quello di `src/index.html`:
+(non durante il caricamento). L'ordine è quello di `src/index.html`. Prima di tutti viene `lib/pako_inflate.min.js`
+(decompressione gzip per la guida TV), una libreria esterna esclusa da ESLint e dai controlli:
 
 | Cartella | File | Contenuto |
 |---|---|---|
@@ -27,15 +28,18 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
+| | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
 | | `components.js` | righe, card, bottoni, pill |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
+| | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |
 | | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
+| | `tv.js` | `TvGuide`: la sezione TV della Home (righe di canali, "in onda ora") |
 | | `main.js` | gestione dei tasti e avvio |
 
 `npm run check` verifica che ogni file sia caricato da `index.html` e che nessun globale sia
@@ -69,6 +73,9 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `lang`, `autoNext`, `lite` | impostazioni |
+| `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |
+| `tv.cache`, `tv.epgCache` | copie di canali e guida |
+| `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
 
 Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:
 un id diverso è un'altra app per il TV, che riparte senza dati.

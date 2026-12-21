@@ -209,6 +209,56 @@ Screens.register('settings', {
     }), 'reset'));
     ad.appendChild(bar);
 
+    /* TV in diretta */
+    var tv = this.section('TV in diretta', 'Una playlist M3U di canali e, se vuoi, la guida dei programmi in formato XMLTV (anche .gz). ' +
+      'Usa solo liste di canali gratuiti e trasmessi legalmente.');
+    var pl = key(h('input', 'input focusable'), 'tvpl'); pl.type = 'url';
+    pl.placeholder = 'URL playlist M3U — OK per scrivere';
+    pl.value = LiveTV.playlistUrl();
+    var eg = key(h('input', 'input focusable'), 'tvepg'); eg.type = 'url';
+    eg.placeholder = 'URL guida XMLTV (vuoto = senza guida)';
+    eg.value = LiveTV.epgUrl();
+    tv.appendChild(h('div', 'set-label', 'Playlist dei canali'));
+    tv.appendChild(pl);
+    tv.appendChild(h('div', 'set-label', 'Guida dei programmi'));
+    tv.appendChild(eg);
+    var tvSave = key(makeButton('Salva e ricarica i canali', function () {
+      if (!/^https?:\/\//i.test(pl.value.trim())) { toast('L\'indirizzo della playlist deve iniziare con http:// o https://'); Nav.focus(pl); return; }
+      LiveTV.setSources(pl.value.trim(), eg.value.trim());
+      toast('Scarico i canali…');
+      LiveTV.load(true).then(function (list) {
+        toast(list.length + ' canali caricati');
+        LiveTV.loadEpg(true);
+        if (Screens.top() === self) self.render('tvsave');
+      }, function (e) { toast('Errore playlist: ' + e.message, 5000); });
+    }, 'primary'), 'tvsave');
+    pl._onSubmit = function () { Nav.focus(eg); };
+    eg._onSubmit = tvSave._onEnter;
+    var tvBar = h('div', 'btn-row');
+    tvBar.appendChild(tvSave);
+    tvBar.appendChild(key(makeButton('Aggiorna la guida ora', function () {
+      if (!LiveTV.epgUrl()) { toast('Nessuna guida configurata'); return; }
+      LiveTV.load().then(function () { LiveTV.loadEpg(true); toast('Aggiorno la guida in sottofondo…'); },
+        function (e) { toast('Errore playlist: ' + e.message, 5000); });
+    }), 'tvepgnow'));
+    tvBar.appendChild(key(makeButton('Fonti predefinite', function () {
+      LiveTV.setSources(TV_DEFAULTS.playlist, undefined);
+      toast('Fonti predefinite ripristinate');
+      self.render('tvreset');
+    }), 'tvreset'));
+    tv.appendChild(tvBar);
+    var epgInfo = 'Guida: ';
+    if (!LiveTV.epgUrl()) epgInfo += 'non configurata.';
+    else if (LiveTV.epgState === 'loading') epgInfo += 'in aggiornamento…';
+    else if (LiveTV.epgState === 'error') epgInfo += 'errore (' + LiveTV.epgError + ').';
+    else if (LiveTV.epgAt) {
+      var nch = 0;
+      for (var gk in LiveTV.epg) if (LiveTV.epg[gk].length) nch++;
+      epgInfo += 'programmi per ' + nch + ' canali, aggiornata alle ' + clockText(new Date(LiveTV.epgAt)) + '.';
+    } else epgInfo += 'si scarica quando apri la sezione TV.';
+    tv.appendChild(h('div', 'set-note', (LiveTV.loaded ? LiveTV.channels.length + ' canali. ' : '') + epgInfo +
+      ' Nella sezione TV: numeri per cambiare canale, tasto rosso per i preferiti.'));
+
     /* Preferenze */
     var pr = this.section('Preferenze');
     var order = ['ita', 'eng', 'spa', 'fre', 'off'];
