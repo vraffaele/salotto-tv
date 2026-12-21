@@ -14,7 +14,11 @@ var StreamServer = {
   PORT: 11470,
 
   base: function () { return Store.get('streamServer', ''); },
-  setBase: function (b) { if (b) Store.set('streamServer', b); else Store.del('streamServer'); },
+  setBase: function (b) {
+    if (b) Store.set('streamServer', b); else Store.del('streamServer');
+    this.checkedAt = 0;
+    if (b) this.probe(); else this.setState('none');
+  },
   /* 'direct' (file originale) oppure 'hls' (conversione sul PC) */
   mode: function () { return Store.get('torrentMode', 'direct'); },
   setMode: function (m) { Store.set('torrentMode', m === 'hls' ? 'hls' : 'direct'); },
@@ -35,6 +39,54 @@ var StreamServer = {
       return Object.keys(r).length;
     });
   },
+
+  /* ---------- il PC è acceso? ----------
+   * state: 'none' (nessun server impostato) | 'unknown' | 'online' | 'offline'.
+   * probe() chiede /stats.json con un timeout breve; finché il PC è spento riprova da solo
+   * ogni 20 s, così quando lo si accende i torrent tornano disponibili senza fare nulla.
+   * onState(fn) avvisa dei cambi di stato: fn(nuovo, precedente). */
+  state: 'unknown', checkedAt: 0, listeners: [], pending: null, retryTimer: null, RETRY_MS: 20000,
+
+  onState: function (fn) { this.listeners.push(fn); },
+  setState: function (st) {
+    var prev = this.state;
+    this.state = st;
+    if (st !== 'offline') { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    if (prev === st) return;
+    Log.info('server streaming:', prev, '→', st);
+    this.listeners.forEach(function (fn) { try { fn(st, prev); } catch (e) { Log.error('onState', e.message); } });
+  },
+  /* esito di una verifica fatta altrove (es. Impostazioni); base: l'indirizzo verificato */
+  report: function (ok, base) {
+    if (base && base !== this.base()) return;
+    this.checkedAt = Date.now(); this.setState(ok ? 'online' : 'offline');
+    this.scheduleRetry();
+  },
+  /* risolve con lo stato; maxAge (ms) riusa un risultato recente invece di richiedere di nuovo */
+  probe: function (maxAge) {
+    var self = this, base = this.base();
+    if (!base) { this.setState('none'); return Promise.resolve('none'); }
+    if (maxAge && this.checkedAt && Date.now() - this.checkedAt < maxAge &&
+      (this.state === 'online' || this.state === 'offline')) return Promise.resolve(this.state);
+    if (this.pending) return this.pending;
+    this.pending = this.check(base, 3000).then(function () { return 'online'; }, function () { return 'offline'; })
+      .then(function (st) {
+        self.pending = null;
+        if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
+        self.checkedAt = Date.now();
+        self.setState(st);
+        self.scheduleRetry();
+        return st;
+      });
+    return this.pending;
+  },
+  scheduleRetry: function () {
+    var self = this;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = this.state === 'offline' ? setTimeout(function () { self.probe(); }, this.RETRY_MS) : null;
+  },
+  /* true se il PC risulta spento (ultima verifica fallita) */
+  isOffline: function () { return this.state === 'offline'; },
 
   isTorrent: function (s) { return !!(s && s.infoHash && /^[0-9a-f]{40}$/i.test(s.infoHash)); },
   isHttp: function (s) { return !!(s && s.url && /^https?:\/\//i.test(s.url)); },
@@ -116,7 +168,10 @@ var StreamServer = {
         if (xhr.status >= 200 && xhr.status < 300) finish();
         else finish(new Error(xhr.status ? 'il server risponde HTTP ' + xhr.status : 'server non raggiungibile'));
       };
-      xhr.onerror = function () { finish(new Error('server di streaming non raggiungibile')); };
+      xhr.onerror = function () {
+        self.report(false);
+        finish(new Error('server di streaming non raggiungibile'));
+      };
       self.prepare(s, video).then(function () {
         if (done) return;
         url = self.directUrl(s);
