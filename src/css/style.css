@@ -272,7 +272,7 @@ body.playing .clock { display: none; }
 .s-title { font-family: 'Outfit', sans-serif; font-size: 60px; font-weight: 800; letter-spacing: -1px; margin: 8px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1400px; }
 .s-sub { font-size: 26px; color: #d3d8e3; min-height: 32px; }
 .status { margin-top: 14px; color: #9aa3b5; font-size: 22px; }
-.stream-list { position: absolute; top: 340px; left: 0; right: 0; bottom: 0; overflow: hidden; padding: 20px 90px 400px; }
+.stream-list { position: absolute; top: 420px; left: 0; right: 0; bottom: 0; overflow: hidden; padding: 20px 90px 400px; }
 .stream { display: -webkit-box; display: flex; padding: 24px 32px; border-radius: 20px; background: rgba(255,255,255,0.055); margin-bottom: 14px;
   -webkit-animation: fadeUp .4s both cubic-bezier(.2,.8,.2,1); animation: fadeUp .4s both cubic-bezier(.2,.8,.2,1);
   -webkit-transition: -webkit-transform .18s, background .18s; transition: transform .18s, background .18s; }
@@ -304,6 +304,47 @@ body.playing .clock { display: none; }
 .stream.focused .tag.cod, .stream.focused .tag.aud, .stream.focused .tag.size { background: rgba(0,0,0,0.1); color: #0b0d12; }
 .s-desc { font-size: 22px; line-height: 32px; color: #b9c0cd; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .s-warn { font-size: 21px; color: #f0a030; margin-top: 8px; }
+
+/* barra dei filtri */
+.s-filters { position: absolute; left: 0; right: 0; top: 318px; height: 92px; overflow: hidden; white-space: nowrap; z-index: 2; }
+.s-filters-inner { display: inline-block; white-space: nowrap; padding: 8px 90px; -webkit-transition: -webkit-transform .3s; transition: transform .3s; }
+.fchip { display: inline-block; vertical-align: middle; height: 60px; line-height: 60px; padding: 0 22px; margin-right: 10px; border-radius: 30px;
+  background: rgba(255,255,255,0.08); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.1); font-size: 22px; color: #e8ebf2;
+  -webkit-transition: -webkit-transform .16s ease-out, background .16s; transition: transform .16s ease-out, background .16s; }
+.fc-k { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #8f98ab; margin-right: 10px; }
+.fc-v { font-weight: 700; }
+.fc-v:after { content: ''; display: inline-block; vertical-align: middle; margin: -4px 0 0 12px; border: 6px solid transparent; border-top: 7px solid currentColor; border-bottom: 0; opacity: .6; }
+.fchip.reset .fc-v:after { display: none; }
+.fc-x { font-weight: 800; margin-right: 10px; color: #ff4655; }
+.fchip.on { background: linear-gradient(90deg, rgba(255,70,85,0.32), rgba(229,9,20,0.22)); box-shadow: inset 0 0 0 2px rgba(255,70,85,0.85); }
+.fchip.on .fc-k { color: #ffb3b9; }
+.fchip.sort.on { background: rgba(255,255,255,0.14); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.5); }
+.fchip.sort.on .fc-k { color: #c9cfdb; }
+.fchip.focused, .fchip.open { background: #fff; color: #0b0d12; box-shadow: 0 12px 34px rgba(0,0,0,0.55); -webkit-transform: scale(1.08); transform: scale(1.08); }
+.fchip.focused .fc-k, .fchip.open .fc-k { color: #6a7385; }
+.fchip.on.focused, .fchip.on.open { box-shadow: 0 0 0 3px #ff4655, 0 12px 34px rgba(0,0,0,0.55); }
+.s-fhint { margin-left: 18px; padding: 3px 12px; border-radius: 8px; background: rgba(255,70,85,0.2); color: #ffb3b9; font-size: 19px; font-weight: 600; }
+.s-empty { margin: 30px 0 40px; padding: 40px 48px; border-radius: 24px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.08); }
+.s-empty-t { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 800; margin-bottom: 10px; }
+.s-empty-d { font-size: 24px; color: #b9c0cd; margin-bottom: 26px; }
+
+/* menu a tendina */
+.dropdown { position: absolute; z-index: 20; min-width: 360px; max-width: 640px; padding: 14px; border-radius: 24px;
+  background: rgba(22,25,33,0.98); box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 30px 80px rgba(0,0,0,0.75);
+  opacity: 0; -webkit-transform: translate3d(0,-14px,0) scale(.96); transform: translate3d(0,-14px,0) scale(.96); -webkit-transform-origin: 40px 0; transform-origin: 40px 0;
+  -webkit-transition: opacity .16s ease-out, -webkit-transform .2s cubic-bezier(.2,.8,.2,1); transition: opacity .16s ease-out, transform .2s cubic-bezier(.2,.8,.2,1); }
+.dropdown.open { opacity: 1; -webkit-transform: none; transform: none; }
+.dd-title { font-size: 16px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #ff4655; padding: 8px 18px 12px; }
+.dd-list { max-height: 560px; overflow: hidden; }
+.dd-sep { height: 1px; margin: 6px 12px; background: rgba(255,255,255,0.1); }
+.dd-item { display: -webkit-box; display: flex; align-items: center; height: 60px; padding: 0 18px; border-radius: 14px; font-size: 25px; font-weight: 600; color: #e8ebf2; white-space: nowrap; }
+.dd-item.dim { color: #6f778a; }
+.dd-check { width: 34px; -webkit-flex-shrink: 0; flex-shrink: 0; color: #ff4655; font-weight: 800; }
+.dd-label { -webkit-box-flex: 1; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.dd-count { margin-left: 24px; min-width: 44px; text-align: center; padding: 2px 10px; border-radius: 10px; background: rgba(255,255,255,0.1); font-size: 19px; font-weight: 700; }
+.dd-item.focused { background: #fff; color: #0b0d12; }
+.dd-item.focused .dd-count { background: rgba(0,0,0,0.1); }
+.dd-item.focused .dd-check { color: #e50914; }
 
 /* ================= IMPOSTAZIONI ================= */
 .settings-bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
@@ -450,5 +491,5 @@ body.no-tizen #av-player { display: none; }
 
 /* ---------- effetti leggeri (impostazione) ---------- */
 body.lite .hero-layer, body.lite .kb.run, body.lite .screen.active, body.lite .stream, body.lite .splash-glow { -webkit-animation: none; animation: none; }
-body.lite .rows-inner, body.lite .row-inner, body.lite .seasons-inner, body.lite .card, body.lite .ep, body.lite .btn, body.lite .hero-info, body.lite .d-fold { -webkit-transition: none; transition: none; }
+body.lite .rows-inner, body.lite .row-inner, body.lite .seasons-inner, body.lite .card, body.lite .ep, body.lite .btn, body.lite .fchip, body.lite .dropdown, body.lite .s-filters-inner, body.lite .hero-info, body.lite .d-fold { -webkit-transition: none; transition: none; }
 body.lite .card.focused .card-img, body.lite .ep.focused .ep-thumb { box-shadow: 0 0 0 4px #fff; }
