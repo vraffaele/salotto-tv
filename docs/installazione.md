@@ -184,8 +184,8 @@ Progressi e impostazioni restano salvati.
 | Installazione rifiutata (errore di firma o certificato) | Il profilo dev'essere **Samsung**, non Tizen. Rifai **Permit to install applications** dal Device Manager. |
 | `tizen` non è un comando riconosciuto | Usa gli script in `scripts/`, oppure il percorso completo `C:\tizen-studio\tools\ide\bin\tizen.bat` (Linux: `~/tizen-studio/tools/ide/bin/tizen`). |
 | L'app si apre ma resta vuota | Controlla la connessione del TV, poi **Impostazioni → Mostra log tecnico**. |
-| Il video parte senza audio | Probabilmente è audio DTS, che questo TV non legge. Scegli una sorgente con AC3, DD+ o AAC. |
-| Colori strani (verdi o viola) | È una sorgente solo Dolby Vision. Scegline una HDR o SDR. |
+| Il video parte senza audio | Probabilmente è audio DTS, che questo TV non legge. Scegli una sorgente con AC3, DD+ o AAC, o usa il filtro *Audio → Senza DTS*. |
+| Colori strani (verdi o viola) | È una sorgente solo Dolby Vision. Scegline una HDR o SDR, o usa il filtro *Colore → Senza solo Dolby Vision*. |
 | Animazioni lente | **Impostazioni → Effetti grafici: Leggeri** |
 | Sorgenti torrent in grigio o "il torrent non parte" | Serve il server di streaming sul PC: vedi [server-streaming.md](server-streaming.md). |
 
