@@ -63,3 +63,15 @@ quanti peer ha trovato e apre il player appena il video è pronto. Indietro annu
 Il codice è in `src/js/core/streaming.js` (`StreamServer`). L'IP del TV per la ricerca automatica
 viene da `webapis.network.getIp()` (privilegio `network.public` in `config.xml`); nel browser del PC
 si prova con WebRTC, che però spesso è nascosto: lì conviene scrivere l'indirizzo a mano.
+
+## Quando il PC è spento
+
+All'avvio, e ogni volta che si sceglie una sorgente torrent, l'app chiede `/stats.json` al server
+con un timeout di 3 secondi (`StreamServer.probe`). Se non risponde:
+
+- compare la schermata **"Il PC di casa è spento"** (`ui/pcalert.js`) con *Riprova* e *Sfoglia il catalogo*;
+- nella barra della Home resta la pillola **PC spento**, che riapre la schermata;
+- le sorgenti torrent restano nell'elenco ma attenuate, con l'avviso; i link diretti e il catalogo funzionano.
+
+Finché il PC è spento l'app riprova da sola ogni 20 secondi. Quando il server torna a rispondere
+compare un avviso e, se si era scelta una sorgente, parte quella.

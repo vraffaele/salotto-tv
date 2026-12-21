@@ -212,8 +212,10 @@ Screens.register('settings', {
     sv.appendChild(h('div', 'set-note', '"Diretta" manda al TV il file originale (consigliata). "Compatibile" lo fa convertire dal PC: ' +
       'usala se un video non parte o resta muto (per esempio audio DTS). Richiede un PC più potente.'));
     if (srvBase) StreamServer.check(srvBase).then(function (n) {
+      StreamServer.report(true, srvBase);
       srvStatus.textContent = '✓  Collegato a ' + srvBase + (n ? '  ·  ' + n + (n === 1 ? ' torrent attivo' : ' torrent attivi') : '');
     }, function () {
+      StreamServer.report(false, srvBase);
       srvStatus.textContent = '✗  ' + srvBase + ' non risponde. Apri Stremio sul PC (o controlla che sia acceso).';
     });
 

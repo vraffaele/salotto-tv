@@ -31,6 +31,7 @@ Screens.register('streams', {
     this.sel = StreamFilter.load();
     this.buildBar();
     $('s-status').innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Cerco le sorgenti…';
+    StreamServer.probe(15000);   // aggiorna l'avviso "PC spento" sulle sorgenti torrent
     var last = Store.get('lastStream.' + p.meta.id, null);
     Addons.streams(p.type, p.videoId, function (addon, streams) {
       if (self.token !== token) return;
@@ -231,12 +232,15 @@ Screens.register('streams', {
     if (bads && (!active || shownBad)) txt += '  ·  ' + (active ? shownBad + ' di ' : '') + bads + ' non supportate (in fondo)';
     if (!this.done) txt += '  ·  ancora in ricerca';
     status.appendChild(document.createTextNode(txt));
+    if (this.items.some(function (it) { return it._f.kind === 'torrent' && !it.classList.contains('disabled'); })) {
+      status.appendChild(h('span', 's-pcnote', 'PC spento: i torrent non partono'));
+    }
     if (active) status.appendChild(h('span', 's-fhint', active + (active === 1 ? ' filtro attivo' : ' filtri attivi') + ' · ROSSO azzera'));
   },
   cancelWarm: function () { if (this.warming) { this.warming.cancel(); this.warming = null; toast('Annullato', 1200); } },
   makeItem: function (addon, s, p) {
     var self = this, torrent = StreamServer.isTorrent(s) && !StreamServer.isHttp(s), playable = StreamServer.canPlay(s);
-    var it = h('div', 'stream focusable' + (playable ? '' : ' disabled'));
+    var it = h('div', 'stream focusable' + (playable ? '' : ' disabled') + (torrent && playable ? ' needs-pc' : ''));
     var left = h('div', 's-left');
     left.appendChild(h('div', 's-addon', addon.manifest.name || ''));
     left.appendChild(h('div', 's-name', s.name || ''));
@@ -258,6 +262,7 @@ Screens.register('streams', {
     if (f.av1) warns.push('AV1 non è supportato da questo TV');
     if (s.behaviorHints && s.behaviorHints.proxyHeaders) warns.push('richiede header speciali');
     if (warns.length) right.appendChild(h('div', 's-warn', '⚠  ' + warns.join('  ·  ')));
+    if (torrent && playable) right.appendChild(h('div', 's-pcoff', 'Il PC di casa è spento: accendilo per guardare questa sorgente'));
     it.appendChild(left); it.appendChild(right);
     function play() {
       Store.set('lastStream.' + p.meta.id, { addon: addon.manifest.id, name: s.name || '' });
@@ -269,7 +274,20 @@ Screens.register('streams', {
         stream: { addon: addon.manifest.id, name: s.name || '', binge: (s.behaviorHints && s.behaviorHints.bingeGroup) || null }
       });
     }
-    /* torrent: prima faccio partire il download sul server, poi apro il player */
+    /* torrent: prima controllo che il PC sia acceso (risultato recente o verifica da 3 s),
+     * se è spento mostro la schermata "PC spento" che, appena risponde, fa ripartire da qui */
+    function checkThenPlay() {
+      if (self.warming || self.checking) return;
+      var token = self.token;
+      self.checking = true;
+      StreamServer.probe(15000).then(function (st) {
+        self.checking = false;
+        if (self.token !== token || Screens.top() !== self) return;
+        if (st === 'offline') PcAlert.open({ onOnline: function () { if (self.token === token) warmThenPlay(); } });
+        else warmThenPlay();
+      });
+    }
+    /* poi faccio partire il download sul server e apro il player */
     function warmThenPlay() {
       if (self.warming) return;
       var token = self.token, w = StreamServer.warm(s, function (st) {
@@ -286,10 +304,12 @@ Screens.register('streams', {
         if (self.warming !== w) return;
         self.warming = null;
         Log.error('torrent', e.message);
-        if (e.message !== 'annullato') toast('Il torrent non parte: ' + e.message, 6000);
+        if (e.message === 'annullato') return;
+        if (StreamServer.isOffline()) { $('toast').classList.remove('show'); PcAlert.open({ onOnline: function () { if (self.token === token) warmThenPlay(); } }); }
+        else toast('Il torrent non parte: ' + e.message, 6000);
       });
     }
-    if (playable) it._onEnter = torrent ? warmThenPlay : play;
+    if (playable) it._onEnter = torrent ? checkThenPlay : play;
     return it;
   }
 });
