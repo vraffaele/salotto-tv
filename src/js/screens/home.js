@@ -21,7 +21,9 @@ Screens.register('home', {
   },
   onKey: function (e) {
     if (e.keyCode >= 37 && e.keyCode <= 40) this.userMoved = true;
-    return this.section === 'tv' ? TvGuide.onKey(e) : false;
+    if (this.section === 'tv') return TvGuide.onKey(e);
+    if (e.keyCode === KEY.YELLOW) { Screens.push('tonight'); return true; }
+    return false;
   },
   focusFirstRow: function () {
     if (this.userMoved || Screens.top() !== this) return;
