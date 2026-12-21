@@ -6,6 +6,12 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- Collegamento a Refract (getrefract.app): accesso col codice dalle Impostazioni, episodi delle serie
+  segnati come visti a fine visione e punto di ripresa salvato in pausa e all'uscita
+  (i film non vengono mai scritti su Refract),
+  righe "Up Next" e "Watchlist" in Home.
+
 ### Corretto
 - Poster, sfondi e loghi che non comparivano sul TV: se l'indirizzo HTTPS non risponde,
   l'immagine riprova in HTTP; il primo errore di ogni sito finisce nel log tecnico (tasto BLU).
