@@ -94,11 +94,35 @@ Screens.register('detail', {
         Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); hide.parentNode.removeChild(hide); Nav.focus(first);
       }), 'hide');
     }
+    this.addServices(meta, first);
     if (prevKey) {
       var again = this.el.querySelector('[data-k="' + prevKey + '"]');
       if (again) { Nav.focus(again); return; }
     }
     if (first) Nav.focus(first); else Nav.first();
+  },
+  /* Se il titolo è su un servizio che l'utente paga, mette per primo "Guarda su Netflix"
+   * (apre l'app del TV) e ci sposta il fuoco, se nel frattempo non si è mosso. */
+  addServices: function (meta, first) {
+    var self = this;
+    Services.lookup(meta).then(function (found) {
+      if (self.meta !== meta || !found.length) return;
+      var actions = $('d-actions'), before = actions.firstChild, focusIt = first && first.classList.contains('focused');
+      var btns = found.map(function (f) {
+        var b = makeButton('Guarda su ' + f.service.label, function () {
+          toast('Apro ' + f.service.label + '…');
+          Services.open(f.service).then(null, function (e) {
+            Log.error('apertura app', e.message); toast(e.message, 5000);
+          });
+        }, 'primary service service-' + f.service.key, 'play');
+        b.setAttribute('data-k', 'svc:' + f.service.key);
+        b._onFocus = function () { self.el.classList.remove('eps'); };
+        actions.insertBefore(b, before);
+        return b;
+      });
+      if (first) first.classList.remove('primary');
+      if (focusIt) Nav.focus(btns[0]);
+    });
   },
   renderSeasons: function (meta, target, prevKey) {
     var self = this, box = $('d-seasons');
