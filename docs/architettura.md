@@ -35,6 +35,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
+| | `tonight.js` | `Tonight`: tempi e generi di "Stasera cosa guardo?", ricerca su TMDB `/discover`, titoli da non riproporre |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
 | | `components.js` | righe, card, bottoni, pill |
@@ -48,6 +49,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `common.js` | utilità condivise, sfondo `Hero` |
 | | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
 | | `autoplay.js` | `AutoPlay`: "Guarda ora" senza elenco: sceglie, prova, passa alla sorgente successiva |
+| | `tonight.js` | "Stasera cosa guardo?": due domande e tre proposte a tutto schermo |
 | | `settings-panels.js` | `SetPanels`: le categorie delle Impostazioni; per aggiungerne una basta una voce nell'elenco |
 | | `tv.js` | `TvGuide`: la sezione TV della Home (righe di canali, "in onda ora") |
 | | `main.js` | gestione dei tasti e avvio |
@@ -88,6 +90,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |
 | `tv.cache`, `tv.epgCache` | copie di canali e guida |
 | `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
+| `tonight.last`, `tonight.recent`, `tonight.dismissed` | ultime risposte, titoli proposti di recente e segnati "già visto" in "Stasera cosa guardo?" |
 | `streamServer`, `torrentMode` | indirizzo del server di streaming e modo di riproduzione dei torrent (`direct`/`hls`) |
 
 Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:

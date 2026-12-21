@@ -14,6 +14,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   passa a una più leggera. *Scegli la sorgente* nella scheda (o Indietro dal video) apre l'elenco, dove la migliore
   è segnata come "Consigliata" e c'è l'ordine *Consigliate prima*. Quello che si sceglie a mano vale anche per
   gli episodi dopo. Si regola in *Impostazioni → Riproduzione*. Test: `npm run test:auto`.
+- **Stasera cosa guardo?** (in alto nella Home, o tasto GIALLO): scegli quanto tempo hai e il genere, e Salotto
+  propone tre titoli a tutto schermo con l'orario in cui finiscono, prima quelli inclusi nei tuoi abbonamenti.
+  Il tasto ROSSO segna "già visto" e ne propone un altro. Usa la chiave TMDB di *Impostazioni → Abbonamenti*.
 - Il tasto **ROSSO** annulla il caricamento di un torrent e lascia sulla lista delle sorgenti.
 - **TV in diretta** nella sezione TV: canali da una playlist M3U con il programma in onda e il
   successivo dalla guida XMLTV (anche `.gz`, letta in streaming e filtrata sui canali della playlist).
@@ -32,6 +35,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
+- Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
+  che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
 - **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
   "Cerca nella rete" e non si arrivava alle voci sotto. La memoria della posizione vale ora solo sulla stessa riga.
 - **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
