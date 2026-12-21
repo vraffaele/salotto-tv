@@ -124,7 +124,7 @@ Screens.register('streams', {
     sc.classList.toggle('on', so !== 'addon');
     this.chips._reset.style.display = StreamFilter.activeCount(sel) ? '' : 'none';
   },
-  allLabel: function (gid) { return gid === 'q' || gid === 'lang' || gid === 'addon' ? 'Tutte' : 'Tutti'; },
+  allLabel: function (gid) { return gid === 'q' || gid === 'lang' || gid === 'addon' || gid === 'compat' ? 'Tutte' : 'Tutti'; },
   sortId: function () {
     var s = this.sel.sort;
     return STREAM_SORTS.some(function (x) { return x.id === s; }) ? s : 'addon';
@@ -149,13 +149,15 @@ Screens.register('streams', {
     Dropdown.open(chip, { title: g.label, items: items, onPick: function (i) { self.pick(gid, ids[i]); } });
   },
   pick: function (gid, val) {
-    if (val) this.sel[gid] = val; else delete this.sel[gid];
+    if (val) this.sel[gid] = val;
+    else if (gid === 'compat') this.sel.compat = 'all';   // scelta esplicita: altrimenti tornerebbe "Solo compatibili"
+    else delete this.sel[gid];
     StreamFilter.save(this.sel);
     this.apply(true);
   },
   resetFilters: function () {
     var keep = this.sel.sort;
-    this.sel = {};
+    this.sel = { compat: 'all' };
     if (keep) this.sel.sort = keep;
     StreamFilter.save(this.sel);
     this.apply(true);
@@ -257,7 +259,7 @@ Screens.register('streams', {
     right.appendChild(h('div', 's-desc', s.title || s.description || ''));
     var warns = [];
     if (!playable) warns.push(s.infoHash ? 'Torrent: imposta il server di streaming in Impostazioni' : s.ytId ? 'Video YouTube' : s.externalUrl ? 'Link esterno' : 'Formato non supportato');
-    if (f.dtsOnly) warns.push('audio DTS: il TV potrebbe restare muto');
+    if (f.badAudio) warns.push((/true-?hd/i.test(txt) && !/\bDTS\b/i.test(txt) ? 'audio TrueHD' : 'audio DTS') + ': il TV potrebbe restare muto');
     if (f.dv && !f.hdr) warns.push('solo Dolby Vision: colori sbagliati');
     if (f.av1) warns.push('AV1 non è supportato da questo TV');
     if (s.behaviorHints && s.behaviorHints.proxyHeaders) warns.push('richiede header speciali');

@@ -19,6 +19,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   segnati come visti a fine visione e punto di ripresa salvato in pausa e all'uscita
   (i film non vengono mai scritti su Refract),
   righe "Up Next" e "Watchlist" in Home.
+- Filtro sorgenti **Per questo TV**, attivo di base: *Solo compatibili* nasconde AV1, audio solo DTS/TrueHD
+  e "solo Dolby Vision"; *Compatibili e leggeri* toglie anche remux e file oltre 30 GB.
+  Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
 - **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
