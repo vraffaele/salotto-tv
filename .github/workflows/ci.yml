@@ -24,6 +24,8 @@ jobs:
         run: npm run check
       - name: Test della TV in diretta
         run: npm run test:tv
+      - name: Test di "Stasera cosa guardo?"
+        run: npm run test:tonight
       - name: config.xml valido
         run: command -v xmllint || sudo apt-get install -y -q libxml2-utils; xmllint --noout src/config.xml
       - name: Archivio del sorgente dell'app

@@ -13,6 +13,7 @@ Sviluppato e provato su un **Samsung QE65Q6FNA**. Dovrebbe funzionare sui Samsun
 ## Funzioni
 
 - **Home** con "Continua a guardare" e i cataloghi di tutti gli addon, divisi in Film, Serie e TV
+- **Stasera cosa guardo?**: dici quanto tempo hai e che genere vuoi, e propone tre titoli, prima quelli nei tuoi abbonamenti
 - **Ricerca** su tutti gli addon che la supportano, con tastiera a schermo pensata per il telecomando
 - **Scheda** di film e serie con stagioni, episodi, progressi e "Riprendi da…"
 - **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati,

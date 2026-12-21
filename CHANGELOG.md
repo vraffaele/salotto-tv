@@ -7,6 +7,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
+- **Stasera cosa guardo?** (in alto nella Home, o tasto GIALLO): scegli quanto tempo hai e il genere, e Salotto
+  propone tre titoli a tutto schermo con l'orario in cui finiscono, prima quelli inclusi nei tuoi abbonamenti.
+  Il tasto ROSSO segna "già visto" e ne propone un altro. Usa la chiave TMDB di *Impostazioni → Abbonamenti*.
 - Il tasto **ROSSO** annulla il caricamento di un torrent e lascia sulla lista delle sorgenti.
 - **TV in diretta** nella sezione TV: canali da una playlist M3U con il programma in onda e il
   successivo dalla guida XMLTV (anche `.gz`, letta in streaming e filtrata sui canali della playlist).

@@ -28,6 +28,7 @@
       </div>
       <div class="nav-right">
         <div class="icon-btn pc-pill focusable" id="pc-pill"><span class="pc-pill-dot"></span><span class="btn-label">PC spento</span></div>
+        <div class="icon-btn focusable" id="tab-tonight"><span class="tn-key"></span><span class="btn-label">Stasera cosa guardo?</span></div>
         <div class="icon-btn focusable" id="tab-search"><span class="ico ico-search"></span><span class="btn-label">Cerca</span></div>
         <div class="icon-btn focusable only-icon" id="tab-settings"><span class="ico ico-gear"></span></div>
       </div>
@@ -52,6 +53,46 @@
       <div id="search-status" class="search-status"></div>
     </div>
     <div class="search-rows" id="search-rows" data-scroll="snapy"><div class="rows-inner" id="search-inner"></div></div>
+  </div>
+
+  <!-- STASERA COSA GUARDO? -->
+  <div id="screen-tonight" class="screen">
+    <div class="tn-bg">
+      <div class="hero-layer" id="tn-a"></div>
+      <div class="hero-layer" id="tn-b"></div>
+      <div class="tn-shade"></div>
+    </div>
+    <div class="tn-glow" id="tn-glow"></div>
+
+    <div class="tn-pane" id="tn-time">
+      <div class="tn-kicker">Stasera cosa guardo?</div>
+      <div class="tn-h">Quanto tempo hai?</div>
+      <div class="tn-times" id="tn-times"></div>
+    </div>
+    <div class="tn-pane" id="tn-genre">
+      <div class="tn-kicker" id="tn-genre-k"></div>
+      <div class="tn-h">Che serata è?</div>
+      <div class="tn-genres" id="tn-genres"></div>
+    </div>
+    <div class="tn-pane" id="tn-wait">
+      <div class="tn-deck"><i></i><i></i><i></i></div>
+      <div class="tn-wait-text">Scelgo tre titoli per te…</div>
+    </div>
+    <div class="tn-pane" id="tn-message">
+      <div class="tn-h" id="tn-msg-title"></div>
+      <div class="tn-msg-text" id="tn-msg-text"></div>
+      <div id="tn-msg-actions"></div>
+    </div>
+    <div class="tn-pane" id="tn-results">
+      <div class="hero-info tn-info" id="tn-info">
+        <div id="tn-k" class="h-kicker"></div>
+        <div id="tn-title" class="h-title"></div>
+        <div id="tn-chips" class="chips"></div>
+        <div id="tn-desc" class="h-desc"></div>
+      </div>
+      <div class="tn-picks" id="tn-picks"></div>
+      <div class="tn-hint"><b>OK</b> apri la scheda &nbsp;·&nbsp; <span class="tn-key red"></span><b>Rosso</b> già visto &nbsp;·&nbsp; <b>Indietro</b> cambia genere<span id="tn-hint-svc"> &nbsp;·&nbsp; Scegli i tuoi abbonamenti nelle Impostazioni per vedere prima quelli</span></div>
+    </div>
   </div>
 
   <!-- DETTAGLIO -->
@@ -221,6 +262,7 @@
 <script src="js/core/media.js"></script>
 <script src="js/core/livetv.js"></script>
 <script src="js/core/providers.js"></script>
+<script src="js/core/tonight.js"></script>
 <!-- ui -->
 <script src="js/ui/nav.js"></script>
 <script src="js/ui/lazy.js"></script>
@@ -239,6 +281,7 @@
 <script src="js/screens/home.js"></script>
 <script src="js/screens/tv.js"></script>
 <script src="js/screens/search.js"></script>
+<script src="js/screens/tonight.js"></script>
 <script src="js/screens/detail.js"></script>
 <script src="js/screens/streams.js"></script>
 <script src="js/screens/player.js"></script>
