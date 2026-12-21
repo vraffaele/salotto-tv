@@ -32,6 +32,13 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - Player: punto di ripresa e scelta della traccia audio dopo `play()`, uno alla volta
   (prima davano `PLAYER_ERROR_INVALID_STATE`); il log riporta la traccia video.
 
+### Corretto
+- Locandine e anteprime degli episodi che sul TV non comparivano mai: su Chromium 56
+  `IntersectionObserver` non ha `isIntersecting`, quindi le immagini non partivano.
+  Ora si usa `intersectionRatio`, e ESLint blocca `isIntersecting`.
+- Se un'immagine HTTPS non risponde, riprova in HTTP; il primo errore di ogni sito
+  finisce nel log tecnico (tasto BLU).
+
 ### Modificato
 - **Impostazioni riprogettate**: otto categorie a sinistra, ognuna col suo stato (PC acceso, collegato, addon
   installati…), e a destra solo le voci di quella scelta. Interruttori, menu a tendina, e un secondo OK
