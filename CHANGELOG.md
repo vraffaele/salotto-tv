@@ -7,8 +7,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
-- Collegamento a Refract (getrefract.app): accesso col codice dalle Impostazioni, film ed episodi
-  segnati come visti a fine visione, punto di ripresa salvato in pausa e all'uscita,
+- Collegamento a Refract (getrefract.app): accesso col codice dalle Impostazioni, episodi delle serie
+  segnati come visti a fine visione e punto di ripresa salvato in pausa e all'uscita
+  (i film non vengono mai scritti su Refract),
   righe "Up Next" e "Watchlist" in Home.
 
 ### Modificato

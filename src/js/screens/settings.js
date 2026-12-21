@@ -243,7 +243,7 @@ Screens.map.settings.renderRefract = function (key) {
   this.rfEls = null;
   if (Refract.connected()) {
     this.stopRefract();
-    var on = this.section('Refract', 'Collegato. A fine visione film ed episodi vengono segnati come visti; in Home trovi Up Next e Watchlist.');
+    var on = this.section('Refract', 'Collegato. A fine visione gli episodi delle serie vengono segnati come visti (i film no: restano su Letterboxd). In Home trovi Up Next e Watchlist.');
     var b = h('div', 'btn-row');
     b.appendChild(key(makeButton('Aggiorna Up Next e Watchlist', function () {
       Refract.cache = {}; Screens.map.home.version = -1; toast('Aggiorno da Refract…');
@@ -254,7 +254,7 @@ Screens.map.settings.renderRefract = function (key) {
     on.appendChild(b);
     return;
   }
-  var sec = this.section('Refract', 'Collega il tuo profilo Refract: ciò che guardi qui viene segnato come visto e in Home compaiono Up Next e Watchlist.');
+  var sec = this.section('Refract', 'Collega il tuo profilo Refract: gli episodi delle serie che guardi qui vengono segnati come visti (i film no) e in Home compaiono Up Next e Watchlist.');
   if (!Refract.clientId()) {
     sec.appendChild(h('div', 'set-note', 'Scrivi il client_id dell\'app registrata in Refract (Impostazioni → Chiavi personali → Sviluppatore).'));
     var cid = key(h('input', 'input focusable'), 'rf-cid'); cid.type = 'text'; cid.placeholder = 'client_id Refract — OK per scrivere';
@@ -271,7 +271,7 @@ Screens.map.settings.renderRefract = function (key) {
   txt.appendChild(h('div', 'qr-title', 'Collega Refract col telefono'));
   ['Apri getrefract.app/device sul telefono',
     'Scrivi il codice qui sotto e conferma',
-    'Fatto: Salotto segna da solo ciò che guardi'].forEach(function (t, i) {
+    'Fatto: Salotto segna da solo gli episodi che guardi'].forEach(function (t, i) {
     var st = h('div', 'qr-step');
     st.appendChild(h('span', 'qr-num', String(i + 1)));
     st.appendChild(document.createTextNode(t));
