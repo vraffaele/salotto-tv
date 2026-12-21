@@ -28,6 +28,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
+- Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
+  che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
 - **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
   "Cerca nella rete" e non si arrivava alle voci sotto. La memoria della posizione vale ora solo sulla stessa riga.
 - **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
