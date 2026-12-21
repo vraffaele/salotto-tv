@@ -10,8 +10,6 @@
 @font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-700-normal.woff2) format('woff2'); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-/* Si usa solo il telecomando: niente puntatore del mouse del TV (vedi anche pointing-device-support in config.xml) */
-* { cursor: none !important; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: #07080c; color: #f2f4f8;
   font-family: 'Inter', 'SamsungOneUI', 'Samsung Sans', Roboto, Arial, sans-serif; font-size: 26px; -webkit-font-smoothing: antialiased; }
 /* AVPlay disegna il video SOTTO la pagina: durante la riproduzione html, body e #app devono essere
@@ -446,7 +444,9 @@ body.playing .clock { display: none; }
 .btn.service.primary:not(.focused) { background: linear-gradient(90deg, #ff4655, #e50914); }
 
 /* ================= PLAYER ================= */
-#av-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+/* Senza visibility: hidden Chromium 56 disegna al centro di questo <object> il segnaposto "plugin non
+ * disponibile": un pallino chiaro di 12x18 px sopra il video. Il video non passa da qui: sta sotto la pagina. */
+#av-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; visibility: hidden; }
 body.no-tizen #av-player { display: none; }
 #html5-video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; }
 .p-subs { display: none; position: absolute; left: 160px; right: 160px; bottom: 90px; text-align: center; font-size: 48px; line-height: 62px; font-weight: 600;
