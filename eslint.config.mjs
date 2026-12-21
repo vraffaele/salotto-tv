@@ -73,6 +73,10 @@ export default [
         {
           selector: `CallExpression > MemberExpression.callee[property.name=/^(${MODERN_METHODS.join('|')})$/]`,
           message: 'Metodo non disponibile su Chromium 56 (Samsung Tizen 2018).'
+        },
+        {
+          selector: 'MemberExpression[property.name="isIntersecting"]',
+          message: 'isIntersecting non esiste su Chromium 56: usa intersectionRatio > 0.'
         }
       ],
       'no-restricted-globals': [

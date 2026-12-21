@@ -60,7 +60,11 @@ var Lazy = (function () {
   if (window.IntersectionObserver) {
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
+        // isIntersecting esiste solo da Chromium 58: sul TV (Chromium 56)
+        // IntersectionObserver c'è ma quel campo è undefined, e le immagini
+        // non partivano mai. intersectionRatio invece c'è da sempre.
+        var r = en.boundingClientRect;
+        if (!(en.intersectionRatio > 0) && (r.width || r.height)) return;
         io.unobserve(en.target);
         start(en.target);
       });

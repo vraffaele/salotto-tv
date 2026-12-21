@@ -13,8 +13,11 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   righe "Up Next" e "Watchlist" in Home.
 
 ### Corretto
-- Poster, sfondi e loghi che non comparivano sul TV: se l'indirizzo HTTPS non risponde,
-  l'immagine riprova in HTTP; il primo errore di ogni sito finisce nel log tecnico (tasto BLU).
+- Locandine e anteprime degli episodi che sul TV non comparivano mai: su Chromium 56
+  `IntersectionObserver` non ha `isIntersecting`, quindi le immagini non partivano.
+  Ora si usa `intersectionRatio`, e ESLint blocca `isIntersecting`.
+- Se un'immagine HTTPS non risponde, riprova in HTTP; il primo errore di ogni sito
+  finisce nel log tecnico (tasto BLU).
 
 ### Modificato
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
