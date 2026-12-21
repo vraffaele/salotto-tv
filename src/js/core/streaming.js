@@ -1,0 +1,246 @@
+/* Salotto — server di streaming (quello di Stremio, sul PC di casa) per le sorgenti torrent. */
+'use strict';
+
+/* ---------- Server di streaming ----------
+ * Le sorgenti torrent degli addon non hanno un link HTTP ma un infoHash (e un fileIdx).
+ * Il server di streaming di Stremio (incluso in Stremio per PC, porta 11470) scarica il
+ * torrent e lo espone come normale file HTTP con supporto ai Range, che AVPlay sa leggere:
+ *   http://<pc>:11470/<infoHash>/<fileIdx>       (fileIdx -1 = lo sceglie il server)
+ * In modalità "compatibile" il server converte il video in HLS:
+ *   http://<pc>:11470/hlsv2/<id>/master.m3u8?mediaURL=<link sopra>&videoCodecs=…
+ * Gli endpoint dei video e /stats.json rispondono con Access-Control-Allow-Origin: *.
+ */
+var StreamServer = {
+  PORT: 11470,
+
+  base: function () { return Store.get('streamServer', ''); },
+  setBase: function (b) {
+    if (b) Store.set('streamServer', b); else Store.del('streamServer');
+    this.checkedAt = 0;
+    if (b) this.probe(); else this.setState('none');
+  },
+  /* 'direct' (file originale) oppure 'hls' (conversione sul PC) */
+  mode: function () { return Store.get('torrentMode', 'direct'); },
+  setMode: function (m) { Store.set('torrentMode', m === 'hls' ? 'hls' : 'direct'); },
+
+  /* "192.168.1.11" → "http://192.168.1.11:11470" */
+  normalize: function (input) {
+    var s = String(input || '').trim().replace(/\/+$/, '');
+    if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+    if (!/^https?:\/\/[^/]+:\d+/i.test(s)) s = s.replace(/^(https?:\/\/[^/]+)/i, '$1:' + this.PORT);
+    return s;
+  },
+
+  /* risolve con il numero di torrent attivi se il server risponde, altrimenti rifiuta */
+  check: function (base, ms) {
+    return fetchJSON(base + '/stats.json', null, ms || 4000).then(function (r) {
+      if (!r || typeof r !== 'object') throw new Error('risposta inattesa');
+      return Object.keys(r).length;
+    });
+  },
+
+  /* ---------- il PC è acceso? ----------
+   * state: 'none' (nessun server impostato) | 'unknown' | 'online' | 'offline'.
+   * probe() chiede /stats.json con un timeout breve; finché il PC è spento riprova da solo
+   * ogni 20 s, così quando lo si accende i torrent tornano disponibili senza fare nulla.
+   * onState(fn) avvisa dei cambi di stato: fn(nuovo, precedente). */
+  state: 'unknown', checkedAt: 0, listeners: [], pending: null, retryTimer: null, RETRY_MS: 20000,
+
+  onState: function (fn) { this.listeners.push(fn); },
+  setState: function (st) {
+    var prev = this.state;
+    this.state = st;
+    if (st !== 'offline') { clearTimeout(this.retryTimer); this.retryTimer = null; }
+    if (prev === st) return;
+    Log.info('server streaming:', prev, '→', st);
+    this.listeners.forEach(function (fn) { try { fn(st, prev); } catch (e) { Log.error('onState', e.message); } });
+  },
+  /* esito di una verifica fatta altrove (es. Impostazioni); base: l'indirizzo verificato */
+  report: function (ok, base) {
+    if (base && base !== this.base()) return;
+    this.checkedAt = Date.now(); this.setState(ok ? 'online' : 'offline');
+    this.scheduleRetry();
+  },
+  /* risolve con lo stato; maxAge (ms) riusa un risultato recente invece di richiedere di nuovo */
+  probe: function (maxAge) {
+    var self = this, base = this.base();
+    if (!base) { this.setState('none'); return Promise.resolve('none'); }
+    if (maxAge && this.checkedAt && Date.now() - this.checkedAt < maxAge &&
+      (this.state === 'online' || this.state === 'offline')) return Promise.resolve(this.state);
+    if (this.pending) return this.pending;
+    this.pending = this.check(base, 3000).then(function () { return 'online'; }, function () { return 'offline'; })
+      .then(function (st) {
+        self.pending = null;
+        if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
+        self.checkedAt = Date.now();
+        self.setState(st);
+        self.scheduleRetry();
+        return st;
+      });
+    return this.pending;
+  },
+  scheduleRetry: function () {
+    var self = this;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = this.state === 'offline' ? setTimeout(function () { self.probe(); }, this.RETRY_MS) : null;
+  },
+  /* true se il PC risulta spento (ultima verifica fallita) */
+  isOffline: function () { return this.state === 'offline'; },
+
+  isTorrent: function (s) { return !!(s && s.infoHash && /^[0-9a-f]{40}$/i.test(s.infoHash)); },
+  isHttp: function (s) { return !!(s && s.url && /^https?:\/\//i.test(s.url)); },
+  canPlay: function (s) { return this.isHttp(s) || (this.isTorrent(s) && !!this.base()); },
+
+  /* tracker e DHT indicati dall'addon (campo "sources", es. "tracker:udp://…", "dht:<hash>") */
+  sources: function (s) {
+    return (s.sources || []).filter(function (x) { return typeof x === 'string' && x; });
+  },
+  /* come i client ufficiali: i tracker vanno nell'URL come ?tr=…, così il server trova i peer prima */
+  directUrl: function (s) {
+    var idx = typeof s.fileIdx === 'number' && s.fileIdx >= 0 ? s.fileIdx : -1;
+    var q = this.sources(s).map(function (x) { return 'tr=' + encodeURIComponent(x); });
+    return this.base() + '/' + s.infoHash.toLowerCase() + '/' + idx + (q.length ? '?' + q.join('&') : '');
+  },
+  /* Se l'addon indica tracker, o non indica il file, registra il torrent sul server
+   * (POST /<infoHash>/create, come fanno i client ufficiali). Senza fileIdx il server sceglie il
+   * file giusto per l'episodio (guessFileIdx con stagione ed episodio), non solo il più grande:
+   * serve per i torrent con la stagione intera. Il file scelto resta in s.fileIdx.
+   * Non fallisce mai: in caso di errore si va avanti con il link semplice. */
+  prepare: function (s, video) {
+    var hash = s.infoHash.toLowerCase(), src = this.sources(s);
+    var hasIdx = typeof s.fileIdx === 'number' && s.fileIdx >= 0;
+    if (this.isHttp(s) || (!src.length && hasIdx)) return Promise.resolve(s);
+    var body = { torrent: { infoHash: hash } };
+    if (src.length) {
+      var all = ['dht:' + hash].concat(src.map(function (x) { return /^(tracker|dht):/.test(x) ? x : 'tracker:' + x; }));
+      body.peerSearch = { sources: all.filter(function (x, i) { return all.indexOf(x) === i; }), min: 40, max: 200 };
+    }
+    if (hasIdx) body.guessFileIdx = false;
+    else {
+      body.guessFileIdx = {};
+      if (video && isFinite(video.season)) body.guessFileIdx.season = video.season;
+      if (video && isFinite(video.episode)) body.guessFileIdx.episode = video.episode;
+    }
+    return fetchJSON(this.base() + '/' + hash + '/create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }, 20000).then(function (r) {
+      if (!hasIdx && r && typeof r.guessedFileIdx === 'number' && r.guessedFileIdx >= 0) {
+        s.fileIdx = r.guessedFileIdx;
+        Log.info('torrent: file scelto dal server', r.guessedFileIdx);
+      }
+      return s;
+    }, function (e) {
+      Log.error('torrent create', e.message);
+      return s;
+    });
+  },
+  hlsUrl: function (s) {
+    var id = s.infoHash.toLowerCase().slice(0, 12) + Date.now().toString(36);
+    return this.base() + '/hlsv2/' + id + '/master.m3u8?mediaURL=' + encodeURIComponent(this.directUrl(s)) +
+      '&videoCodecs=h264&videoCodecs=hevc&audioCodecs=aac&audioCodecs=ac3&audioCodecs=eac3&maxAudioChannels=6';
+  },
+  /* il link da dare al player */
+  playUrl: function (s) {
+    if (this.isHttp(s)) return s.url;
+    return this.mode() === 'hls' ? this.hlsUrl(s) : this.directUrl(s);
+  },
+
+  /* Avvia il torrent sul server e aspetta che il file sia pronto (intestazioni HTTP ricevute),
+   * così il player non va in timeout mentre il server cerca i peer.
+   * Prima registra il torrent con prepare() (tracker, scelta del file per l'episodio video).
+   * onProgress({ peers, speed }) viene chiamato ogni ~1,5 s. Restituisce una Promise
+   * con un metodo cancel(). Si usa XHR perché fetch su Chromium 56 non si può interrompere. */
+  warm: function (s, onProgress, ms, video) {
+    var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false;
+    var cancel = function () {};
+    var statsUrl = this.base() + '/' + s.infoHash.toLowerCase() + '/stats.json';
+    var pr = new Promise(function (resolve, reject) {
+      function finish(err) {
+        if (done) return;
+        done = true;
+        clearInterval(poll); clearTimeout(timer);
+        try { xhr.abort(); } catch (e) {}
+        if (err) reject(err); else resolve(url);
+      }
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState < 2 || done) return;
+        if (xhr.status >= 200 && xhr.status < 300) finish();
+        else finish(new Error(xhr.status ? 'il server risponde HTTP ' + xhr.status : 'server non raggiungibile'));
+      };
+      xhr.onerror = function () {
+        self.report(false);
+        finish(new Error('server di streaming non raggiungibile'));
+      };
+      self.prepare(s, video).then(function () {
+        if (done) return;
+        url = self.directUrl(s);
+        xhr.open('GET', url, true);
+        xhr.send();
+      });
+      timer = setTimeout(function () { finish(new Error('nessun peer ha risposto in tempo')); }, ms || 90000);
+      if (onProgress) poll = setInterval(function () {
+        fetchJSON(statsUrl, null, 2500).then(function (st) {
+          if (!done && st) onProgress({ peers: st.peers || 0, speed: st.downloadSpeed || 0 });
+        }, function () {});
+      }, 1500);
+      cancel = function () { finish(new Error('annullato')); };
+    });
+    pr.cancel = function () { cancel(); };
+    Log.info('torrent: avvio', s.infoHash, 'su', self.base());
+    return pr;
+  },
+
+  /* ---- ricerca automatica nella rete di casa ---- */
+  localIp: function () {
+    try {
+      if (window.webapis && webapis.network && webapis.network.getIp) {
+        var ip = webapis.network.getIp();
+        if (/^\d+\.\d+\.\d+\.\d+$/.test(ip || '')) return Promise.resolve(ip);
+      }
+    } catch (e) { Log.error('getIp', e.message); }
+    // nel browser del PC (e se l'API Samsung non c'è): indirizzo locale dai candidati WebRTC
+    var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+    if (!RTC) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var pc, found = false;
+      function done(ip) {
+        if (found) return; found = true;
+        try { pc.close(); } catch (e) {}
+        resolve(ip);
+      }
+      try {
+        pc = new RTC({ iceServers: [] });
+        pc.createDataChannel('x');
+        pc.onicecandidate = function (ev) {
+          var m = ev && ev.candidate && /(\d+\.\d+\.\d+\.\d+)/.exec(ev.candidate.candidate);
+          if (m && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) done(m[1]);
+        };
+        pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }, function () { done(null); });
+      } catch (e) { done(null); }
+      setTimeout(function () { done(null); }, 2500);
+    });
+  },
+  /* prova tutti gli indirizzi della sottorete del TV (x.y.z.1–254) a gruppi; il primo che risponde vince */
+  detect: function (onProgress) {
+    var self = this;
+    return this.localIp().then(function (ip) {
+      if (!ip) throw new Error('non riesco a leggere l\'indirizzo IP del TV');
+      var pre = ip.split('.').slice(0, 3).join('.') + '.', hosts = [], i;
+      for (i = 1; i < 255; i++) if (pre + i !== ip) hosts.push(pre + i);
+      var found = null, pos = 0, BATCH = 24;
+      function batch() {
+        if (found || pos >= hosts.length) return Promise.resolve(found);
+        var part = hosts.slice(pos, pos + BATCH);
+        pos += BATCH;
+        if (onProgress) onProgress(Math.min(pos, hosts.length), hosts.length);
+        return Promise.all(part.map(function (h) {
+          var b = 'http://' + h + ':' + self.PORT;
+          return self.check(b, 1500).then(function () { if (!found) found = b; }, function () {});
+        })).then(batch);
+      }
+      Log.info('server streaming: cerco in', pre + '0/24');
+      return batch();
+    });
+  }
+};

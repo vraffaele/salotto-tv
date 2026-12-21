@@ -16,7 +16,7 @@ function makeRow(title, skeleton) {
 }
 function clearSkeleton(row) {
   var sk = row._inner.querySelectorAll('.skeleton');
-  for (var i = 0; i < sk.length; i++) sk[i].parentNode.removeChild(sk[i]);
+  for (var i = 0; i < sk.length; i++) if (sk[i].parentNode) sk[i].parentNode.removeChild(sk[i]);
 }
 
 function makeCard(o, onEnter) {
