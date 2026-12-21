@@ -8,34 +8,46 @@
 - **Telecomando**: tutta l'interfaccia si usa con frecce, OK e Indietro. Non c'è mouse né touch.
 - **Prestazioni**: la GPU del TV regge bene `transform` e `opacity`, male tutto il resto.
   Le animazioni usano solo quelle; c'è un'impostazione "Effetti grafici: Leggeri" per i TV più lenti.
-- **Nessun server**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+- **Nessun server proprio**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
+  Per le sorgenti torrent usa, se l'utente lo imposta, il server di streaming di Stremio su un PC di casa
+  (vedi [server-streaming.md](server-streaming.md)).
 
 ## Ordine di caricamento
 
 Ogni file dichiara i propri globali con `var`/`function` di primo livello e può usare quelli
 dei file caricati prima. I file caricati dopo si possono usare solo dentro funzioni chiamate più tardi
-(non durante il caricamento). L'ordine è quello di `src/index.html`:
+(non durante il caricamento). L'ordine è quello di `src/index.html`. Prima di tutti viene `lib/pako_inflate.min.js`
+(decompressione gzip per la guida TV), una libreria esterna esclusa da ESLint e dai controlli:
 
 | Cartella | File | Contenuto |
 |---|---|---|
 | `core/` | `util.js` | `APP_VERSION`, codici dei tasti (`KEY`), `$`, `h`, formattazione, `toast` |
-| | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Mostra log tecnico*), errori globali |
+| | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Aspetto e info → Log tecnico*), errori globali |
 | | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
+| | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
+| | `streamfilter.js` | `streamInfo`/`streamTags` (qualità, HDR, codec, audio, lingua dal testo della sorgente), `StreamFilter`: filtri, conteggi, ordinamento, scelte salvate |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
+| | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
+| | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
 | | `components.js` | righe, card, bottoni, pill |
+| | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
+| | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
+| | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |
 | | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
+| | `settings-panels.js` | `SetPanels`: le categorie delle Impostazioni; per aggiungerne una basta una voce nell'elenco |
+| | `tv.js` | `TvGuide`: la sezione TV della Home (righe di canali, "in onda ora") |
 | | `main.js` | gestione dei tasti e avvio |
 
 `npm run check` verifica che ogni file sia caricato da `index.html` e che nessun globale sia
@@ -69,6 +81,10 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `lang`, `autoNext`, `lite` | impostazioni |
+| `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |
+| `tv.cache`, `tv.epgCache` | copie di canali e guida |
+| `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
+| `streamServer`, `torrentMode` | indirizzo del server di streaming e modo di riproduzione dei torrent (`direct`/`hls`) |
 
 Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:
 un id diverso è un'altra app per il TV, che riparte senza dati.
