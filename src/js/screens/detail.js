@@ -111,7 +111,7 @@ Screens.register('detail', {
       var btns = found.map(function (f) {
         var b = makeButton('Guarda su ' + f.service.label, function () {
           toast('Apro ' + f.service.label + '…');
-          Services.open(f.service).then(null, function (e) {
+          Services.open(f.service, f).then(null, function (e) {
             Log.error('apertura app', e.message); toast(e.message, 5000);
           });
         }, 'primary service service-' + f.service.key, 'play');

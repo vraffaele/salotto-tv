@@ -222,9 +222,9 @@ Screens.register('settings', {
     /* App di streaming in abbonamento */
     var sw = this.section('Servizi in abbonamento',
       'Scegli i servizi che paghi: se un film o una serie è lì, nella scheda compare per primo "Guarda su …" ' +
-      'e Salotto apre l\'app del TV al posto delle sorgenti degli addon. Il titolo poi lo cerchi nell\'app.');
+      'e Salotto apre l\'app del TV al posto delle sorgenti degli addon.');
     var tkey = Services.key();
-    var swStatus = h('div', 'set-note srv-status', tkey ? 'Verifico la chiave TMDB…' :
+    var swStatus = h('div', 'set-note srv-status', tkey || Services.saKey() ? 'Verifico la chiave…' :
       'Serve una chiave API di TMDB (gratuita): crea un account su themoviedb.org, poi Impostazioni → API.');
     sw.appendChild(swStatus);
     var keyIn = key(h('input', 'input focusable'), 'tmdbkey'); keyIn.type = 'text';
@@ -243,6 +243,25 @@ Screens.register('settings', {
     keyIn._onSubmit = keySave._onEnter;
     sw.appendChild(keyIn);
     sw.appendChild(keySave);
+    sw.appendChild(h('div', 'set-note', 'Per aprire direttamente il film nell\'app serve anche una chiave di Streaming Availability ' +
+      '(piano gratuito su rapidapi.com o movieofthenight.com). Con questa chiave TMDB non serve.'));
+    var saIn = key(h('input', 'input focusable'), 'sakey'); saIn.type = 'text';
+    saIn.placeholder = 'Chiave Streaming Availability (RapidAPI o motn-key-…) — OK per scrivere';
+    saIn.value = Services.saKey();
+    var saSave = key(makeButton('Salva chiave', function () {
+      var k = saIn.value.trim();
+      if (!k) { Services.setSaKey(''); toast('Chiave Streaming Availability rimossa'); self.render('sakey'); return; }
+      swStatus.textContent = 'Verifico la chiave Streaming Availability…';
+      Services.checkSa(k).then(function () { Services.setSaKey(k); toast('Chiave Streaming Availability salvata'); self.render('sasave'); },
+        function (e) { swStatus.textContent = '✗  Chiave Streaming Availability non valida (' + e.message + ').'; });
+    }, 'primary'), 'sasave');
+    saIn._onSubmit = saSave._onEnter;
+    sw.appendChild(saIn);
+    sw.appendChild(saSave);
+    var deep = Services.deepLink();
+    sw.appendChild(key(makeButton('Apri direttamente il titolo:  ' + (deep ? 'Sì (sperimentale)' : 'No, solo l\'app'), function () {
+      Store.set('deepLink', !deep); self.render('deeplink');
+    }), 'deeplink'));
     var grid = h('div', 'btn-row svc-row');
     Services.LIST.forEach(function (sv) {
       var on = Services.isMine(sv.key);
@@ -254,9 +273,11 @@ Screens.register('settings', {
     });
     sw.appendChild(grid);
     sw.appendChild(h('div', 'set-note', 'In grigio i servizi di cui non trovo l\'app sul TV. ' +
-      'Dati sulla disponibilità in Italia: JustWatch, tramite TMDB. Questo prodotto usa l\'API di TMDB ma non è approvato né certificato da TMDB.'));
-    if (tkey) Services.check().then(function () {
-      swStatus.textContent = '✓  Chiave TMDB valida  ·  ' + Services.mine().length + ' servizi scelti';
+      'Dati sulla disponibilità in Italia: Streaming Availability, oppure JustWatch tramite TMDB. Questo prodotto usa l\'API di TMDB ma non è approvato né certificato da TMDB.'));
+    var nSel = Services.mine().length + ' servizi scelti';
+    if (Services.saKey()) swStatus.textContent = '✓  Uso Streaming Availability (con apertura del titolo)  ·  ' + nSel;
+    else if (tkey) Services.check().then(function () {
+      swStatus.textContent = '✓  Chiave TMDB valida (apre solo l\'app)  ·  ' + nSel;
     }, function (e) { swStatus.textContent = '✗  La chiave TMDB non funziona (' + e.message + ').'; });
 
     /* Preferenze */
