@@ -416,7 +416,7 @@ var SetPanels = [
   /* ================= Riproduzione ================= */
   {
     id: 'playback', group: 'App', title: 'Riproduzione', icon: 'play', color: '#f08c00',
-    desc: 'Lingua ed episodi.',
+    desc: 'Lingua, scelta della sorgente ed episodi.',
     LANGS: [{ v: 'ita', label: 'Italiano' }, { v: 'eng', label: 'Inglese' }, { v: 'spa', label: 'Spagnolo' }, { v: 'fre', label: 'Francese' }, { v: 'off', label: 'Nessuna' }],
     summary: function () {
       var l = Store.get('lang', 'ita');
@@ -428,6 +428,21 @@ var SetPanels = [
         options: this.LANGS, value: Store.get('lang', 'ita'),
         onPick: function (v) { Store.set('lang', v); Screens.map.settings.refreshSide(); }
       }));
+      body.appendChild(SetKit.toggle({
+        key: 'autosrc', title: 'Scegli da solo la sorgente', sub: 'Con "Guarda ora" parte la migliore; se non va, passa a un\'altra.',
+        on: AutoPick.enabled(), onChange: function (on) { Store.set('autoSource', on); }
+      }));
+      var PRO = {
+        balanced: '4K o 1080p, ma senza file troppo pesanti per il Wi-Fi.',
+        quality: 'Accetta anche file molto grandi: possono metterci di più a partire.',
+        light: 'File leggeri, spesso in 1080p: partono prima e si fermano meno.'
+      };
+      var pro = SetKit.select({
+        key: 'autopro', title: 'Cosa preferire', sub: PRO[AutoPick.profile()], value: AutoPick.profile(),
+        options: ['balanced', 'quality', 'light'].map(function (k) { return { v: k, label: AutoPick.PROFILES[k].label }; }),
+        onPick: function (v) { Store.set('autoProfile', v); pro.setSub(PRO[v]); }
+      });
+      body.appendChild(pro);
       body.appendChild(SetKit.toggle({
         key: 'autonext', title: 'Episodio successivo automatico', sub: 'A fine puntata parte la prossima, con un conto alla rovescia.',
         on: Store.get('autoNext', true), onChange: function (on) { Store.set('autoNext', on); }
