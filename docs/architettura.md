@@ -33,6 +33,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
+| | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
 | | `components.js` | righe, card, bottoni, pill |
