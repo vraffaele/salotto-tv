@@ -19,14 +19,49 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   segnati come visti a fine visione e punto di ripresa salvato in pausa e all'uscita
   (i film non vengono mai scritti su Refract),
   righe "Up Next" e "Watchlist" in Home.
+- Filtro sorgenti **Per questo TV**, attivo di base: *Solo compatibili* nasconde AV1, audio solo DTS/TrueHD
+  e "solo Dolby Vision"; *Compatibili e leggeri* toglie anche remux e file oltre 30 GB.
+  Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
+
+### Corretto
+- **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
+  "Cerca nella rete" e non si arrivava alle voci sotto. La memoria della posizione vale ora solo sulla stessa riga.
+- **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
+  Durante la riproduzione ora tutta la pagina è trasparente.
+- Player: punto di ripresa e scelta della traccia audio dopo `play()`, uno alla volta
+  (prima davano `PLAYER_ERROR_INVALID_STATE`); il log riporta la traccia video.
 
 ### Modificato
+- **Impostazioni riprogettate**: otto categorie a sinistra, ognuna col suo stato (PC acceso, collegato, addon
+  installati…), e a destra solo le voci di quella scelta. Interruttori, menu a tendina, e un secondo OK
+  prima di scollegare o rimuovere qualcosa.
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
   invece di quattro file grandi. Il comportamento dell'app non cambia.
 - Il sorgente dell'app è in `src/`; build e installazione passano da `scripts/salotto.ps1`
   (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
 
 ### Aggiunto
+- **Guarda su Netflix / Prime Video / …**: in *Impostazioni → Abbonamenti* si sceglie cosa si paga
+  e si inserisce una chiave API di TMDB (gratuita). Se il titolo è su uno di quei servizi in Italia, nella scheda
+  compare per primo "Guarda su …", che apre l'app del TV. Con una chiave di Streaming Availability
+  (piano gratuito) Salotto prova anche ad aprire direttamente il titolo (Netflix, Prime Video; sperimentale,
+  si può spegnere); se l'app rifiuta, apre solo l'app.
+  Nuovi permessi Tizen: `application.launch` e `application.info`.
+- **Schermata "PC spento"**: all'avvio e prima di far partire un torrent l'app controlla (in 3 s) se il server
+  di streaming sul PC risponde. Se il PC è spento compare una schermata con *Riprova* e *Sfoglia il catalogo*;
+  nella Home resta la pillola "PC spento" e le sorgenti torrent sono segnate. Il catalogo e i link diretti
+  funzionano come sempre. L'app riprova da sola ogni 20 s e, appena il PC risponde, lo dice e fa partire
+  la sorgente scelta.
+- **Filtri delle sorgenti**: sopra l'elenco una barra con *Fonte* (addon), *Qualità* (4K/1080p/720p/SD),
+  *Colore* (HDR/SDR, senza solo Dolby Vision), *Codec* (HEVC/H.264, senza AV1), *Audio* (Atmos, Dolby, senza DTS),
+  *Lingua* (italiano/altre), *Tipo* (diretto/torrent) e *Ordina* (qualità migliore, più grandi, più leggere).
+  Ogni menu mostra quante sorgenti restano; i gruppi che non servono per quel titolo si nascondono.
+  Le scelte restano memorizzate tra un titolo e l'altro; *Azzera filtri* o il tasto ROSSO le tolgono.
+- **Server di streaming**: con Stremio aperto su un PC di casa, le sorgenti torrent diventano riproducibili.
+  In *Impostazioni → Server di streaming* si scrive l'IP del PC o lo si cerca nella rete, con verifica;
+  modo "Compatibile" (sperimentale) che fa convertire il video in HLS dal PC.
+  I tracker indicati dall'addon vengono passati al server (i peer arrivano prima) e, se l'addon non
+  dice quale file usare, il server sceglie quello dell'episodio giusto anche nei torrent con la stagione intera.
 - Lint con ESLint (sintassi ES5 e blocco delle API assenti su Chromium 56).
 - Controlli di coerenza (`npm run check`): versione allineata, script caricati, globali duplicati,
   nessun certificato nel repository.
