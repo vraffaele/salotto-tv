@@ -49,13 +49,25 @@ var PhoneLink = {
     }, function (e) { self.busy = false; Log.error('telefono', e.message); });
   },
 
-  /* QR come immagine (data URL) con la libreria lib/qrcode.js */
-  qrDataUrl: function (text) {
-    if (!window.qrcode) return '';
-    var q = qrcode(0, 'M');
-    q.addData(text);
-    q.make();
-    return q.createDataURL(8, 2);
+  /* QR disegnato su un <canvas> (matrice da lib/qrcode.js): niente immagini da decodificare */
+  qrCanvas: function (text, px) {
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = px;
+    try {
+      if (!window.qrcode) throw new Error('lib/qrcode.js non caricata');
+      var q = qrcode(0, 'M');
+      q.addData(text);
+      q.make();
+      var n = q.getModuleCount(), cell = Math.floor(px / n), off = Math.floor((px - cell * n) / 2);
+      var g = cv.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, px, px);
+      g.fillStyle = '#000000';
+      for (var r = 0; r < n; r++) {
+        for (var c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(off + c * cell, off + r * cell, cell, cell);
+      }
+    } catch (e) { Log.error('qr', e.message); }
+    return cv;
   }
 };
 

@@ -399,8 +399,7 @@ var SetPanels = [
       body.appendChild(st);
 
       /* dal telefono: QR → pagina dove incollare gli indirizzi */
-      var qr = h('div', 'qr-box'), qrImg = h('div', 'qr-img'), img = h('img'), txt = h('div', 'qr-text');
-      qrImg.appendChild(img);
+      var qr = h('div', 'qr-box'), qrImg = h('div', 'qr-img'), txt = h('div', 'qr-text');
       qr.appendChild(qrImg);
       SetKit.steps(txt, 'Inviala dal telefono', ['Inquadra il codice QR con la fotocamera', 'Incolla l\'indirizzo della playlist (e, se vuoi, della guida)', 'Premi invio: Salotto la carica da solo']);
       var status = h('div', 'qr-status');
@@ -417,7 +416,12 @@ var SetPanels = [
         }
         self.apply(l.playlist, l.epg);
       });
-      img.src = PhoneLink.qrDataUrl(PhoneLink.url());
+      var cv = PhoneLink.qrCanvas(PhoneLink.url(), 288);
+      cv.className = 'qr-canvas';
+      qrImg.appendChild(cv);
+      txt.appendChild(h('div', 'qr-alt', 'oppure apri sul telefono'));
+      txt.appendChild(h('div', 'qr-link', PhoneLink.url().replace(/^https:\/\//, '')));
+      txt.appendChild(status);   // sotto l'indirizzo
       status.innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Aspetto il messaggio dal telefono';
       txt.appendChild(h('div', 'qr-alt', 'Il messaggio passa da ntfy.sh, un servizio pubblico: non mandare password.'));
 
