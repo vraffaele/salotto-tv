@@ -10,6 +10,8 @@
 @font-face { font-family: 'Inter'; font-weight: 700; src: url(../fonts/inter-latin-700-normal.woff2) format('woff2'); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Si usa solo il telecomando: niente puntatore del mouse del TV (vedi anche pointing-device-support in config.xml) */
+* { cursor: none !important; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: #07080c; color: #f2f4f8;
   font-family: 'Inter', 'SamsungOneUI', 'Samsung Sans', Roboto, Arial, sans-serif; font-size: 26px; -webkit-font-smoothing: antialiased; }
 /* AVPlay disegna il video SOTTO la pagina: durante la riproduzione html, body e #app devono essere
