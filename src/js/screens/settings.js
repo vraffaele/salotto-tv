@@ -5,8 +5,53 @@
 Screens.register('settings', {
   show: function () { this.render(); Nav.first(); },
   resume: function () { if (!Account.user()) this.render(); },
-  hide: function () { this.stopLink(); },
-  leave: function () { this.stopLink(); },
+  hide: function () { this.stopLink(); this.stopRefract(); },
+  leave: function () { this.stopLink(); this.stopRefract(); },
+
+  /* ---- Refract: accesso col codice (device flow) ---- */
+  startRefract: function () {
+    var self = this, token = {};
+    this.stopRefract();
+    this.rfToken = token;
+    this.rfStatus('Chiedo un codice a Refract…');
+    Refract.deviceStart().then(function (d) {
+      if (self.rfToken !== token) return;
+      self.rf = d;
+      if (self.rfEls) self.rfEls.code.textContent = d.user_code;
+      self.rfStatus('<span class="dots"><i></i><i></i><i></i></span> In attesa di conferma dal telefono', true);
+      var wait = Math.max(5, d.interval || 5) * 1000, until = Date.now() + (d.expires_in || 600) * 1000;
+      function tick() {
+        if (self.rfToken !== token) return;
+        if (Date.now() > until) { self.rfStatus('Codice scaduto. Premi "Nuovo codice".'); return; }
+        Refract.devicePoll(d.device_code).then(function (st) {
+          if (self.rfToken !== token) return;
+          if (st === 'ok') {
+            self.stopRefract();
+            toast('Refract collegato');
+            Screens.map.home.version = -1;   // ricarica la Home con Up Next e Watchlist
+            if (Screens.top() === self) self.render('rf-sync');
+            return;
+          }
+          if (st === 'slow_down') wait += 5000;
+          self.rfTimer = setTimeout(tick, wait);
+        }, function (e) {
+          if (self.rfToken !== token) return;
+          Log.error('refract login', e.message);
+          self.rfStatus('Accesso non riuscito (' + e.message + '). Premi "Nuovo codice".');
+        });
+      }
+      self.rfTimer = setTimeout(tick, wait);
+    }, function (e) {
+      if (self.rfToken !== token) return;
+      Log.error('refract codice', e.message);
+      self.rfStatus('Non riesco a ottenere il codice (' + e.message + ').');
+    });
+  },
+  rfStatus: function (msg, html) {
+    if (!this.rfEls) return;
+    if (html) this.rfEls.status.innerHTML = msg; else this.rfEls.status.textContent = msg;
+  },
+  stopRefract: function () { clearTimeout(this.rfTimer); this.rfTimer = null; this.rfToken = null; },
   startLink: function () {
     var self = this, token = {};
     this.stopLink();
@@ -122,6 +167,9 @@ Screens.register('settings', {
       acc.appendChild(key(makeButton('Esci dall\'account', function () { Account.logout(); self.link = null; self.render('newcode'); }), 'logout'));
     }
 
+    /* Refract */
+    this.renderRefract(key);
+
     /* Addon */
     var ad = this.section('Addon installati', Addons.list.length + ' addon. Cinemeta è sempre attivo: fornisce schede, stagioni ed episodi.');
     Addons.list.forEach(function (a, i) {
@@ -189,5 +237,58 @@ Screens.register('settings', {
     }
   }
 });
+
+Screens.map.settings.renderRefract = function (key) {
+  var self = this;
+  this.rfEls = null;
+  if (Refract.connected()) {
+    this.stopRefract();
+    var on = this.section('Refract', 'Collegato. A fine visione film ed episodi vengono segnati come visti; in Home trovi Up Next e Watchlist.');
+    var b = h('div', 'btn-row');
+    b.appendChild(key(makeButton('Aggiorna Up Next e Watchlist', function () {
+      Refract.cache = {}; Screens.map.home.version = -1; toast('Aggiorno da Refract…');
+    }, 'primary'), 'rf-sync'));
+    b.appendChild(key(makeButton('Scollega Refract', function () {
+      Refract.logout(); Screens.map.home.version = -1; self.render('rf-new');
+    }), 'rf-logout'));
+    on.appendChild(b);
+    return;
+  }
+  var sec = this.section('Refract', 'Collega il tuo profilo Refract: ciò che guardi qui viene segnato come visto e in Home compaiono Up Next e Watchlist.');
+  if (!Refract.clientId()) {
+    sec.appendChild(h('div', 'set-note', 'Scrivi il client_id dell\'app registrata in Refract (Impostazioni → Chiavi personali → Sviluppatore).'));
+    var cid = key(h('input', 'input focusable'), 'rf-cid'); cid.type = 'text'; cid.placeholder = 'client_id Refract — OK per scrivere';
+    var save = key(makeButton('Salva', function () {
+      if (!cid.value.trim()) { Nav.focus(cid); return; }
+      Refract.setClientId(cid.value); self.render('rf-new');
+    }), 'rf-save');
+    cid._onSubmit = save._onEnter;
+    sec.appendChild(cid); sec.appendChild(save);
+    return;
+  }
+  var box = h('div', 'qr-box rf-box');
+  var txt = h('div', 'qr-text');
+  txt.appendChild(h('div', 'qr-title', 'Collega Refract col telefono'));
+  ['Apri getrefract.app/device sul telefono',
+    'Scrivi il codice qui sotto e conferma',
+    'Fatto: Salotto segna da solo ciò che guardi'].forEach(function (t, i) {
+    var st = h('div', 'qr-step');
+    st.appendChild(h('span', 'qr-num', String(i + 1)));
+    st.appendChild(document.createTextNode(t));
+    txt.appendChild(st);
+  });
+  var code = h('div', 'qr-code', '····');
+  txt.appendChild(code);
+  var status = h('div', 'qr-status');
+  txt.appendChild(status);
+  box.appendChild(txt);
+  sec.appendChild(box);
+  this.rfEls = { code: code, status: status };
+  var row = h('div', 'btn-row');
+  row.appendChild(key(makeButton('Nuovo codice', function () { self.startRefract(); }), 'rf-new'));
+  sec.appendChild(row);
+  if (this.rf && this.rfToken) { code.textContent = this.rf.user_code; this.rfStatus('<span class="dots"><i></i><i></i><i></i></span> In attesa di conferma dal telefono', true); }
+  else this.startRefract();
+};
 
 function applyLite() { document.body.classList.toggle('lite', !!Store.get('lite', false)); }

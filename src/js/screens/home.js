@@ -61,6 +61,7 @@ Screens.register('home', {
     this.markTabs();
     if (sec === 'tv') { this.showTvPlaceholder(); }
     this.refreshContinue();
+    this.loadRefract(token);
     var cats = Addons.homeCatalogs(sec);
     if (!cats.length) {
       if (sec !== 'tv') {
@@ -103,6 +104,54 @@ Screens.register('home', {
           }
         }
       });
+    });
+  },
+  /* Righe dal profilo Refract (se collegato): Up Next e Watchlist, subito dopo "Continua a guardare" */
+  loadRefract: function (token) {
+    var self = this, sec = this.section, inner = $('home-inner');
+    if (sec === 'tv' || !Refract.enabled()) return;
+    function addRow(title, load, toCard) {
+      var row = makeRow(title, true);
+      row.classList.add('refract');
+      inner.appendChild(row);
+      load().then(function (items) {
+        if (self.loadToken !== token) return;
+        items = items.filter(function (it) { return sec === 'all' || it.type === sec; });
+        if (!items.length) { if (row.parentNode) row.parentNode.removeChild(row); return; }
+        clearSkeleton(row);
+        items.forEach(function (it) { row._inner.appendChild(toCard(it)); });
+        self.focusFirstRow();
+      }, function (e) {
+        Log.error('refract', title, e.message);
+        if (row.parentNode) row.parentNode.removeChild(row);
+      });
+    }
+    if (sec === 'all' || sec === 'series') {
+      addRow('Up Next · Refract', function () { return Refract.upNext(); }, function (it) {
+        var poster = artFor({ id: it.id }).poster;
+        var card = makeCard({ name: it.name, poster: poster, badge: it.label }, function () {
+          Screens.push('detail', { type: 'series', id: it.id, preview: { name: it.name, poster: poster } });
+        });
+        card._onFocus = function () {
+          Hero.show({
+            id: it.id, type: 'series', name: it.name, poster: poster,
+            kicker: 'Up Next · ' + it.label + (it.episodeName ? ' · ' + it.episodeName : ''),
+            extraChip: it.remaining > 1 ? it.remaining + ' episodi da vedere' : null,
+            description: ''
+          });
+        };
+        return card;
+      });
+    }
+    addRow('Watchlist · Refract', function () { return Refract.watchlist(); }, function (it) {
+      var poster = artFor({ id: it.id }).poster;
+      var card = makeCard({ name: it.name, poster: poster }, function () {
+        Screens.push('detail', { type: it.type, id: it.id, preview: { name: it.name, poster: poster } });
+      });
+      card._onFocus = function () {
+        Hero.show({ id: it.id, type: it.type, name: it.name, poster: poster, kicker: 'Nella tua Watchlist', description: '' });
+      };
+      return card;
     });
   },
   showTvPlaceholder: function () {
