@@ -50,9 +50,10 @@ var Player = {
       av.prepareAsync(function () {
         if (self.p !== p) return;
         self.duration = av.getDuration() || 0;
-        self.loadTracks();
         av.play();
         self.state = 'playing';
+        // AVPlay accetta setSelectTrack solo dopo play(): prima risponde PLAYER_ERROR_INVALID_STATE
+        self.loadTracks();
         if (p.startAt > 5) {
           av.seekTo(Math.floor(p.startAt * 1000), function () { self.spinner(false); }, function (e) { Log.error('seek iniziale', e); });
         } else self.spinner(false);
@@ -336,13 +337,16 @@ var Player = {
     var tracks = [];
     try { tracks = this.av.getTotalTrackInfo() || []; } catch (e) { Log.error('tracce', e.message); }
     this.audioTracks = []; this.subs.embedded = [];
+    var video = null;
     for (var i = 0; i < tracks.length; i++) {
       var t = tracks[i], info = {};
       try { info = JSON.parse(t.extra_info); } catch (e) {}
+      if (t.type === 'VIDEO' && !video) video = { codec: info.fourCC || '', w: info.Width || '', h: info.Height || '' };
       if (t.type === 'AUDIO') this.audioTracks.push({ index: t.index, lang: info.language || '', codec: info.fourCC || '', ch: info.channels || '' });
       else if (t.type === 'TEXT') this.subs.embedded.push({ index: t.index, lang: info.track_lang || info.language || '' });
     }
-    Log.info('tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    Log.info('traccia video', video || 'nessuna', 'tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    if (!video && tracks.length) toast('Il TV non trova il video in questo file (codec non supportato?): prova un\'altra sorgente', 8000);
     this.autoSelect();
   },
   autoSelect: function () {
