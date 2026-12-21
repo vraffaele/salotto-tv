@@ -7,6 +7,7 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
+- Il tasto **ROSSO** annulla il caricamento di un torrent e lascia sulla lista delle sorgenti.
 - **TV in diretta** nella sezione TV: canali da una playlist M3U con il programma in onda e il
   successivo dalla guida XMLTV (anche `.gz`, letta in streaming e filtrata sui canali della playlist).
   Fonti predefinite: canali italiani gratuiti di Free-TV/IPTV e guida di epgshare01, modificabili
