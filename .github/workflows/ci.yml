@@ -27,7 +27,7 @@ jobs:
       - name: config.xml valido
         run: command -v xmllint || sudo apt-get install -y -q libxml2-utils; xmllint --noout src/config.xml
       - name: Archivio del sorgente dell'app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: salotto-src
           path: src/
