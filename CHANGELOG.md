@@ -6,6 +6,12 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Corretto
+- **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
+  Durante la riproduzione ora tutta la pagina è trasparente.
+- Player: punto di ripresa e scelta della traccia audio dopo `play()`, uno alla volta
+  (prima davano `PLAYER_ERROR_INVALID_STATE`); il log riporta la traccia video.
+
 ### Modificato
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
   invece di quattro file grandi. Il comportamento dell'app non cambia.
