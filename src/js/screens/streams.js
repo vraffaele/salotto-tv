@@ -11,7 +11,8 @@ Screens.register('streams', {
     var self = this, token = {}, art = artFor(p.meta);
     this.stale = null;
     this.p = p; this.token = token; this.autoFocus = true; this.playable = 0;
-    this.items = []; this.total = 0; this.done = false;
+    this.items = []; this.total = 0; this.done = false; this.lastItem = null;
+    AutoPlay.reset();
     $('s-bg').style.backgroundImage = art.bg ? 'url("' + art.bg + '")' : 'none';
     var poster = $('s-poster'); poster.innerHTML = '';
     if (art.poster) poster.appendChild(Lazy.img(art.poster));
@@ -32,7 +33,8 @@ Screens.register('streams', {
     this.buildBar();
     $('s-status').innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Cerco le sorgenti…';
     StreamServer.probe(15000);   // aggiorna l'avviso "PC spento" sulle sorgenti torrent
-    var last = Store.get('lastStream.' + p.meta.id, null);
+    var last = this.last = Store.get('lastStream.' + p.meta.id, null);
+    if (p.auto) AutoPlay.open(this);
     Addons.streams(p.type, p.videoId, function (addon, streams) {
       if (self.token !== token) return;
       if (streams.length) StreamFilter.addAddon(addon.manifest.id, addon.manifest.name);
@@ -46,20 +48,26 @@ Screens.register('streams', {
         if (last && last.addon === addon.manifest.id && last.name === (s.name || '')) { it.classList.add('last-used'); self.lastItem = it; }
       });
       self.apply(false);
-      if (self.autoFocus) {
+      if (self.autoFocus && !AutoPlay.isOpen()) {
         var want = self.lastItem && self.lastItem.style.display !== 'none' ? self.lastItem : null;
         if (want) { Nav.focus(want); self.autoFocus = false; }
         else if (!Nav.valid()) self.focusList();
       }
+      AutoPlay.onStreams();
     }).then(function (count) {
       if (self.token !== token) return;
       self.done = true;
       if (!count) $('s-status').textContent = 'Nessun addon installato fornisce sorgenti per questo titolo. Aggiungine uno in Impostazioni.';
       else self.apply(false);
+      AutoPlay.onStreams();
     });
   },
-  resume: function () { if (this.stale) this.show(this.stale); },
+  resume: function () { if (this.stale) this.show(this.stale); else this.rate(); },   // una che si blocca non è più "consigliata"
   onKey: function (e) {
+    if (AutoPlay.isOpen()) {   // OK sul bottone e Indietro seguono la strada normale
+      if (e.keyCode === KEY.RED || e.keyCode === KEY.DOWN) { AutoPlay.manual(); return true; }
+      return e.keyCode >= 37 && e.keyCode <= 40;
+    }
     if (Dropdown.onKey(e)) return true;
     if (e.keyCode >= 37 && e.keyCode <= 40) this.autoFocus = false;
     // salendo dall'elenco si torna sul filtro usato per ultimo, non su quello più vicino
@@ -76,8 +84,8 @@ Screens.register('streams', {
     if (e.keyCode === KEY.RED && StreamFilter.activeCount(this.sel)) { this.resetFilters(); return true; }
     return false;
   },
-  leave: function () { this.token = null; this.cancelWarm(); Dropdown.close(true); },
-  hide: function () { this.cancelWarm(); Dropdown.close(true); },
+  leave: function () { this.token = null; AutoPlay.close(); this.cancelWarm(); Dropdown.close(true); },
+  hide: function () { AutoPlay.close(); this.cancelWarm(); Dropdown.close(true); },
 
   /* ---------- barra dei filtri ---------- */
   buildBar: function () {
@@ -173,6 +181,23 @@ Screens.register('streams', {
     else if (this.empty._btn && this.empty.style.display !== 'none') Nav.focus(this.empty._btn);
   },
 
+  /* tornando all'elenco dalla scelta automatica: fuoco sulla sorgente provata, o sulla consigliata */
+  focusBest: function (it) {
+    this.autoFocus = false;
+    var want = [it, this.bestItem, this.lastItem].filter(function (x) { return x && x.style.display !== 'none'; })[0];
+    if (want) Nav.focus(want);
+    else { this.focusList(); if (!Nav.valid()) Nav.first(); }
+  },
+  /* punteggio di ogni sorgente e segno "consigliata" sulla migliore */
+  rate: function () {
+    var ctx = AutoPlay.context(this), best;
+    this.items.forEach(function (it) { it._f.points = AutoPick.eligible(it._f, ctx) ? AutoPick.score(it._f, ctx) : -1000; });
+    best = AutoPlay.pick(this, ctx);
+    if (this.bestItem && this.bestItem !== best) this.bestItem.classList.remove('best');
+    if (best) { best.classList.add('best'); best._why.textContent = AutoPick.why(best._f, ctx).join('  ·  '); }
+    this.bestItem = best;
+  },
+
   /* mostra/nasconde e ordina le sorgenti secondo i filtri; "user" = cambio fatto ora dall'utente */
   apply: function (user) {
     var self = this, sel = this.sel, shown = 0, shownBad = 0, vis = [];
@@ -183,6 +208,7 @@ Screens.register('streams', {
       if (it.classList.contains('disabled')) shownBad++;
       else { shown++; vis.push(it); }
     });
+    this.rate();
     // ordinamento delle sorgenti riproducibili
     var goods = [];
     for (var i = 0; i < this.good.children.length; i++) goods.push(this.good.children[i]);
@@ -249,15 +275,16 @@ Screens.register('streams', {
     left.appendChild(h('div', 's-addon', addon.manifest.name || ''));
     left.appendChild(h('div', 's-name', s.name || ''));
     var right = h('div', 's-right');
-    var txt = (s.name || '') + ' ' + (s.title || s.description || '') + ' ' + ((s.behaviorHints && s.behaviorHints.filename) || '');
-    var f = streamInfo(txt);
-    f.addon = addon.manifest.id;
-    f.kind = StreamServer.isHttp(s) ? 'http' : StreamServer.isTorrent(s) ? 'torrent' : 'altro';
+    var txt = AutoPick.text(s), f = AutoPick.describe(addon, s);
     it._f = f;
+    it._stream = s;
+    it._addonName = addon.manifest.name || '';
+    it._why = h('div', 's-why');
     var tags = h('div', 's-tags');
     streamTags(txt).forEach(function (t) { tags.appendChild(pill(t[0], 'tag ' + t[1])); });
     if (torrent && playable) tags.appendChild(pill('Torrent', 'tag size'));
     right.appendChild(tags);
+    right.appendChild(it._why);
     right.appendChild(h('div', 's-desc', s.title || s.description || ''));
     var warns = [];
     if (!playable) warns.push(s.infoHash ? 'Torrent: imposta il server di streaming in Impostazioni' : s.ytId ? 'Video YouTube' : s.externalUrl ? 'Link esterno' : 'Formato non supportato');
@@ -268,14 +295,19 @@ Screens.register('streams', {
     if (warns.length) right.appendChild(h('div', 's-warn', '⚠  ' + warns.join('  ·  ')));
     if (torrent && playable) right.appendChild(h('div', 's-pcoff', 'Il PC di casa è spento: accendilo per guardare questa sorgente'));
     it.appendChild(left); it.appendChild(right);
-    function play() {
-      Store.set('lastStream.' + p.meta.id, { addon: addon.manifest.id, name: s.name || '' });
+    /* auto: l'ha scelta Salotto, quindi il player può passare da solo a un'altra */
+    function play(auto) {
+      var used = { addon: f.addon, name: f.name, binge: f.binge || null, key: f.key };
+      // quello che si sceglie a mano vale anche per i prossimi episodi
+      used.manual = !auto || !!(self.last && self.last.manual && AutoPick.sameAsLast(f, self.last));
+      self.last = { addon: used.addon, name: used.name, binge: used.binge, manual: used.manual };
+      Store.set('lastStream.' + p.meta.id, self.last);
       Screens.push('player', {
         url: StreamServer.playUrl(s), title: p.meta.name,
         subtitle: p.video ? epLabel(p.video) + '  ' + (p.video.title || p.video.name || '') : (p.meta.releaseInfo || ''),
         meta: p.meta, video: p.video, type: p.type, videoId: p.videoId, startAt: p.startAt || 0,
         nextVideo: p.video ? nextEpisode(p.meta, p.video) : null,
-        stream: { addon: addon.manifest.id, name: s.name || '', binge: (s.behaviorHints && s.behaviorHints.bingeGroup) || null }
+        stream: used, auto: auto ? AutoPlay.hooks(self, it) : null
       });
     }
     /* torrent: prima controllo che il PC sia acceso (risultato recente o verifica da 3 s),
@@ -313,7 +345,8 @@ Screens.register('streams', {
         else toast('Il torrent non parte: ' + e.message, 6000);
       });
     }
-    if (playable) it._onEnter = torrent ? checkThenPlay : play;
+    it._play = play;
+    if (playable) it._onEnter = torrent ? checkThenPlay : function () { play(); };
     return it;
   }
 });
