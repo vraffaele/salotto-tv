@@ -15,13 +15,16 @@ Sviluppato e provato su un **Samsung QE65Q6FNA**. Dovrebbe funzionare sui Samsun
 - **Home** con "Continua a guardare" e i cataloghi di tutti gli addon, divisi in Film, Serie e TV
 - **Ricerca** su tutti gli addon che la supportano, con tastiera a schermo pensata per il telecomando
 - **Scheda** di film e serie con stagioni, episodi, progressi e "Riprendi da…"
-- **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati
+- **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati,
+  filtri per fonte, qualità, HDR, codec, audio, lingua e tipo, e ordinamento (le scelte restano memorizzate)
   che il TV non decodifica (DTS, solo Dolby Vision)
 - **Player AVPlay**: salti di 10 s e 5 min, menu audio e sottotitoli (SRT/VTT, ritardo regolabile),
   prossimo episodio automatico
 - **Lingua preferita**: sceglie l'audio giusto o attiva i sottotitoli nella tua lingua
 - **Account Stremio**: accesso col telefono (QR) o con email e password, poi importa gli stessi addon
   che usi altrove
+- **TV in diretta**: canali da una playlist M3U con guida dei programmi (XMLTV), zapping con ▲▼ e
+  numeri, elenco canali, preferiti. Dettagli in [docs/tv-in-diretta.md](docs/tv-in-diretta.md)
 
 Salotto è un client generico: **non include né consiglia addon di contenuti**. Usa gli addon che hai
 configurato nel tuo account Stremio; di default sono attivi solo Cinemeta (schede) e OpenSubtitles
@@ -29,7 +32,8 @@ configurato nel tuo account Stremio; di default sono attivi solo Cinemeta (sched
 
 ### Limiti noti
 
-- Si riproducono solo sorgenti con **link HTTP diretti**: le sorgenti solo-torrent sono mostrate in grigio.
+- Le sorgenti **torrent** si riproducono solo con un server di streaming di Stremio acceso su un PC di casa
+  (vedi [docs/server-streaming.md](docs/server-streaming.md)); senza, restano in grigio.
 - I Samsung 2018 non decodificano l'audio **DTS** e non supportano il **Dolby Vision** (hanno HDR10+).
 
 ## Installazione
@@ -55,7 +59,8 @@ src/                 l'app Tizen, così come finisce nel pacchetto .wgt
   config.xml         manifest Tizen (id, versione, permessi)
   index.html         tutte le schermate
   css/style.css      grafica 1920×1080
-  js/core/           utilità, log, storage, rete, protocollo addon, account, progressi
+  lib/               librerie esterne (pako, per la guida TV compressa)
+  js/core/           utilità, log, storage, rete, protocollo addon, account, progressi, TV in diretta
   js/ui/             navigazione col telecomando e componenti
   js/player/         player AVPlay, sottotitoli, fallback HTML5 per il PC
   js/screens/        una schermata per file (home, cerca, scheda, sorgenti, impostazioni…)
@@ -80,7 +85,7 @@ Senza Node va bene anche `python -m http.server 8080 -d src`.
 
 ```bash
 npm install
-npm test             # ESLint + controlli di coerenza
+npm test             # ESLint + controlli di coerenza + test della TV in diretta
 ```
 
 Il codice deve girare su **Chromium 56**: sintassi ES5, niente `Promise.prototype.finally`,
@@ -88,7 +93,7 @@ CSS grid o `backdrop-filter`. ESLint blocca le API più comuni che mancano. Le r
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Debug sul TV.** `.\scripts\salotto.ps1 debug` avvia l'app in modalità debug. In più, dentro l'app,
-*Impostazioni → Mostra log tecnico* mostra richieste agli addon ed errori del player.
+*Impostazioni → Aspetto e info → Log tecnico* mostra richieste agli addon ed errori del player.
 
 ## Versioni
 
@@ -105,4 +110,4 @@ a cui accedi: usa solo fonti che hai il diritto di guardare.
 ## Licenza
 
 Codice rilasciato con licenza [MIT](LICENSE). I font Outfit e Inter sono distribuiti con la
-[SIL Open Font License 1.1](src/fonts/OFL.txt).
+[SIL Open Font License 1.1](src/fonts/OFL.txt); pako con la [licenza MIT](src/lib/pako-LICENSE.txt).

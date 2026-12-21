@@ -11,8 +11,9 @@
   "scripts": {
     "lint": "eslint .",
     "check": "node tools/check.mjs",
-    "test": "npm run lint && npm run check",
-    "serve": "node tools/serve.mjs"
+    "test": "npm run lint && npm run check && npm run test:tv",
+    "serve": "node tools/serve.mjs",
+    "test:tv": "node tools/test-livetv.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

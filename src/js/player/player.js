@@ -23,6 +23,7 @@ var Player = {
     setTitle($('p-title'), p.title || '', art.logo, 'p-name');
     $('p-sub').textContent = p.subtitle || '';
     $('p-error').classList.remove('show');
+    $('screen-player').classList.toggle('live', !!p.live);
     this.setSubText('');
     this.spinner(true);
     this.showOsd(true);
@@ -33,6 +34,7 @@ var Player = {
     try { av.close(); } catch (e) {}
     try {
       av.open(p.url);
+      if (p.ua) { try { av.setStreamingProperty('USER_AGENT', p.ua); } catch (e) {} }
       var scale = 1920 / (window.innerWidth || 1920);
       av.setDisplayRect(0, 0, Math.round(1920 * scale), Math.round(1080 * scale));
       try { av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX'); } catch (e) {}
@@ -50,12 +52,24 @@ var Player = {
       av.prepareAsync(function () {
         if (self.p !== p) return;
         self.duration = av.getDuration() || 0;
-        self.loadTracks();
         av.play();
         self.state = 'playing';
+        // AVPlay accetta setSelectTrack e seekTo solo a riproduzione avviata, e non due operazioni
+        // insieme (altrimenti PLAYER_ERROR_INVALID_STATE): prima il punto di ripresa, poi le tracce.
         if (p.startAt > 5) {
-          av.seekTo(Math.floor(p.startAt * 1000), function () { self.spinner(false); }, function (e) { Log.error('seek iniziale', e); });
-        } else self.spinner(false);
+          var tries = 0;
+          var seek = function () {
+            if (self.p !== p) return;
+            av.seekTo(Math.floor(p.startAt * 1000), function () {
+              self.spinner(false); self.loadTracks();
+            }, function (e) {
+              Log.error('seek iniziale', e);
+              if (++tries < 4) setTimeout(seek, 1500);   // il flusso del torrent può non essere ancora pronto
+              else { self.spinner(false); self.loadTracks(); }
+            });
+          };
+          seek();
+        } else { self.spinner(false); self.loadTracks(); }
         self.showOsd();
       }, function (err) {
         Log.error('prepare', err);
@@ -65,7 +79,7 @@ var Player = {
       Log.error('player', e.message);
       this.fail('Errore: ' + e.message);
     }
-    this.loadExternalSubs();
+    if (!p.live) this.loadExternalSubs();
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);
     this.subTimer = setInterval(function () { self.updateExternalSub(); }, 200);
@@ -96,11 +110,15 @@ var Player = {
   /* ---- stato e OSD ---- */
   spinner: function (on) { $('p-spinner').classList.toggle('show', !!on); if (!on) $('p-buf').textContent = ''; },
   fail: function (msg) {
+    var live = this.p && this.p.live;
+    if (live && Live.onFail()) return;
     this.spinner(false);
     this.errorShown = true;
     this.state = 'error';
     var e = $('p-error');
-    e.textContent = msg + '\n\nPremi OK o Indietro per tornare alle sorgenti.';
+    e.textContent = live
+      ? 'Questo canale ora non si vede.\n\nPremi ▲ ▼ per cambiare canale, OK per l\'elenco, Indietro per la guida.'
+      : msg + '\n\nPremi OK o Indietro per tornare alle sorgenti.';
     e.classList.add('show');
   },
   showOsd: function (persistent) {
@@ -164,13 +182,20 @@ var Player = {
       Addons.streams(p.type, p.nextVideo.id, function (addon, streams) {
         if (self.p !== p || found) return;
         streams.forEach(function (s) {
-          if (found || !s.url || !/^https?:/i.test(s.url)) return;
+          if (found || !StreamServer.canPlay(s)) return;
           var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
           if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
-            found = { url: s.url, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
+            found = { s: s, addon: addon.manifest.id, name: s.name || '', binge: bg || null };
           }
         });
-        if (found) { n.stream = found; Log.info('prossimo episodio pronto', found.name); }
+        if (!found) return;
+        var f = found;
+        // per i torrent il server sceglie il file dell'episodio e riceve i tracker prima di partire
+        (StreamServer.isHttp(f.s) ? Promise.resolve() : StreamServer.prepare(f.s, p.nextVideo)).then(function () {
+          if (self.p !== p) return;
+          n.stream = { url: StreamServer.playUrl(f.s), addon: f.addon, name: f.name, binge: f.binge };
+          Log.info('prossimo episodio pronto', f.name);
+        });
       });
     }
     if (n.stream && !n.dismissed && remain <= 25 && remain > 0) {
@@ -257,6 +282,7 @@ var Player = {
 
   onKey: function (e) {
     var k = e.keyCode;
+    if (this.p && this.p.live && !this.menuOpen) return Live.onKey(e);
     if (this.errorShown) {
       if (k === KEY.ENTER) { Screens.back(); return true; }
       return false;
@@ -298,7 +324,7 @@ var Player = {
   /* ---- fine episodio / progressi ---- */
   saveProgress: function () {
     var p = this.p;
-    if (!p || !this.duration || this.time < 10000) return;
+    if (!p || p.live || !this.duration || this.time < 10000) return;
     Progress.save({
       metaId: p.meta.id, type: p.type, videoId: p.videoId,
       name: p.meta.name, poster: p.meta.poster || artFor(p.meta).poster,
@@ -332,13 +358,16 @@ var Player = {
     var tracks = [];
     try { tracks = this.av.getTotalTrackInfo() || []; } catch (e) { Log.error('tracce', e.message); }
     this.audioTracks = []; this.subs.embedded = [];
+    var video = null;
     for (var i = 0; i < tracks.length; i++) {
       var t = tracks[i], info = {};
       try { info = JSON.parse(t.extra_info); } catch (e) {}
+      if (t.type === 'VIDEO' && !video) video = { codec: info.fourCC || '', w: info.Width || '', h: info.Height || '' };
       if (t.type === 'AUDIO') this.audioTracks.push({ index: t.index, lang: info.language || '', codec: info.fourCC || '', ch: info.channels || '' });
       else if (t.type === 'TEXT') this.subs.embedded.push({ index: t.index, lang: info.track_lang || info.language || '' });
     }
-    Log.info('tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    Log.info('traccia video', video || 'nessuna', 'tracce audio', this.audioTracks, 'sottotitoli interni', this.subs.embedded);
+    if (!video && tracks.length) toast('Il TV non trova il video in questo file (codec non supportato?): prova un\'altra sorgente', 8000);
     this.autoSelect();
   },
   autoSelect: function () {

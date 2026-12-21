@@ -27,6 +27,7 @@
         <div class="tile-ink" id="tile-ink"></div>
       </div>
       <div class="nav-right">
+        <div class="icon-btn pc-pill focusable" id="pc-pill"><span class="pc-pill-dot"></span><span class="btn-label">PC spento</span></div>
         <div class="icon-btn focusable" id="tab-search"><span class="ico ico-search"></span><span class="btn-label">Cerca</span></div>
         <div class="icon-btn focusable only-icon" id="tab-settings"><span class="ico ico-gear"></span></div>
       </div>
@@ -38,6 +39,7 @@
       <div id="h-desc" class="h-desc"></div>
     </div>
     <div class="home-rows" id="home-rows" data-scroll="snapy"><div class="rows-inner" id="home-inner"></div></div>
+    <div id="tv-dial" class="lv-dial"></div>
   </div>
 
   <!-- CERCA -->
@@ -86,14 +88,19 @@
         <div id="s-status" class="status"><span class="dots"><i></i><i></i><i></i></span> Cerco le sorgenti…</div>
       </div>
     </div>
+    <div class="s-filters" data-scroll="snapx"><div id="s-filters" class="s-filters-inner"></div></div>
     <div id="s-list" class="stream-list" data-scroll="y"></div>
   </div>
 
   <!-- IMPOSTAZIONI -->
   <div id="screen-settings" class="screen">
-    <div class="settings-bg"></div>
+    <div id="set-glow" class="set-glow"></div>
     <div class="settings-head"><div class="page-title">Impostazioni</div></div>
-    <div id="set-body" class="settings" data-scroll="y"></div>
+    <div id="set-side" class="set-side" data-scroll="y"></div>
+    <div id="set-panel" class="set-panel">
+      <div id="set-head" class="set-head"></div>
+      <div id="set-body" class="set-body" data-scroll="y" data-nav="rows"></div>
+    </div>
   </div>
 
   <!-- PLAYER -->
@@ -135,8 +142,54 @@
       <div class="menu-col"><div class="menu-h">Sottotitoli</div><div id="m-subs" data-scroll="y" class="menu-scroll"></div></div>
     </div>
     <div id="p-error" class="p-error"></div>
+    <!-- TV in diretta -->
+    <div id="lv-osd" class="lv-osd">
+      <div class="lv-top"><div class="lv-live"><i></i>In diretta</div><div id="lv-clock" class="lv-clock"></div></div>
+      <div class="lv-bottom">
+        <div class="lv-card"><div id="lv-logo" class="lv-logo"></div><div id="lv-num" class="lv-num"></div></div>
+        <div class="lv-info">
+          <div class="lv-chan"><span id="lv-name"></span><span id="lv-fav" class="lv-fav">★</span></div>
+          <div id="lv-now" class="lv-now"></div>
+          <div id="lv-times" class="lv-times"><span id="lv-start"></span><div class="lv-bar"><div id="lv-fill" class="lv-fill"></div></div><span id="lv-end"></span></div>
+          <div id="lv-desc" class="lv-desc"></div>
+          <div id="lv-next" class="lv-next"></div>
+          <div class="p-hint"><b>▲ ▼</b> canale &nbsp;·&nbsp; <b>0–9</b> numero &nbsp;·&nbsp; <b>OK</b> elenco &nbsp;·&nbsp; <b>Rosso</b> preferito &nbsp;·&nbsp; <b>Verde</b> audio &nbsp;·&nbsp; <b>Indietro</b> guida</div>
+        </div>
+      </div>
+    </div>
+    <div id="lv-list" class="lv-list">
+      <div class="lv-list-h">Canali</div>
+      <div id="lv-items" class="lv-items" data-scroll="y"></div>
+    </div>
+    <div id="lv-dial" class="lv-dial"></div>
   </div>
 
+</div>
+
+<!-- PC SPENTO: il server di streaming non risponde -->
+<div id="pc-alert" class="pc-alert">
+  <div class="pc-veil"></div>
+  <div class="pc-aurora"></div>
+  <div class="pc-card">
+    <div class="pc-art">
+      <div class="pc-halo"></div>
+      <div class="pc-monitor">
+        <div class="pc-screen"><div class="pc-power"><i></i></div><div class="pc-check"></div></div>
+      </div>
+      <div class="pc-neck"></div><div class="pc-foot"></div>
+      <div class="pc-z"><span>z</span><span>z</span><span>Z</span></div>
+    </div>
+    <div class="pc-text">
+      <div class="pc-kicker"><span class="pc-led"></span>Server di streaming</div>
+      <div id="pc-title" class="pc-title"></div>
+      <div id="pc-desc" class="pc-desc"></div>
+      <div class="pc-actions">
+        <div class="btn primary focusable" id="pc-retry"><span class="pc-spin"></span><span class="btn-label" id="pc-retry-l">Riprova</span></div>
+        <div class="btn focusable" id="pc-browse"><span class="btn-label">Sfoglia il catalogo</span></div>
+      </div>
+      <div id="pc-info" class="pc-info"></div>
+    </div>
+  </div>
 </div>
 
 <div id="clock" class="clock"></div>
@@ -152,33 +205,45 @@
   </div>
 </div>
 
+<!-- librerie -->
+<script src="lib/pako_inflate.min.js"></script>
 <!-- core -->
 <script src="js/core/util.js"></script>
 <script src="js/core/log.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/core/net.js"></script>
 <script src="js/core/addons.js"></script>
+<script src="js/core/streaming.js"></script>
+<script src="js/core/streamfilter.js"></script>
 <script src="js/core/account.js"></script>
 <script src="js/core/progress.js"></script>
 <script src="js/core/refract.js"></script>
 <script src="js/core/media.js"></script>
+<script src="js/core/livetv.js"></script>
+<script src="js/core/providers.js"></script>
 <!-- ui -->
 <script src="js/ui/nav.js"></script>
 <script src="js/ui/lazy.js"></script>
 <script src="js/ui/components.js"></script>
+<script src="js/ui/dropdown.js"></script>
+<script src="js/ui/pcalert.js"></script>
+<script src="js/ui/setkit.js"></script>
 <!-- player -->
 <script src="js/player/html5-fallback.js"></script>
 <script src="js/player/subtitles.js"></script>
 <script src="js/player/player.js"></script>
+<script src="js/player/live.js"></script>
 <!-- screens -->
 <script src="js/screens/router.js"></script>
 <script src="js/screens/common.js"></script>
 <script src="js/screens/home.js"></script>
+<script src="js/screens/tv.js"></script>
 <script src="js/screens/search.js"></script>
 <script src="js/screens/detail.js"></script>
 <script src="js/screens/streams.js"></script>
 <script src="js/screens/player.js"></script>
 <script src="js/screens/settings.js"></script>
+<script src="js/screens/settings-panels.js"></script>
 <!-- avvio -->
 <script src="js/main.js"></script>
 </body>

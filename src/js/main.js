@@ -4,7 +4,8 @@
 function registerKeys() {
   if (!window.tizen || !tizen.tvinputdevice) return;
   ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
-    'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue', 'ChannelUp', 'ChannelDown'
+    'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue', 'ChannelUp', 'ChannelDown',
+    'ChannelList', 'PreviousChannel', 'Info', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'
   ].forEach(function (k) { try { tizen.tvinputdevice.registerKey(k); } catch (e) {} });
 }
 
@@ -30,6 +31,7 @@ document.addEventListener('keydown', function (e) {
   }
 
   if (k === KEY.BLUE) { toggleLog(); e.preventDefault(); return; }
+  if (PcAlert.onKey(e)) { e.preventDefault(); return; }
   var s = Screens.top();
   if (s && s.onKey && s.onKey(e)) { e.preventDefault(); return; }
 
@@ -65,6 +67,8 @@ function tickClock() { $('clock').textContent = clockText(); }
   [600, 1600, 3000].forEach(function (ms) { setTimeout(function () { Screens.map.home.markTabs(); }, ms); });
   if (!(window.webapis && webapis.avplay)) document.body.classList.add('no-tizen');
   Log.info('Salotto', APP_VERSION, navigator.userAgent);
+  PcAlert.init();
+  PcAlert.checkAtStart();   // il PC con il server di streaming è acceso?
   Addons.init().then(function () {
     Log.info('addon:', Addons.list.map(function (a) { return a.manifest.name; }));
     Screens.push('home');
