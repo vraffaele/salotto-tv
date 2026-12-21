@@ -8,7 +8,7 @@
  * - In pausa / all'uscita salva il punto di ripresa, così lo vedi anche sulle altre app.
  * - In Home: righe "Up Next" e "Watchlist" dal tuo profilo Refract.
  * Il client_id è pubblico (client senza segreto): si crea in Refract → Impostazioni → Access → Le tue app. */
-var REFRACT_CLIENT_ID = '';
+var REFRACT_CLIENT_ID = 'KHCayyrPyjqlBbjzYUGqZIGGuwyghDOd';
 
 var Refract = {
   BASE: 'https://getrefract.app',
