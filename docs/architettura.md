@@ -26,12 +26,14 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
 | | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
+| | `streamfilter.js` | `streamInfo`/`streamTags` (qualità, HDR, codec, audio, lingua dal testo della sorgente), `StreamFilter`: filtri, conteggi, ordinamento, scelte salvate |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo |
 | | `components.js` | righe, card, bottoni, pill |
+| | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |

@@ -15,7 +15,8 @@ Sviluppato e provato su un **Samsung QE65Q6FNA**. Dovrebbe funzionare sui Samsun
 - **Home** con "Continua a guardare" e i cataloghi di tutti gli addon, divisi in Film, Serie e TV
 - **Ricerca** su tutti gli addon che la supportano, con tastiera a schermo pensata per il telecomando
 - **Scheda** di film e serie con stagioni, episodi, progressi e "Riprendi da…"
-- **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati
+- **Sorgenti** da tutti gli addon in parallelo, con etichette di qualità e avvisi sui formati,
+  filtri per fonte, qualità, HDR, codec, audio, lingua e tipo, e ordinamento (le scelte restano memorizzate)
   che il TV non decodifica (DTS, solo Dolby Vision)
 - **Player AVPlay**: salti di 10 s e 5 min, menu audio e sottotitoli (SRT/VTT, ritardo regolabile),
   prossimo episodio automatico

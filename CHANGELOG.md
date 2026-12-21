@@ -13,6 +13,11 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
 
 ### Aggiunto
+- **Filtri delle sorgenti**: sopra l'elenco una barra con *Fonte* (addon), *Qualità* (4K/1080p/720p/SD),
+  *Colore* (HDR/SDR, senza solo Dolby Vision), *Codec* (HEVC/H.264, senza AV1), *Audio* (Atmos, Dolby, senza DTS),
+  *Lingua* (italiano/altre), *Tipo* (diretto/torrent) e *Ordina* (qualità migliore, più grandi, più leggere).
+  Ogni menu mostra quante sorgenti restano; i gruppi che non servono per quel titolo si nascondono.
+  Le scelte restano memorizzate tra un titolo e l'altro; *Azzera filtri* o il tasto ROSSO le tolgono.
 - **Server di streaming**: con Stremio aperto su un PC di casa, le sorgenti torrent diventano riproducibili.
   In *Impostazioni → Server di streaming* si scrive l'IP del PC o lo si cerca nella rete, con verifica;
   modo "Compatibile" (sperimentale) che fa convertire il video in HLS dal PC.
