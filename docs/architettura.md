@@ -16,8 +16,9 @@
 
 Ogni file dichiara i propri globali con `var`/`function` di primo livello e può usare quelli
 dei file caricati prima. I file caricati dopo si possono usare solo dentro funzioni chiamate più tardi
-(non durante il caricamento). L'ordine è quello di `src/index.html`. Prima di tutti viene `lib/pako_inflate.min.js`
-(decompressione gzip per la guida TV), una libreria esterna esclusa da ESLint e dai controlli:
+(non durante il caricamento). L'ordine è quello di `src/index.html`. Prima di tutti vengono le librerie esterne in `lib/`,
+escluse da ESLint e dai controlli: `pako_inflate.min.js` (decompressione gzip per la guida TV)
+e `qrcode.js` (QR disegnati sul TV):
 
 | Cartella | File | Contenuto |
 |---|---|---|
@@ -34,6 +35,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
+| | `phonelink.js` | `PhoneLink`: testo mandato dal telefono al TV tramite ntfy.sh (indirizzi della playlist) |
 | | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
 | | `tonight.js` | `Tonight`: tempi e generi di "Stasera cosa guardo?", ricerca su TMDB `/discover`, titoli da non riproporre |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |

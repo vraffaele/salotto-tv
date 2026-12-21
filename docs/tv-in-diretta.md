@@ -4,20 +4,32 @@ La sezione **TV** della Home mostra i canali in diretta di una **playlist M3U**,
 in onda preso da una **guida XMLTV** (EPG). Il video passa dal player hardware del TV (AVPlay),
 come film e serie, quindi funzionano i flussi **HLS** (`.m3u8`) e gli altri formati che AVPlay apre.
 
-## Fonti predefinite
+## La tua lista di canali
 
-| | Indirizzo | Cosa contiene |
-|---|---|---|
-| Playlist | `https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8` | Canali italiani del progetto [Free-TV/IPTV](https://github.com/Free-TV/IPTV): solo canali che le emittenti danno gratis (digitale terrestre, satellite in chiaro, siti ufficiali), con il numero del telecomando (`tvg-chno`) |
-| Guida | `https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz` | Guida XMLTV italiana di epgshare01, con gli stessi id dei canali della playlist |
+**Salotto non include né consiglia liste di canali.** La sezione TV resta vuota finché non aggiungi
+una tua playlist M3U/M3U8 e, se vuoi, una guida XMLTV (compressa `.gz` o no).
 
-Si cambiano in **Impostazioni → TV in diretta**. Va bene qualsiasi playlist M3U/M3U8 e qualsiasi guida
-XMLTV, compressa `.gz` o no. Lasciando vuoto il campo della guida, la TV funziona senza "in onda ora".
-Un'alternativa è la lista italiana di [iptv-org](https://github.com/iptv-org/iptv)
-(`https://iptv-org.github.io/iptv/countries/it.m3u`), più lunga, divisa per genere e senza numeri dei canali.
+Si aggiunge in **Impostazioni → TV in diretta**, oppure col **+** nella sezione TV:
 
-Alcuni canali (per esempio Rai e Mediaset) sono visibili **solo dall'Italia**. Usa solo liste di canali
-gratuiti e trasmessi legalmente: Salotto non include né consiglia liste a pagamento o pirata.
+1. **Dal telefono** (consigliato): inquadra il QR. Si apre una pagina di [ntfy.sh](https://ntfy.sh);
+   incolla l'indirizzo della playlist e premi invio. Puoi mandare nello stesso messaggio anche
+   l'indirizzo della guida: si riconosce perché contiene `.xml`, `xmltv` o `epg`. Il TV lo riceve
+   entro pochi secondi e carica i canali.
+2. **Col telecomando**: scrivi gli indirizzi nei due campi e premi *Salva*.
+
+Se non scegli una guida, Salotto usa quella indicata dalla playlist stessa (`x-tvg-url` nella prima riga),
+quando ce n'è una sola. *Togli la playlist* svuota la sezione TV.
+
+**Il QR e ntfy.sh.** Salotto non ha un server suo. Per far arrivare il testo dal telefono al TV usa ntfy.sh,
+un servizio pubblico e gratuito di messaggi: il TV sceglie un nome a caso (`salotto-` + 12 caratteri)
+e legge solo i messaggi arrivati dopo l'apertura del pannello. Chi conosce quel nome può leggerlo,
+quindi va bene per indirizzi di playlist, non per password. ntfy.sh conserva i messaggi per qualche ora.
+
+**Chi aveva la versione con le liste predefinite** (fino a dicembre 2026) se le ritrova come proprie
+dopo l'aggiornamento, purché le avesse già caricate almeno una volta: l'indirizzo viene ripreso dalla copia
+salvata sul TV.
+
+Usa solo liste di canali che hai il diritto di guardare.
 
 ## Telecomando
 
@@ -48,6 +60,8 @@ Se un canale non parte, Salotto prova da solo l'eventuale indirizzo di riserva d
 
 ## Come funziona
 
+- `js/core/phonelink.js` (`PhoneLink`) ascolta i messaggi dal telefono e disegna il QR con
+  `lib/qrcode.js` ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), licenza MIT).
 - `js/core/livetv.js` legge la playlist (`parseM3U`): nome, logo, gruppo, numero, user agent
   (`#EXTVLCOPT:http-user-agent`). Canali con lo stesso id, nome e numero diventano un canale solo
   con più indirizzi. I canali senza numero, o con un numero già usato, prendono i numeri liberi
