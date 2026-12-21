@@ -6,6 +6,12 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- Collegamento a Refract (getrefract.app): accesso col codice dalle Impostazioni, episodi delle serie
+  segnati come visti a fine visione e punto di ripresa salvato in pausa e all'uscita
+  (i film non vengono mai scritti su Refract),
+  righe "Up Next" e "Watchlist" in Home.
+
 ### Modificato
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
   invece di quattro file grandi. Il comportamento dell'app non cambia.

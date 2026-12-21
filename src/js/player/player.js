@@ -73,6 +73,7 @@ var Player = {
 
   stop: function () {
     this.saveProgress();
+    if (this.p && this.duration) Refract.report(this.p, this.time / 1000, this.duration / 1000, 'stopped');
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     clearTimeout(this.seekTimer); clearTimeout(this.osdTimer); clearTimeout(this.embTimer);
     this.pendingSeek = null;
@@ -213,6 +214,7 @@ var Player = {
       try { this.av.pause(); } catch (e) {}
       this.state = 'paused';
       this.saveProgress();
+      Refract.report(this.p, this.time / 1000, this.duration / 1000, 'paused');
       this.showOsd(true);
       var self = this;
       clearTimeout(this.pauseTimer);
@@ -305,6 +307,7 @@ var Player = {
       time: Math.floor(this.time / 1000), duration: Math.floor(this.duration / 1000),
       isSeries: !!p.video, finished: this.time / this.duration > 0.92
     });
+    if (this.time / this.duration >= 0.9) Refract.markWatched(p);
   },
   onEnded: function () {
     var p = this.p;
