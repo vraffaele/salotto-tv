@@ -69,6 +69,7 @@ function tickClock() { $('clock').textContent = clockText(); }
   Log.info('Salotto', APP_VERSION, navigator.userAgent);
   PcAlert.init();
   PcAlert.checkAtStart();   // il PC con il server di streaming è acceso?
+  LiveTV.migrate();
   Addons.init().then(function () {
     Log.info('addon:', Addons.list.map(function (a) { return a.manifest.name; }));
     Screens.push('home');

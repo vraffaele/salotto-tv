@@ -359,13 +359,14 @@ var SetPanels = [
   /* ================= TV in diretta ================= */
   {
     id: 'livetv', group: 'Contenuti', title: 'TV in diretta', icon: 'tv', color: '#d6336c',
-    desc: 'Canali da una playlist M3U, con la guida dei programmi.',
+    desc: 'I canali della tua playlist M3U, con la guida dei programmi.',
     summary: function () {
+      if (!LiveTV.configured()) return ['none', 'Nessuna playlist'];
       if (LiveTV.loaded) return ['ok', LiveTV.channels.length + ' canali'];
-      return ['none', LiveTV.playlistUrl() === TV_DEFAULTS.playlist ? 'Canali predefiniti' : 'Playlist personale'];
+      return ['none', 'Playlist da caricare'];
     },
     guide: function () {
-      if (!LiveTV.epgUrl()) return 'Guida non configurata';
+      if (!LiveTV.epgUrl()) return 'Senza guida dei programmi';
       if (LiveTV.epgState === 'loading') return 'Guida in aggiornamento…';
       if (LiveTV.epgState === 'error') return 'Errore nella guida (' + LiveTV.epgError + ')';
       if (!LiveTV.epgAt) return 'La guida si scarica quando apri la sezione TV';
@@ -373,44 +374,82 @@ var SetPanels = [
       for (var k in LiveTV.epg) if (LiveTV.epg[k].length) n++;
       return 'Guida per ' + n + ' canali, aggiornata alle ' + clockText(new Date(LiveTV.epgAt));
     },
+    /* salva le fonti e carica i canali */
+    apply: function (playlist, epg) {
+      if (!/^https?:\/\//i.test(playlist)) { toast('L\'indirizzo della playlist deve iniziare con http:// o https://'); return; }
+      LiveTV.setSources(playlist, epg);
+      homeStale();
+      toast('Scarico i canali…');
+      setRefresh('livetv');
+      LiveTV.load(true).then(function (list) {
+        toast(list.length + ' canali caricati');
+        LiveTV.loadEpg(true);
+        setRefresh('livetv');
+      }, function (e) { toast('Errore playlist: ' + e.message, 5000); setRefresh('livetv'); });
+    },
     render: function (body) {
       var self = this, st = SetKit.status('none', '', '');
       function paint() {
+        if (!LiveTV.configured()) { st.set('none', 'Nessuna playlist', 'Salotto non include canali: aggiungi la tua lista M3U.'); return; }
         st.set(LiveTV.epgState === 'loading' ? 'wait' : LiveTV.epgState === 'error' ? 'off' : LiveTV.loaded ? 'ok' : 'none',
           LiveTV.loaded ? LiveTV.channels.length + ' canali' : 'Canali non ancora caricati', self.guide());
       }
       paint();
       this.timer = setInterval(paint, 1500);
       body.appendChild(st);
-      function save() {
-        var url = pl.input.value.trim();
-        if (!/^https?:\/\//i.test(url)) { toast('L\'indirizzo della playlist deve iniziare con http:// o https://'); Nav.focus(pl.input); return; }
-        LiveTV.setSources(url, eg.input.value.trim());
-        toast('Scarico i canali…');
-        LiveTV.load(true).then(function (list) {
-          toast(list.length + ' canali caricati');
-          LiveTV.loadEpg(true);
-          setRefresh('livetv');
-        }, function (e) { toast('Errore playlist: ' + e.message, 5000); });
-      }
-      var pl = SetKit.field({ key: 'tvpl', label: 'Playlist dei canali (M3U)', type: 'url', value: LiveTV.playlistUrl(), placeholder: 'https://…' });
-      var eg = SetKit.field({ key: 'tvepg', label: 'Guida dei programmi (XMLTV, facoltativa)', type: 'url', value: LiveTV.epgUrl(), placeholder: 'Vuoto = senza guida', button: 'Salva', onSave: save });
+
+      /* dal telefono: QR → pagina dove incollare gli indirizzi */
+      var qr = h('div', 'qr-box'), qrImg = h('div', 'qr-img'), txt = h('div', 'qr-text');
+      qr.appendChild(qrImg);
+      SetKit.steps(txt, 'Inviala dal telefono', ['Inquadra il codice QR con la fotocamera', 'Incolla l\'indirizzo della playlist (e, se vuoi, della guida)', 'Premi invio: Salotto la carica da solo']);
+      var status = h('div', 'qr-status');
+      txt.appendChild(status);
+      qr.appendChild(txt);
+      body.appendChild(qr);
+      PhoneLink.start(function (text) {
+        var l = splitTvLinks(text);
+        if (!l.playlist && !l.epg) { status.textContent = 'Nel messaggio non c\'è un indirizzo http(s).'; return; }
+        if (!l.playlist) {   // solo la guida: tieni la playlist che c'è
+          if (!LiveTV.configured()) { status.textContent = 'Manca la playlist: manda prima il suo indirizzo.'; return; }
+          self.apply(LiveTV.playlistUrl(), l.epg);
+          return;
+        }
+        self.apply(l.playlist, l.epg);
+      });
+      var cv = PhoneLink.qrCanvas(PhoneLink.url(), 288);
+      cv.className = 'qr-canvas';
+      qrImg.appendChild(cv);
+      txt.appendChild(h('div', 'qr-alt', 'oppure apri sul telefono'));
+      txt.appendChild(h('div', 'qr-link', PhoneLink.url().replace(/^https:\/\//, '')));
+      txt.appendChild(status);   // sotto l'indirizzo
+      status.innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Aspetto il messaggio dal telefono';
+      txt.appendChild(h('div', 'qr-alt', 'Il messaggio passa da ntfy.sh, un servizio pubblico: non mandare password.'));
+
+      /* oppure a mano */
+      var pl = SetKit.field({ key: 'tvpl', label: 'Oppure scrivi l\'indirizzo della playlist (M3U)', type: 'url', value: LiveTV.playlistUrl(), placeholder: 'https://…' });
+      var eg = SetKit.field({ key: 'tvepg', label: 'Guida dei programmi (XMLTV, facoltativa)', type: 'url', value: Store.get('tv.epg', '') || '',
+        placeholder: LiveTV.headerEpg() ? 'Vuoto = quella indicata dalla playlist' : 'Vuoto = senza guida', button: 'Salva', onSave: function () {
+          self.apply(pl.input.value.trim(), eg.input.value.trim());
+        } });
       pl.input._onSubmit = function () { Nav.focus(eg.input); };
       body.appendChild(pl);
       body.appendChild(eg);
-      body.appendChild(SetKit.row({ key: 'tvepgnow', title: 'Aggiorna la guida ora', onEnter: function () {
-        if (!LiveTV.epgUrl()) { toast('Nessuna guida configurata'); return; }
-        LiveTV.load().then(function () { LiveTV.loadEpg(true); toast('Aggiorno la guida in sottofondo…'); },
-          function (e) { toast('Errore playlist: ' + e.message, 5000); });
-      } }));
-      body.appendChild(SetKit.danger({ key: 'tvreset', title: 'Ripristina le fonti predefinite', sub: 'Canali italiani gratuiti e relativa guida', onEnter: function () {
-        LiveTV.setSources(TV_DEFAULTS.playlist, undefined);
-        toast('Fonti predefinite ripristinate');
-        setRefresh('livetv');
-      } }));
-      body.appendChild(SetKit.note('Usa solo liste di canali gratuiti e trasmessi legalmente. Nella sezione TV: numeri per cambiare canale, tasto rosso per i preferiti.'));
+      if (LiveTV.configured()) {
+        body.appendChild(SetKit.row({ key: 'tvepgnow', title: 'Aggiorna canali e guida ora', onEnter: function () {
+          LiveTV.load(true).then(function () { LiveTV.loadEpg(true); toast('Canali aggiornati, la guida si aggiorna in sottofondo…'); },
+            function (e) { toast('Errore playlist: ' + e.message, 5000); });
+        } }));
+        body.appendChild(SetKit.danger({ key: 'tvclear', title: 'Togli la playlist', sub: 'La sezione TV resta vuota finché non ne aggiungi un\'altra', onEnter: function () {
+          LiveTV.setSources('', '');
+          homeStale();
+          toast('Playlist tolta');
+          setRefresh('livetv');
+        } }));
+      }
+      body.appendChild(SetKit.note('Salotto non include né consiglia liste di canali. Usa solo liste di canali che hai il diritto di guardare. ' +
+        'Nella sezione TV: numeri per cambiare canale, tasto rosso per i preferiti.'));
     },
-    stop: function () { clearInterval(this.timer); this.timer = null; }
+    stop: function () { clearInterval(this.timer); this.timer = null; PhoneLink.stop(); }
   },
 
   /* ================= Riproduzione ================= */

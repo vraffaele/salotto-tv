@@ -1,11 +1,7 @@
 /* Salotto — TV in diretta: playlist M3U, guida dei programmi XMLTV, preferiti. */
 'use strict';
 
-/* Fonti predefinite: liste pubbliche di canali gratuiti in chiaro (vedi docs/tv-in-diretta.md). */
-var TV_DEFAULTS = {
-  playlist: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8',
-  epg: 'https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz'
-};
+/* Salotto non include liste di canali: ognuno aggiunge la propria (Impostazioni → TV in diretta). */
 
 /* ---------- M3U ---------- */
 function m3uAttrs(line) {
@@ -227,16 +223,28 @@ var LiveTV = {
   channels: [], byId: {}, epg: {}, loaded: false, loading: null,
   epgState: 'idle', epgAt: 0, listeners: [],
 
-  playlistUrl: function () { return Store.get('tv.playlist', TV_DEFAULTS.playlist); },
-  epgUrl: function () {
-    var u = Store.get('tv.epg', null);
-    return u === null ? TV_DEFAULTS.epg : u;
+  /* Fino alla 0.3 c'erano liste predefinite, usate senza salvarle: chi le aveva già caricate
+   * se le ritrova come proprie (l'indirizzo è nella copia salvata dei canali e della guida). */
+  migrate: function () {
+    if (Store.get('tv.playlist', null) !== null) return;
+    var c = Store.get('tv.cache', null), g = Store.get('tv.epgCache', null);
+    Store.set('tv.playlist', c && c.url ? c.url : '');
+    if (Store.get('tv.epg', null) === null) Store.set('tv.epg', c && c.url && g && g.url ? g.url : '');
+  },
+  configured: function () { return !!this.playlistUrl(); },
+  playlistUrl: function () { return Store.get('tv.playlist', '') || ''; },
+  /* guida scelta da chi usa l'app, altrimenti quella indicata dalla playlist (x-tvg-url) se è una sola */
+  epgUrl: function () { return Store.get('tv.epg', '') || this.headerEpg(); },
+  headerEpg: function () {
+    var c = Store.get('tv.cache', null), u = c && c.url === this.playlistUrl() ? String(c.epg || '').trim() : '';
+    return /^https?:\/\/[^\s,]+$/i.test(u) ? u : '';
   },
   setSources: function (playlist, epg) {
-    Store.set('tv.playlist', playlist || TV_DEFAULTS.playlist);
-    Store.set('tv.epg', epg === undefined ? null : epg);
+    Store.set('tv.playlist', playlist || '');
+    Store.set('tv.epg', epg || '');
     Store.del('tv.cache'); Store.del('tv.epgCache');
     this.loaded = false; this.loading = null; this.channels = []; this.epg = {}; this.epgAt = 0; this.epgState = 'idle';
+    this.emit('channels');
   },
   onChange: function (fn) { this.listeners.push(fn); },
   emit: function (what) { this.listeners.forEach(function (fn) { try { fn(what); } catch (e) { Log.error('tv', e.message); } }); },
@@ -251,6 +259,7 @@ var LiveTV = {
   /* Canali: subito dalla copia salvata, poi aggiornati dalla rete se la copia ha più di 12 ore. */
   load: function (force) {
     var self = this, url = this.playlistUrl();
+    if (!url) return Promise.reject(new Error('nessuna playlist'));
     if (this.loading && !force) return this.loading;
     var cache = Store.get('tv.cache', null);
     var fresh = cache && cache.url === url && Date.now() - cache.at < 12 * 3600000;
@@ -265,7 +274,7 @@ var LiveTV = {
       if (!res.channels.length) throw new Error('la playlist non contiene canali');
       self.setChannels(res.channels);
       self.loaded = true;
-      Store.set('tv.cache', { url: url, at: Date.now(), list: res.channels });
+      Store.set('tv.cache', { url: url, at: Date.now(), list: res.channels, epg: res.epgUrl });
       Log.info('tv: canali', res.channels.length);
       self.emit('channels');
       return self.channels;
