@@ -190,6 +190,8 @@ body.playing .clock { display: none; }
 .qr-img { position: relative; width: 320px; height: 320px; border-radius: 26px; background: #fff; padding: 16px; margin-right: 54px; -webkit-flex-shrink: 0; flex-shrink: 0;
   box-shadow: 0 20px 60px rgba(229,9,20,0.25); }
 .qr-img img { position: relative; z-index: 1; width: 288px; height: 288px; image-rendering: pixelated; }
+.qr-canvas { position: relative; z-index: 1; width: 288px; height: 288px; }
+.qr-link { font-family: 'Outfit', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: 1px; margin: 2px 0 10px; }
 .qr-loading { position: absolute; left: 0; right: 0; top: 130px; text-align: center; color: #999; font-size: 40px; }
 .qr-title { font-family: 'Outfit', sans-serif; font-size: 42px; font-weight: 800; margin-bottom: 18px; }
 .qr-step { display: -webkit-box; display: flex; align-items: center; font-size: 25px; margin: 12px 0; color: #dfe3ec; }
