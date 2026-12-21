@@ -6,7 +6,7 @@
  * - Accesso "device code" (RFC 8628): il TV mostra un codice, lo approvi su getrefract.app/device.
  * - A fine visione (>= 90 %) segna l'episodio come visto.
  * - In pausa / all'uscita salva il punto di ripresa dell'episodio, così lo vedi anche sulle altre app.
- * - I FILM NON vengono mai scritti su Refract: per i film Raffaele usa Letterboxd e non vuole mischiare.
+ * - I FILM NON vengono mai scritti su Refract, solo le serie (per i film si presume un altro diario, come Letterboxd).
  * - In Home: righe "Up Next" e "Watchlist" dal tuo profilo Refract.
  * Il client_id è pubblico (client senza segreto): si crea in Refract → Impostazioni → Access → Le tue app. */
 var REFRACT_CLIENT_ID = 'KHCayyrPyjqlBbjzYUGqZIGGuwyghDOd';
