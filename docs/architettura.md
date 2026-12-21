@@ -25,6 +25,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
+| | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
