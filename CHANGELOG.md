@@ -53,6 +53,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   finisce nel log tecnico (tasto BLU).
 
 ### Modificato
+- README riscritto per chi parte da zero: installazione su Windows passo per passo con una verifica a ogni passo,
+  primo avvio, telecomando e soluzioni ai problemi. `docs/installazione.md` ora copre Linux, macOS e opzioni avanzate.
 - **Impostazioni riprogettate**: otto categorie a sinistra, ognuna col suo stato (PC acceso, collegato, addon
   installati…), e a destra solo le voci di quella scelta. Interruttori, menu a tendina, e un secondo OK
   prima di scollegare o rimuovere qualcosa.

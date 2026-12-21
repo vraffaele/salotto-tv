@@ -3,7 +3,7 @@
 ## Preparazione
 
 - Node.js 20 o più recente, poi `npm install`.
-- Per provare sul TV: Tizen Studio e un profilo certificato Samsung (vedi [docs/installazione.md](docs/installazione.md)).
+- Per provare sul TV: Tizen Studio e un profilo certificato Samsung (vedi la [guida nel README](README.md#installazione-passo-per-passo)).
 
 ## Regole del codice
 
