@@ -15,6 +15,10 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   banner con orari e avanzamento del programma, preferiti col tasto rosso, ultimo canale ricordato.
 - Se un canale non parte si prova l'indirizzo di riserva; se il segnale cade si riprova una volta.
 - `npm run test:tv`: test dei parser M3U e XMLTV, anche in CI.
+- Collegamento a Refract (getrefract.app): accesso col codice dalle Impostazioni, episodi delle serie
+  segnati come visti a fine visione e punto di ripresa salvato in pausa e all'uscita
+  (i film non vengono mai scritti su Refract),
+  righe "Up Next" e "Watchlist" in Home.
 
 ### Modificato
 - Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
