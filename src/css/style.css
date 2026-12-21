@@ -12,7 +12,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: #07080c; color: #f2f4f8;
   font-family: 'Inter', 'SamsungOneUI', 'Samsung Sans', Roboto, Arial, sans-serif; font-size: 26px; -webkit-font-smoothing: antialiased; }
-body.playing, body.playing #app { background: transparent; }
+/* AVPlay disegna il video SOTTO la pagina: durante la riproduzione html, body e #app devono essere
+ * trasparenti, altrimenti si sente l'audio ma si vede solo lo sfondo scuro. */
+html.playing, html.playing body, body.playing, body.playing #app { background: transparent; }
 #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 
 .screen { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #07080c; overflow: hidden; }
