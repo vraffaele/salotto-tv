@@ -444,7 +444,9 @@ body.playing .clock { display: none; }
 .btn.service.primary:not(.focused) { background: linear-gradient(90deg, #ff4655, #e50914); }
 
 /* ================= PLAYER ================= */
-#av-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+/* Senza visibility: hidden Chromium 56 disegna al centro di questo <object> il segnaposto "plugin non
+ * disponibile": un pallino chiaro di 12x18 px sopra il video. Il video non passa da qui: sta sotto la pagina. */
+#av-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; visibility: hidden; }
 body.no-tizen #av-player { display: none; }
 #html5-video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; }
 .p-subs { display: none; position: absolute; left: 160px; right: 160px; bottom: 90px; text-align: center; font-size: 48px; line-height: 62px; font-weight: 600;
