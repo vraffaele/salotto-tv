@@ -71,6 +71,8 @@ Screens.register('streams', {
       }
       return true;
     }
+    // ROSSO: durante il caricamento di un torrent lo annulla (e resti sulla lista), altrimenti azzera i filtri
+    if (e.keyCode === KEY.RED && this.warming) { this.cancelWarm(); return true; }
     if (e.keyCode === KEY.RED && StreamFilter.activeCount(this.sel)) { this.resetFilters(); return true; }
     return false;
   },
@@ -293,10 +295,10 @@ Screens.register('streams', {
     function warmThenPlay() {
       if (self.warming) return;
       var token = self.token, w = StreamServer.warm(s, function (st) {
-        toast('Collego il torrent…  ' + st.peers + ' peer' + (st.speed ? '  ·  ' + fmtSpeed(st.speed) : ''), 95000);
+        toast('Collego il torrent…  ' + st.peers + ' peer' + (st.speed ? '  ·  ' + fmtSpeed(st.speed) : '') + '   ·   ROSSO annulla', 95000);
       }, 0, p.video);
       self.warming = w;
-      toast('Collego il torrent…', 95000);
+      toast('Collego il torrent…   ·   ROSSO annulla', 95000);
       w.then(function () {
         if (self.warming !== w || self.token !== token) return;
         self.warming = null;
