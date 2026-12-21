@@ -89,11 +89,22 @@ Screens.register('detail', {
         first = act(makeButton('Guarda ora', function () { self.openStreams(null, 0, vid); }, 'primary', 'play'), 'main');
       }
     }
+    if (first && AutoPick.enabled()) {
+      act(makeButton('Scegli la sorgente', function () {
+        if (hasEpisodes(meta)) self.openStreams(target, startAt, null, true);
+        else self.openStreams(null, prog && !prog.finished ? prog.time : 0, vid, true);
+      }), 'pick');
+    }
     if (last && !last.hidden && (last.isSeries || !last.finished)) {
       var hide = act(makeButton('Togli da Continua', function () {
         Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); hide.parentNode.removeChild(hide); Nav.focus(first);
       }), 'hide');
     }
+    // le sorgenti si cercano già adesso: quando si preme "Guarda ora" le risposte sono pronte
+    clearTimeout(this.early);
+    if (first && AutoPick.enabled()) this.early = setTimeout(function () {
+      if (self.meta === meta && Screens.top() === self) Addons.askStreams(meta.type, target ? target.id : vid);
+    }, 500);
     this.addServices(meta, first);
     if (prevKey) {
       var again = this.el.querySelector('[data-k="' + prevKey + '"]');
@@ -180,8 +191,12 @@ Screens.register('detail', {
       if (target && target.id === v.id) box._last = it;  // scendendo, si arriva sull'episodio da guardare
     });
   },
-  openStreams: function (video, startAt, vid) {
+  /* byHand: apre l'elenco delle sorgenti invece di far scegliere Salotto */
+  openStreams: function (video, startAt, vid, byHand) {
     var meta = this.meta;
-    Screens.push('streams', { meta: meta, video: video, type: meta.type, videoId: video ? video.id : vid, startAt: startAt || 0 });
+    Screens.push('streams', {
+      meta: meta, video: video, type: meta.type, videoId: video ? video.id : vid, startAt: startAt || 0,
+      auto: !byHand && AutoPick.enabled()
+    });
   }
 });

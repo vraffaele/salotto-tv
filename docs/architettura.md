@@ -28,6 +28,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
 | | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
 | | `streamfilter.js` | `streamInfo`/`streamTags` (qualità, HDR, codec, audio, lingua dal testo della sorgente), `StreamFilter`: filtri, conteggi, ordinamento, scelte salvate |
+| | `autopick.js` | `AutoPick`: punteggio e scelta della sorgente migliore, con i pesi e il perché della scelta |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
@@ -47,6 +48,7 @@ dei file caricati prima. I file caricati dopo si possono usare solo dentro funzi
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |
 | | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
+| | `autoplay.js` | `AutoPlay`: "Guarda ora" senza elenco: sceglie, prova, passa alla sorgente successiva |
 | | `tonight.js` | "Stasera cosa guardo?": due domande e tre proposte a tutto schermo |
 | | `settings-panels.js` | `SetPanels`: le categorie delle Impostazioni; per aggiungerne una basta una voce nell'elenco |
 | | `tv.js` | `TvGuide`: la sezione TV della Home (righe di canali, "in onda ora") |
@@ -83,6 +85,8 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `lang`, `autoNext`, `lite` | impostazioni |
+| `autoSource`, `autoProfile` | scelta automatica della sorgente: accesa, e cosa preferire (`balanced`/`quality`/`light`) |
+| `lastStream.<id>` | ultima sorgente usata per un titolo; `manual` se scelta a mano |
 | `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |
 | `tv.cache`, `tv.epgCache` | copie di canali e guida |
 | `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
