@@ -37,14 +37,14 @@ l'elenco dei torrent attivi.
 
 *Impostazioni → Server di streaming*:
 
-- scrivi l'IP del PC (la porta 11470 si aggiunge da sola) e premi **Salva e verifica**, oppure
+- scrivi l'IP del PC (la porta 11470 si aggiunge da sola) e premi **Salva**, oppure
 - premi **Cerca nella rete**: Salotto prova tutti gli indirizzi della rete di casa (qualche secondo).
 
-Lo stato mostra ✓ se il server risponde. Da quel momento le sorgenti torrent non sono più in grigio
+Il pallino diventa verde ("PC acceso") se il server risponde. Da quel momento le sorgenti torrent non sono più in grigio
 e hanno l'etichetta *Torrent*. Scegliendone una, Salotto chiede al PC di avviare il torrent, mostra
 quanti peer ha trovato e apre il player appena il video è pronto. Indietro annulla l'attesa.
 
-**Riproduzione torrent**:
+**Riproduzione dei torrent**:
 
 - *Diretta* (consigliata): il TV riceve il file originale. Funziona per MP4/MKV in H.264 o HEVC.
 - *Compatibile (sperimentale)*: il PC converte il video in HLS (H.264/HEVC + AAC/AC3).

@@ -1,7 +1,7 @@
 /* Salotto — menu a tendina sotto un elemento, usabile col telecomando. */
 'use strict';
 
-/* Dropdown.open(anchor, { title, items: [{ label, count, selected, sep }], onPick(i) })
+/* Dropdown.open(anchor, { title, align, items: [{ label, count, selected, sep }], onPick(i) })
  * Mentre è aperto le frecce girano solo tra le sue voci; OK sceglie, Indietro chiude.
  * La schermata deve passare i tasti a Dropdown.onKey(e) prima dei propri. */
 var Dropdown = {
@@ -30,8 +30,9 @@ var Dropdown = {
     while (screen && !screen.classList.contains('screen')) screen = screen.parentElement;
     (screen || document.body).appendChild(box);
     var r = anchor.getBoundingClientRect();
-    box.style.left = Math.min(r.left, 1920 - box.offsetWidth - 40) + 'px';
-    box.style.top = (r.bottom + 14) + 'px';
+    var left = opts.align === 'right' ? r.right - box.offsetWidth : r.left;
+    box.style.left = Math.min(left, 1920 - box.offsetWidth - 40) + 'px';
+    box.style.top = Math.min(r.bottom + 14, 1080 - box.offsetHeight - 40) + 'px';
     // forza il layout prima della classe "open", così l'animazione parte
     void box.offsetWidth;
     box.classList.add('open');

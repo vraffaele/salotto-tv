@@ -141,8 +141,8 @@ Se finisce con **"Installed the package"**, è fatta.
 
 1. Sul TV apri **App**: trovi **Salotto** in fondo all'elenco.
    Puoi spostarlo nella barra in basso: tieni premuto OK sull'icona → **Sposta**.
-2. Vai in **Impostazioni → Account Stremio**, inserisci email e password e premi **Accedi e importa gli addon**.
-3. Da quel momento gli addon si gestiscono da **web.stremio.com** (telefono o PC). Sul TV basta premere **Sincronizza addon**.
+2. Vai in **Impostazioni → Account Stremio**, inquadra il QR col telefono, oppure scegli **Usa email e password** e premi **Accedi**.
+3. Da quel momento gli addon si gestiscono da **web.stremio.com** (telefono o PC). Sul TV basta premere **Sincronizza gli addon**.
 4. Facoltativo: puoi rimettere **Developer mode → Off** (App → 1 2 3 4 5). Salotto resta installato.
 
 ---
@@ -183,10 +183,10 @@ Progressi e impostazioni restano salvati.
 | Pacchetto non creato | Il profilo certificato non esiste o ha un altro nome: `.\scripts\salotto.ps1 doctor` li elenca. |
 | Installazione rifiutata (errore di firma o certificato) | Il profilo dev'essere **Samsung**, non Tizen. Rifai **Permit to install applications** dal Device Manager. |
 | `tizen` non è un comando riconosciuto | Usa gli script in `scripts/`, oppure il percorso completo `C:\tizen-studio\tools\ide\bin\tizen.bat` (Linux: `~/tizen-studio/tools/ide/bin/tizen`). |
-| L'app si apre ma resta vuota | Controlla la connessione del TV, poi **Impostazioni → Mostra log tecnico**. |
+| L'app si apre ma resta vuota | Controlla la connessione del TV, poi **Impostazioni → Aspetto e info → Log tecnico**. |
 | Il video parte senza audio | Probabilmente è audio DTS, che questo TV non legge. Scegli una sorgente con AC3, DD+ o AAC, o usa il filtro *Audio → Senza DTS*. |
 | Colori strani (verdi o viola) | È una sorgente solo Dolby Vision. Scegline una HDR o SDR, o usa il filtro *Colore → Senza solo Dolby Vision*. |
-| Animazioni lente | **Impostazioni → Effetti grafici: Leggeri** |
+| Animazioni lente | **Impostazioni → Aspetto e info**, spegni **Animazioni complete** |
 | Sorgenti torrent in grigio o "il torrent non parte" | Serve il server di streaming sul PC: vedi [server-streaming.md](server-streaming.md). |
 
-Per qualunque altro errore apri **Impostazioni → Mostra log tecnico** e allega una foto dello schermo quando apri una segnalazione.
+Per qualunque altro errore apri **Impostazioni → Aspetto e info → Log tecnico** e allega una foto dello schermo quando apri una segnalazione.

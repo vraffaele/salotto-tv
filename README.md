@@ -93,7 +93,7 @@ CSS grid o `backdrop-filter`. ESLint blocca le API più comuni che mancano. Le r
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Debug sul TV.** `.\scripts\salotto.ps1 debug` avvia l'app in modalità debug. In più, dentro l'app,
-*Impostazioni → Mostra log tecnico* mostra richieste agli addon ed errori del player.
+*Impostazioni → Aspetto e info → Log tecnico* mostra richieste agli addon ed errori del player.
 
 ## Versioni
 
