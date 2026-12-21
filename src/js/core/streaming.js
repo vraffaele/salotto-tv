@@ -150,8 +150,9 @@ var StreamServer = {
    * così il player non va in timeout mentre il server cerca i peer.
    * Prima registra il torrent con prepare() (tracker, scelta del file per l'episodio video).
    * onProgress({ peers, speed }) viene chiamato ogni ~1,5 s. Restituisce una Promise
-   * con un metodo cancel(). Si usa XHR perché fetch su Chromium 56 non si può interrompere. */
-  warm: function (s, onProgress, ms, video) {
+   * con un metodo cancel(). Si usa XHR perché fetch su Chromium 56 non si può interrompere.
+   * minBytes: invece delle sole intestazioni aspetta che siano arrivati davvero dei dati. */
+  warm: function (s, onProgress, ms, video, minBytes) {
     var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false;
     var cancel = function () {};
     var statsUrl = this.base() + '/' + s.infoHash.toLowerCase() + '/stats.json';
@@ -165,9 +166,10 @@ var StreamServer = {
       }
       xhr.onreadystatechange = function () {
         if (xhr.readyState < 2 || done) return;
-        if (xhr.status >= 200 && xhr.status < 300) finish();
+        if (xhr.status >= 200 && xhr.status < 300) { if (!minBytes || xhr.readyState === 4) finish(); }
         else finish(new Error(xhr.status ? 'il server risponde HTTP ' + xhr.status : 'server non raggiungibile'));
       };
+      if (minBytes) xhr.onprogress = function (e) { if (e.loaded >= minBytes) finish(); };
       xhr.onerror = function () {
         self.report(false);
         finish(new Error('server di streaming non raggiungibile'));
@@ -189,6 +191,11 @@ var StreamServer = {
     pr.cancel = function () { cancel(); };
     Log.info('torrent: avvio', s.infoHash, 'su', self.base());
     return pr;
+  },
+
+  /* ferma sul server un torrent che non serve più, così non toglie banda a quello in uso */
+  drop: function (s) {
+    fetch(this.base() + '/' + s.infoHash.toLowerCase() + '/remove').then(null, function () {});
   },
 
   /* ---- ricerca automatica nella rete di casa ---- */

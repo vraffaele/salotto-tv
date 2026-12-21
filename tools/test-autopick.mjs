@@ -111,6 +111,14 @@ test('"più leggera": rispetta il limite e scarta chi non dichiara il peso', () 
   const light = torrent('Sintel 1080p HEVC 4 GB seeders: 60');
   assert.equal(pick([torrent('Sintel 2160p HEVC 18 GB seeders: 80'), torrent('Sintel 2160p HEVC seeders: 80'), light], film, { maxMbps: 12 }), light);
 });
+test('in gara insieme: al massimo tre, senza doppioni e senza 720p se c\'è un buon 1080p', () => {
+  const a = torrent('Sintel 2160p HEVC 18 GB seeders: 80'), b = torrent('Sintel 1080p 8 GB seeders: 90'), d = torrent('Sintel 1080p 9 GB seeders: 60');
+  const same = { ...b, fileIdx: 3 }, small = torrent('Sintel 720p 1 GB seeders: 900'), e = torrent('Sintel 1080p 10 GB seeders: 55');
+  const list = [small, same, b, d, e, a].map((s) => ({ s, _f: AutoPick.describe(addon, s) }));
+  const c = AutoPick.context(film, null);
+  assert.deepEqual([...AutoPick.top(list, c, null, 3)].map((x) => x.s), [a, same, d]);
+  assert.deepEqual([...AutoPick.top([list[0], list[2]], c, null, 3)].map((x) => x.s), [b]);
+});
 test('spiegazione leggibile', () => {
   const f = AutoPick.describe(addon, torrent('Sintel 1080p ITA 8 GB seeders: 60'));
   assert.equal(AutoPick.why(f, AutoPick.context(film, null)).join(' · '), 'in italiano · 10 Mbit/s: peso giusto per il Wi-Fi · 60 persone la condividono');

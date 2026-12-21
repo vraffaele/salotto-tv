@@ -84,11 +84,11 @@ var Player = {
       Log.error('player', e.message);
       this.fail('Errore: ' + e.message);
     }
-    // scelta automatica: se dopo 30 s non c'è ancora il video si prova un'altra sorgente
+    // scelta automatica: se dopo 20 s non c'è ancora il video si prova un'altra sorgente
     clearTimeout(this.startTimer);
     if (p.auto && this.state === 'loading') this.startTimer = setTimeout(function () {
       if (self.p === p && self.state === 'loading') { Log.info('avvio troppo lento'); self.tryNext(); }
-    }, 30000);
+    }, 20000);
     if (!p.live) this.loadExternalSubs();
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);

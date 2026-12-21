@@ -10,6 +10,7 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - **Scelta automatica della sorgente**: "Guarda ora" fa partire da sola la sorgente migliore, senza passare dall'elenco.
   Un punteggio calcolato sul TV pesa risoluzione, lingua, HDR, Mbit/s (dimensione / durata) e seeder: preferisce
   4K e 1080p che partono in fretta, e usa il 720p solo se il resto manca o andrebbe male. Rispetta i filtri attivi.
+  Per partire prima cerca le sorgenti già dalla scheda e prova insieme le tre migliori: vince la prima che manda dati.
   Se una sorgente non parte passa alla successiva, dallo stesso punto; se il video si ferma spesso il tasto ROSSO
   passa a una più leggera. *Scegli la sorgente* nella scheda (o Indietro dal video) apre l'elenco, dove la migliore
   è segnata come "Consigliata" e c'è l'ordine *Consigliate prima*. Quello che si sceglie a mano vale anche per
