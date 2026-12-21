@@ -19,6 +19,10 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
 
 ### Aggiunto
+- **Guarda su Netflix / Prime Video / …**: in *Impostazioni → Servizi in abbonamento* si sceglie cosa si paga
+  e si inserisce una chiave API di TMDB (gratuita). Se il titolo è su uno di quei servizi in Italia, nella scheda
+  compare per primo "Guarda su …", che apre l'app del TV. Per ora si apre l'app, non il titolo.
+  Nuovi permessi Tizen: `application.launch` e `application.info`.
 - **Schermata "PC spento"**: all'avvio e prima di far partire un torrent l'app controlla (in 3 s) se il server
   di streaming sul PC risponde. Se il PC è spento compare una schermata con *Riprova* e *Sfoglia il catalogo*;
   nella Home resta la pillola "PC spento" e le sorgenti torrent sono segnate. Il catalogo e i link diretti

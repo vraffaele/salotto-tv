@@ -219,6 +219,46 @@ Screens.register('settings', {
       srvStatus.textContent = '✗  ' + srvBase + ' non risponde. Apri Stremio sul PC (o controlla che sia acceso).';
     });
 
+    /* App di streaming in abbonamento */
+    var sw = this.section('Servizi in abbonamento',
+      'Scegli i servizi che paghi: se un film o una serie è lì, nella scheda compare per primo "Guarda su …" ' +
+      'e Salotto apre l\'app del TV al posto delle sorgenti degli addon. Il titolo poi lo cerchi nell\'app.');
+    var tkey = Services.key();
+    var swStatus = h('div', 'set-note srv-status', tkey ? 'Verifico la chiave TMDB…' :
+      'Serve una chiave API di TMDB (gratuita): crea un account su themoviedb.org, poi Impostazioni → API.');
+    sw.appendChild(swStatus);
+    var keyIn = key(h('input', 'input focusable'), 'tmdbkey'); keyIn.type = 'text';
+    keyIn.placeholder = 'Chiave API TMDB (v3) o token di lettura — OK per scrivere';
+    keyIn.value = tkey;
+    var keySave = key(makeButton('Salva chiave', function () {
+      var old = Services.key();
+      Services.setKey(keyIn.value);
+      if (!Services.key()) { toast('Chiave TMDB rimossa'); self.render('tmdbkey'); return; }
+      swStatus.textContent = 'Verifico la chiave TMDB…';
+      Services.check().then(function () { toast('Chiave TMDB salvata'); self.render('tmdbsave'); }, function (e) {
+        Services.setKey(old);
+        swStatus.textContent = '✗  Chiave non valida (' + e.message + ').';
+      });
+    }, 'primary'), 'tmdbsave');
+    keyIn._onSubmit = keySave._onEnter;
+    sw.appendChild(keyIn);
+    sw.appendChild(keySave);
+    var grid = h('div', 'btn-row svc-row');
+    Services.LIST.forEach(function (sv) {
+      var on = Services.isMine(sv.key);
+      var b = key(makeButton((on ? '✓  ' : '') + sv.label, function () {
+        Services.toggle(sv.key); self.render('svc:' + sv.key);
+      }, 'small' + (on ? ' selected' : '')), 'svc:' + sv.key);
+      grid.appendChild(b);
+      Services.appFor(sv).then(function (id) { if (!id) b.classList.add('missing'); });
+    });
+    sw.appendChild(grid);
+    sw.appendChild(h('div', 'set-note', 'In grigio i servizi di cui non trovo l\'app sul TV. ' +
+      'Dati sulla disponibilità in Italia: JustWatch, tramite TMDB. Questo prodotto usa l\'API di TMDB ma non è approvato né certificato da TMDB.'));
+    if (tkey) Services.check().then(function () {
+      swStatus.textContent = '✓  Chiave TMDB valida  ·  ' + Services.mine().length + ' servizi scelti';
+    }, function (e) { swStatus.textContent = '✗  La chiave TMDB non funziona (' + e.message + ').'; });
+
     /* Preferenze */
     var pr = this.section('Preferenze');
     var order = ['ita', 'eng', 'spa', 'fre', 'off'];
