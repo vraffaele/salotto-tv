@@ -11,9 +11,10 @@
   "scripts": {
     "lint": "eslint .",
     "check": "node tools/check.mjs",
-    "test": "npm run lint && npm run check && npm run test:tv && npm run test:auto",
+    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto",
     "serve": "node tools/serve.mjs",
     "test:tv": "node tools/test-livetv.mjs",
+    "test:tonight": "node tools/test-tonight.mjs",
     "test:auto": "node tools/test-autopick.mjs"
   },
   "devDependencies": {
