@@ -52,11 +52,22 @@ var Player = {
         self.duration = av.getDuration() || 0;
         av.play();
         self.state = 'playing';
-        // AVPlay accetta setSelectTrack solo dopo play(): prima risponde PLAYER_ERROR_INVALID_STATE
-        self.loadTracks();
+        // AVPlay accetta setSelectTrack e seekTo solo a riproduzione avviata, e non due operazioni
+        // insieme (altrimenti PLAYER_ERROR_INVALID_STATE): prima il punto di ripresa, poi le tracce.
         if (p.startAt > 5) {
-          av.seekTo(Math.floor(p.startAt * 1000), function () { self.spinner(false); }, function (e) { Log.error('seek iniziale', e); });
-        } else self.spinner(false);
+          var tries = 0;
+          var seek = function () {
+            if (self.p !== p) return;
+            av.seekTo(Math.floor(p.startAt * 1000), function () {
+              self.spinner(false); self.loadTracks();
+            }, function (e) {
+              Log.error('seek iniziale', e);
+              if (++tries < 4) setTimeout(seek, 1500);   // il flusso del torrent può non essere ancora pronto
+              else { self.spinner(false); self.loadTracks(); }
+            });
+          };
+          seek();
+        } else { self.spinner(false); self.loadTracks(); }
         self.showOsd();
       }, function (err) {
         Log.error('prepare', err);
