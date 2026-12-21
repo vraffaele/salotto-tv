@@ -14,6 +14,7 @@ var TvGuide = {
     var self = this, home = Screens.map.home;
     this.token = token;
     this.cards = []; this.rows = [];
+    if (!LiveTV.configured()) { this.renderEmpty(inner, keepFocus); return; }
     var mark = makeRow('Canali in diretta', true);
     mark.classList.add('tv-row');
     inner.insertBefore(mark, inner.firstChild);
@@ -30,9 +31,42 @@ var TvGuide = {
       mark.querySelector('.row-title').textContent = 'Canali in diretta';
       mark._inner.appendChild(h('div', 'empty tv-empty', 'Non riesco a scaricare l\'elenco dei canali (' + e.message + '). ' +
         'Controlla la connessione o l\'indirizzo della playlist in Impostazioni → TV in diretta.'));
+      var fix = makeButton('Apri le impostazioni della TV', function () { TvGuide.openSettings(); }, 'small');
+      mark._inner.appendChild(fix);
       Hero.render({ name: 'TV in diretta', kicker: 'Canali', description: 'Elenco dei canali non disponibile.' });
       Splash.done();
     });
+  },
+
+  /* nessuna playlist: Salotto non include canali, si aggiunge la propria */
+  renderEmpty: function (inner, keepFocus) {
+    var row = makeRow('Canali in diretta');
+    row.classList.add('tv-row');
+    var card = h('div', 'card ch-card ch-add focusable');
+    var box = h('div', 'ch-img');
+    box.appendChild(h('div', 'ch-plus', '+'));
+    card.appendChild(box);
+    card.appendChild(h('div', 'ch-now', 'Aggiungi la tua playlist'));
+    card._onFocus = function () { TvGuide.emptyHero(); };
+    card._onEnter = function () { TvGuide.openSettings(); };
+    row._inner.appendChild(card);
+    inner.insertBefore(row, inner.firstChild);
+    this.emptyHero();
+    Splash.done();
+    var home = Screens.map.home;
+    if (!keepFocus && !home.userMoved && Screens.top() === home) Nav.focus(card);
+  },
+  emptyHero: function () {
+    Hero.render({
+      name: 'La tua TV in diretta', kicker: 'Canali', extraChip: 'Playlist M3U',
+      description: 'Salotto non include canali: aggiungi la tua playlist M3U, anche dal telefono con un QR. ' +
+        'Poi qui trovi i canali, il programma in onda e lo zapping col telecomando.'
+    });
+  },
+  openSettings: function () {
+    Screens.map.settings.cat = 'livetv';
+    Screens.push('settings');
+    Screens.map.settings.toPanel();
   },
 
   build: function (inner, keepFocus) {
@@ -178,6 +212,7 @@ var TvGuide = {
       this.refresh();
       return true;
     }
+    if (!LiveTV.configured()) return false;
     if (k === KEY.CH_UP || k === KEY.CH_DOWN || k === KEY.PRE_CH) {
       var last = LiveTV.last() || LiveTV.channels[0];
       if (k === KEY.PRE_CH) last = LiveTV.previous() || last;

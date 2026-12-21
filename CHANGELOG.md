@@ -21,8 +21,10 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - Il tasto **ROSSO** annulla il caricamento di un torrent e lascia sulla lista delle sorgenti.
 - **TV in diretta** nella sezione TV: canali da una playlist M3U con il programma in onda e il
   successivo dalla guida XMLTV (anche `.gz`, letta in streaming e filtrata sui canali della playlist).
-  Fonti predefinite: canali italiani gratuiti di Free-TV/IPTV e guida di epgshare01, modificabili
-  in *Impostazioni → TV in diretta*.
+  Salotto non include liste di canali: ognuno aggiunge la propria in *Impostazioni → TV in diretta*
+  (o col **+** nella sezione TV), anche **dal telefono**: un QR apre una pagina dove incollare gli indirizzi,
+  che arrivano al TV tramite ntfy.sh. Se non si sceglie una guida si usa quella indicata dalla playlist
+  (`x-tvg-url`). Chi aveva già caricato le vecchie liste predefinite se le ritrova come proprie.
 - Zapping col telecomando: ▲▼ e P+/P−, numeri dei canali, PRE-CH, elenco canali laterale con OK,
   banner con orari e avanzamento del programma, preferiti col tasto rosso, ultimo canale ricordato.
 - Se un canale non parte si prova l'indirizzo di riserva; se il segnale cade si riprova una volta.

@@ -59,6 +59,7 @@ export default [
         Promise: 'readonly',
         tizen: 'readonly',
         pako: 'readonly',
+        qrcode: 'readonly',
         Uint8Array: 'readonly',
         TextDecoder: 'readonly',
         webapis: 'readonly'
