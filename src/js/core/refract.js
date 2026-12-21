@@ -4,8 +4,9 @@
 /* ---------- Refract ----------
  * API pubblica: https://getrefract.app/developers
  * - Accesso "device code" (RFC 8628): il TV mostra un codice, lo approvi su getrefract.app/device.
- * - A fine visione (>= 90 %) segna il film o l'episodio come visto.
- * - In pausa / all'uscita salva il punto di ripresa, così lo vedi anche sulle altre app.
+ * - A fine visione (>= 90 %) segna l'episodio come visto.
+ * - In pausa / all'uscita salva il punto di ripresa dell'episodio, così lo vedi anche sulle altre app.
+ * - I FILM NON vengono mai scritti su Refract: per i film Raffaele usa Letterboxd e non vuole mischiare.
  * - In Home: righe "Up Next" e "Watchlist" dal tuo profilo Refract.
  * Il client_id è pubblico (client senza segreto): si crea in Refract → Impostazioni → Access → Le tue app. */
 var REFRACT_CLIENT_ID = 'KHCayyrPyjqlBbjzYUGqZIGGuwyghDOd';
@@ -153,16 +154,15 @@ var Refract = {
   path: function (kind, r) {
     return r.season !== undefined ? '/' + kind + '/episodes/' + r.id + '/' + r.season + '/' + r.number : '/' + kind + '/movies/' + r.id;
   },
-  uuid: function () {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      var n = Math.random() * 16 | 0;
-      return (c === 'x' ? n : (n & 3 | 8)).toString(16);
-    });
+
+  /* Solo le serie vengono scritte su Refract (i film restano su Letterboxd) */
+  writable: function (p) {
+    return this.enabled() && !!p && !!p.meta && p.type === 'series' && !!p.video;
   },
 
   /* Chiamata dal player: posizione in secondi, durata, 'playing' | 'paused' | 'stopped' */
   report: function (p, pos, dur, state) {
-    if (!this.enabled() || !p || !p.meta || !dur) return;
+    if (!this.writable(p) || !dur) return;
     var self = this, ratio = pos / dur;
     if (ratio >= 0.9) { this.markWatched(p); return; }
     if (pos < 60) return;
@@ -173,14 +173,12 @@ var Refract = {
     }).then(null, function (e) { Log.error('refract posizione', e.message); });
   },
   markWatched: function (p) {
-    if (!this.enabled() || !p || !p.meta || p.refractDone) return;
+    if (!this.writable(p) || p.refractDone) return;
     p.refractDone = true;   // una volta sola per riproduzione
     var self = this, now = new Date().toISOString();
     this.resolve(p).then(function (r) {
-      var done = r.season !== undefined
-        ? self.api('PUT', self.path('history', r), { watched_at: now })
-        : self.api('POST', '/history/movies', { movie_id: r.id, watched_at: now }, { 'Idempotency-Key': '"' + self.uuid() + '"' });
-      return done.then(function () {
+      if (r.season === undefined) return null;   // mai i film
+      return self.api('PUT', self.path('history', r), { watched_at: now }).then(function () {
         self.cache = {};
         toast('✓  Segnato come visto su Refract');
         return self.api('DELETE', self.path('progress', r)).then(null, function () {});
