@@ -10,6 +10,42 @@
  *   http://<pc>:11470/hlsv2/<id>/master.m3u8?mediaURL=<link sopra>&videoCodecs=…
  * Gli endpoint dei video e /stats.json rispondono con Access-Control-Allow-Origin: *.
  */
+/* Richiesta JSON al server di streaming con XHR, che (a differenza di fetch su Chromium 56)
+ * si può interrompere davvero: allo scadere del tempo la connessione viene chiusa.
+ * Con fetch la promessa scadeva ma la richiesta restava aperta: il TV apre al massimo 6
+ * connessioni verso lo stesso indirizzo, e con il server lento quelle rimaste appese
+ * bloccavano in coda i controlli successivi, che scadevano a loro volta ("PC spento"). */
+function serverJSON(url, opts, ms) {
+  opts = opts || {};
+  return new Promise(function (resolve, reject) {
+    var xhr = new XMLHttpRequest(), done = false;
+    serverJSON.open++;
+    function end(err, val) {
+      if (done) return;
+      done = true;
+      serverJSON.open--;
+      clearTimeout(t);
+      if (err) { try { xhr.abort(); } catch (e) {} reject(err); } else resolve(val);
+    }
+    var t = setTimeout(function () { end(new Error('timeout: ' + url)); }, ms || 15000);
+    xhr.onload = function () {
+      if (xhr.status < 200 || xhr.status >= 300) { end(new Error('HTTP ' + xhr.status + ' ' + url)); return; }
+      var v;
+      try { v = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { end(new Error('risposta non JSON')); return; }
+      end(null, v);
+    };
+    xhr.onerror = function () { end(new Error('rete: ' + url)); };
+    try {
+      xhr.open(opts.method || 'GET', url, true);
+      var hd = opts.headers || {};
+      Object.keys(hd).forEach(function (k) { xhr.setRequestHeader(k, hd[k]); });
+      xhr.send(opts.body || null);
+    } catch (e) { end(e); }
+  });
+}
+
+serverJSON.open = 0;   // richieste al PC ancora in corso (per il log)
+
 var StreamServer = {
   PORT: 11470,
 
@@ -34,7 +70,7 @@ var StreamServer = {
 
   /* risolve con il numero di torrent attivi se il server risponde, altrimenti rifiuta */
   check: function (base, ms) {
-    return fetchJSON(base + '/stats.json', null, ms || 4000).then(function (r) {
+    return serverJSON(base + '/stats.json', null, ms || 4000).then(function (r) {
       if (!r || typeof r !== 'object') throw new Error('risposta inattesa');
       return Object.keys(r).length;
     });
@@ -69,7 +105,18 @@ var StreamServer = {
     if (maxAge && this.checkedAt && Date.now() - this.checkedAt < maxAge &&
       (this.state === 'online' || this.state === 'offline')) return Promise.resolve(this.state);
     if (this.pending) return this.pending;
-    this.pending = this.check(base, 3000).then(function () { return 'online'; }, function () { return 'offline'; })
+    // un solo controllo lento non basta per dire "spento": se il primo fallisce se ne fa un secondo
+    // Nel log (tasto BLU) "rete" = il TV non raggiunge il PC; "timeout" = nessuna risposta in tempo.
+    var once = function (ms) {
+      var t0 = Date.now(), busy = serverJSON.open;
+      return self.check(base, ms).then(function () { return 'online'; }, function (e) {
+        Log.error('server streaming: controllo fallito dopo ' + (Date.now() - t0) + ' ms (' +
+          (/^timeout/.test(e.message) ? 'timeout' : e.message) + ') · altre richieste al PC in corso: ' + busy);
+        throw e;
+      });
+    };
+    this.pending = once(3000).then(null, function () { return once(5000); })
+      .then(null, function () { self.logNet(); return 'offline'; })
       .then(function (st) {
         self.pending = null;
         if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
@@ -108,6 +155,17 @@ var StreamServer = {
       return null;
     });
     return this.relocating;
+  },
+  /* stato della rete del TV, per capire dal log se il problema è il TV o il PC */
+  logNet: function () {
+    try {
+      if (window.webapis && webapis.network) {
+        var n = webapis.network;
+        Log.info('rete del TV: tipo', n.getActiveConnectionType ? n.getActiveConnectionType() : '?',
+          '· IP', n.getIp ? n.getIp() : '?', '· gateway', n.getGateway ? n.getGateway() : '?',
+          '· connesso', n.isConnectedToGateway ? n.isConnectedToGateway() : '?');
+      }
+    } catch (e) { Log.error('rete del TV', e.message || e.name); }
   },
   scheduleRetry: function () {
     var self = this;
@@ -151,7 +209,7 @@ var StreamServer = {
       if (video && isFinite(video.season)) body.guessFileIdx.season = video.season;
       if (video && isFinite(video.episode)) body.guessFileIdx.episode = video.episode;
     }
-    return fetchJSON(this.base() + '/' + hash + '/create', {
+    return serverJSON(this.base() + '/' + hash + '/create', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }, 20000).then(function (r) {
       if (!hasIdx && r && typeof r.guessedFileIdx === 'number' && r.guessedFileIdx >= 0) {
@@ -182,7 +240,7 @@ var StreamServer = {
    * con un metodo cancel(). Si usa XHR perché fetch su Chromium 56 non si può interrompere.
    * minBytes: invece delle sole intestazioni aspetta che siano arrivati davvero dei dati. */
   warm: function (s, onProgress, ms, video, minBytes) {
-    var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false;
+    var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false, polling = false;
     var cancel = function () {};
     var statsUrl = this.base() + '/' + s.infoHash.toLowerCase() + '/stats.json';
     var pr = new Promise(function (resolve, reject) {
@@ -213,9 +271,12 @@ var StreamServer = {
       });
       timer = setTimeout(function () { finish(new Error('nessun peer ha risposto in tempo')); }, ms || 90000);
       if (onProgress) poll = setInterval(function () {
-        fetchJSON(statsUrl, null, 2500).then(function (st) {
+        if (polling) return;   // una sola richiesta di statistiche alla volta
+        polling = true;
+        serverJSON(statsUrl, null, 2500).then(function (st) {
+          polling = false;
           if (!done && st) onProgress({ peers: st.peers || 0, speed: st.downloadSpeed || 0 });
-        }, function () {});
+        }, function () { polling = false; });
       }, 1500);
       cancel = function () { finish(new Error('annullato')); };
     });
@@ -226,7 +287,7 @@ var StreamServer = {
 
   /* ferma sul server un torrent che non serve più, così non toglie banda a quello in uso */
   drop: function (s) {
-    fetch(this.base() + '/' + s.infoHash.toLowerCase() + '/remove').then(null, function () {});
+    serverJSON(this.base() + '/' + s.infoHash.toLowerCase() + '/remove', null, 5000).then(null, function () {});
   },
 
   /* ---- ricerca automatica nella rete di casa ---- */
