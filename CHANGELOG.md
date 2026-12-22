@@ -38,6 +38,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
+- **Tastiera invisibile nella ricerca**: si vedeva solo la lettera selezionata. Un pezzo di stile rimasto orfano
+  faceva scartare al browser la regola che posiziona la tastiera, che finiva dietro lo sfondo.
+  `npm run check` ora segnala graffe spaiate e dichiarazioni fuori posto nel CSS.
 - Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
   che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
 - **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e

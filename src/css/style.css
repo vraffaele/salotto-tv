@@ -160,8 +160,6 @@ body.playing .clock { display: none; }
 .icon-btn.only-icon .ico { margin: 0; }
 .icon-btn.focused { background: #fff; color: #0b0d12; -webkit-transform: scale(1.08); transform: scale(1.08); }
 
-  -webkit-animation: live 1.6s ease-in-out infinite; animation: live 1.6s ease-in-out infinite; }
-
 /* ================= CERCA ================= */
 .kb-panel { position: absolute; left: 90px; top: 64px; width: 590px; z-index: 5; }
 .kb-kicker { font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: #ff4655; display: -webkit-box; display: flex; align-items: center; }
