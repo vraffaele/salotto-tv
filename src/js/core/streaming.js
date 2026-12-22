@@ -74,11 +74,40 @@ var StreamServer = {
         self.pending = null;
         if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
         self.checkedAt = Date.now();
+        var wasOff = self.state === 'offline';
         self.setState(st);
         self.scheduleRetry();
+        // appena il PC smette di rispondere, controllo se ha solo cambiato indirizzo
+        if (st === 'offline' && !wasOff) self.relocate();
         return st;
       });
     return this.pending;
+  },
+  /* Il PC salvato non risponde: magari il router gli ha dato un altro IP. Cerca nella rete un
+   * server di streaming e, se lo trova a un indirizzo diverso, lo salva. Al massimo una ricerca
+   * ogni 5 minuti, se non è forzata (tasto Riprova). Risolve con il nuovo indirizzo o null. */
+  relocating: null, relocatedAt: 0, moved: null,
+  relocate: function (force) {
+    var self = this, old = this.base();
+    if (!old) return Promise.resolve(null);
+    if (this.relocating) return this.relocating;
+    if (!force && Date.now() - this.relocatedAt < 300000) return Promise.resolve(null);
+    this.relocatedAt = Date.now();
+    Log.info('server streaming:', old, 'non risponde, cerco il PC nella rete');
+    this.relocating = this.detect().then(function (b) {
+      self.relocating = null;
+      if (!b || self.base() !== old) return null;
+      if (b === old) { self.probe(); return null; }   // c'era, era solo lento
+      Log.info('server streaming: il PC ora è a', b);
+      self.moved = { from: old, to: b };
+      self.setBase(b);
+      return b;
+    }, function (e) {
+      self.relocating = null;
+      Log.error('ricerca del PC', e.message);
+      return null;
+    });
+    return this.relocating;
   },
   scheduleRetry: function () {
     var self = this;
@@ -171,7 +200,9 @@ var StreamServer = {
       };
       if (minBytes) xhr.onprogress = function (e) { if (e.loaded >= minBytes) finish(); };
       xhr.onerror = function () {
-        self.report(false);
+        // un torrent che si interrompe non vuol dire che il PC sia spento: lo verifico
+        self.checkedAt = 0;
+        self.probe();
         finish(new Error('server di streaming non raggiungibile'));
       };
       self.prepare(s, video).then(function () {

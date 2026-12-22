@@ -28,7 +28,7 @@ var PcAlert = {
     document.body.classList.toggle('pc-off', off);
     if (st === 'online' && prev === 'offline') {
       if (this.isOpen()) this.success();
-      else toast('Il PC di casa è acceso: i torrent sono di nuovo disponibili', 4000);
+      else toast(this.movedText() || 'Il PC di casa è acceso: i torrent sono di nuovo disponibili', 4000);
     }
     if (this.isOpen() && off) this.renderInfo();
   },
@@ -76,6 +76,11 @@ var PcAlert = {
     el.classList.add('checking');
     $('pc-retry-l').textContent = 'Controllo…';
     StreamServer.probe().then(function (st) {
+      if (st !== 'offline' || !self.isOpen()) return st;
+      // l'indirizzo salvato non risponde: cerco il PC nella rete (può aver cambiato IP)
+      $('pc-retry-l').textContent = 'Cerco il PC…';
+      return StreamServer.relocate(true).then(function () { return StreamServer.state; });
+    }).then(function (st) {
       self.busy = false;
       el.classList.remove('checking');
       $('pc-retry-l').textContent = 'Riprova';
@@ -89,13 +94,23 @@ var PcAlert = {
     });
   },
 
+  /* "il PC ha cambiato indirizzo", se è appena successo */
+  movedText: function () {
+    var m = StreamServer.moved;
+    if (!m || m.to !== StreamServer.base()) return '';
+    StreamServer.moved = null;
+    return 'Il PC ha cambiato indirizzo: ora è ' + m.to.replace(/^https?:\/\//, '').replace(':' + StreamServer.PORT, '') + '.';
+  },
+
   /* il PC risponde: spunta verde, poi si chiude e si riprende da dove si era */
   success: function () {
     var self = this, onOnline = this.opts && this.opts.onOnline;
     this.el.classList.remove('fail', 'checking');
     this.el.classList.add('ok');
     $('pc-title').textContent = 'Il PC è acceso';
-    $('pc-desc').textContent = onOnline ? 'Ottimo, faccio partire la sorgente che avevi scelto.' : 'I torrent sono di nuovo disponibili. Buona visione!';
+    var moved = this.movedText();
+    $('pc-desc').textContent = (moved ? moved + ' ' : '') +
+      (onOnline ? 'Faccio partire la sorgente che avevi scelto.' : 'I torrent sono di nuovo disponibili. Buona visione!');
     $('pc-info').textContent = '';
     clearInterval(this.tick);
     setTimeout(function () { self.close(onOnline); }, 1300);
@@ -106,14 +121,15 @@ var PcAlert = {
     var fail = this.el.classList.contains('fail');
     $('pc-title').textContent = fail ? 'Ancora niente' : 'Il PC di casa è spento';
     $('pc-desc').textContent = fail
-      ? 'Il PC non risponde. Accendilo, apri Stremio e premi di nuovo Riprova (o aspetta: me ne accorgo da solo).'
+      ? 'Non risponde e non l\'ho trovato nella rete di casa. Accendilo, apri Stremio e premi di nuovo Riprova (o aspetta: me ne accorgo da solo).'
       : 'Puoi sfogliare il catalogo e guardare i link diretti, ma i torrent partono solo con il PC acceso e Stremio aperto.';
     var base = StreamServer.base().replace(/^https?:\/\//, '');
     var info = base ? 'PC ' + base : '';
     if (StreamServer.checkedAt) {
       var next = Math.max(0, Math.ceil((StreamServer.checkedAt + StreamServer.RETRY_MS - Date.now()) / 1000));
       info += '   ·   ultimo controllo alle ' + clockText(new Date(StreamServer.checkedAt)) +
-        (StreamServer.retryTimer ? (next ? '   ·   riprovo da solo tra ' + next + ' s' : '   ·   riprovo…') : '');
+        (StreamServer.relocating ? '   ·   cerco il PC nella rete…'
+          : StreamServer.retryTimer ? (next ? '   ·   riprovo da solo tra ' + next + ' s' : '   ·   riprovo…') : '');
     }
     $('pc-info').textContent = info;
   },
