@@ -6,6 +6,12 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Corretto
+- **"PC spento" con il PC acceso**: se il PC riceve dal router un indirizzo diverso, l'app non lo cercava più
+  e restava su "PC spento". Ora, quando l'indirizzo salvato non risponde, cerca da sola il PC nella rete di casa
+  (anche premendo *Riprova*) e, se lo trova a un altro indirizzo, lo salva e lo dice.
+- Un torrent che si interrompe non segna più il PC come spento: prima viene verificato.
+
 ### Aggiunto
 - **Scelta automatica della sorgente**: "Guarda ora" fa partire da sola la sorgente migliore, senza passare dall'elenco.
   Un punteggio calcolato sul TV pesa risoluzione, lingua, HDR, Mbit/s (dimensione / durata) e seeder: preferisce
