@@ -11,6 +11,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   e restava su "PC spento". Ora, quando l'indirizzo salvato non risponde, cerca da sola il PC nella rete di casa
   (anche premendo *Riprova*) e, se lo trova a un altro indirizzo, lo salva e lo dice.
 - Un torrent che si interrompe non segna più il PC come spento: prima viene verificato.
+- **"Cerca nella rete" non partiva sul TV** ("non riesco a leggere l'indirizzo IP del TV"): l'IP del TV ora si legge
+  anche con l'API Tizen (rete cablata e Wi-Fi) e, se non si riesce, si cerca nella rete del PC salvato
+  (o in 192.168.1.x e 192.168.0.x). Il PC salvato si prova per primo.
 
 ### Aggiunto
 - **Scelta automatica della sorgente**: "Guarda ora" fa partire da sola la sorgente migliore, senza passare dall'elenco.

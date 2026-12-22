@@ -230,14 +230,37 @@ var StreamServer = {
   },
 
   /* ---- ricerca automatica nella rete di casa ---- */
+  /* L'indirizzo del TV si legge in più modi, perché non tutti funzionano su ogni modello:
+   * l'API Samsung (webapis.network.getIp), quella Tizen (systeminfo ETHERNET/WIFI_NETWORK)
+   * e infine i candidati WebRTC (nel browser del PC). Risolve con l'IP o null. */
   localIp: function () {
+    var ok = function (ip) { return /^\d+\.\d+\.\d+\.\d+$/.test(ip || '') && ip !== '0.0.0.0' && !/^127\./.test(ip); };
     try {
       if (window.webapis && webapis.network && webapis.network.getIp) {
         var ip = webapis.network.getIp();
-        if (/^\d+\.\d+\.\d+\.\d+$/.test(ip || '')) return Promise.resolve(ip);
+        Log.info('IP del TV (webapis):', ip);
+        if (ok(ip)) return Promise.resolve(ip);
       }
-    } catch (e) { Log.error('getIp', e.message); }
-    // nel browser del PC (e se l'API Samsung non c'è): indirizzo locale dai candidati WebRTC
+    } catch (e) { Log.error('getIp', e.message || e.name); }
+    return this.tizenIp(ok).then(function (ip) { return ip || StreamServer.rtcIp(ok); });
+  },
+  tizenIp: function (ok) {
+    if (!(window.tizen && tizen.systeminfo && tizen.systeminfo.getPropertyValue)) return Promise.resolve(null);
+    function one(prop) {
+      return new Promise(function (resolve) {
+        var t = setTimeout(function () { resolve(null); }, 1500);
+        try {
+          tizen.systeminfo.getPropertyValue(prop, function (n) {
+            clearTimeout(t);
+            Log.info('IP del TV (' + prop + '):', n && n.ipAddress);
+            resolve(n && ok(n.ipAddress) ? n.ipAddress : null);
+          }, function (e) { clearTimeout(t); Log.error(prop, e && (e.message || e.name)); resolve(null); });
+        } catch (e) { clearTimeout(t); Log.error(prop, e.message || e.name); resolve(null); }
+      });
+    }
+    return one('ETHERNET_NETWORK').then(function (ip) { return ip || one('WIFI_NETWORK'); });
+  },
+  rtcIp: function (ok) {
     var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
     if (!RTC) return Promise.resolve(null);
     return new Promise(function (resolve) {
@@ -252,20 +275,37 @@ var StreamServer = {
         pc.createDataChannel('x');
         pc.onicecandidate = function (ev) {
           var m = ev && ev.candidate && /(\d+\.\d+\.\d+\.\d+)/.exec(ev.candidate.candidate);
-          if (m && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) done(m[1]);
+          if (m && ok(m[1]) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) done(m[1]);
         };
         pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }, function () { done(null); });
       } catch (e) { done(null); }
       setTimeout(function () { done(null); }, 2500);
     });
   },
-  /* prova tutti gli indirizzi della sottorete del TV (x.y.z.1–254) a gruppi; il primo che risponde vince */
+  /* Le sottoreti da provare, in ordine: quella del TV, quella del PC salvato (se il PC ha
+   * cambiato indirizzo di solito resta nella stessa rete), poi le due più comuni dei router
+   * di casa. Così la ricerca funziona anche se l'IP del TV non si riesce a leggere. */
+  subnets: function (tvIp) {
+    var out = [], m = /^https?:\/\/(\d+\.\d+\.\d+)\.\d+/.exec(this.base());
+    function add(pre) { if (pre && out.indexOf(pre) < 0) out.push(pre); }
+    if (tvIp) add(tvIp.split('.').slice(0, 3).join('.') + '.');
+    if (m) add(m[1] + '.');
+    if (!out.length) { add('192.168.1.'); add('192.168.0.'); }
+    return out;
+  },
+  /* prova tutti gli indirizzi delle sottoreti (x.y.z.1–254) a gruppi; il primo che risponde vince.
+   * Il PC salvato e i suoi vicini si provano per primi. */
   detect: function (onProgress) {
     var self = this;
     return this.localIp().then(function (ip) {
-      if (!ip) throw new Error('non riesco a leggere l\'indirizzo IP del TV');
-      var pre = ip.split('.').slice(0, 3).join('.') + '.', hosts = [], i;
-      for (i = 1; i < 255; i++) if (pre + i !== ip) hosts.push(pre + i);
+      var pres = self.subnets(ip), hosts = [], i, j, m = /^https?:\/\/(\d+\.\d+\.\d+\.\d+)/.exec(self.base());
+      if (m) hosts.push(m[1]);
+      for (j = 0; j < pres.length; j++) {
+        for (i = 1; i < 255; i++) {
+          var h = pres[j] + i;
+          if (h !== ip && hosts.indexOf(h) < 0) hosts.push(h);
+        }
+      }
       var found = null, pos = 0, BATCH = 24;
       function batch() {
         if (found || pos >= hosts.length) return Promise.resolve(found);
@@ -277,7 +317,7 @@ var StreamServer = {
           return self.check(b, 1500).then(function () { if (!found) found = b; }, function () {});
         })).then(batch);
       }
-      Log.info('server streaming: cerco in', pre + '0/24');
+      Log.info('server streaming: IP del TV', ip || 'sconosciuto', '· cerco in', pres.map(function (p) { return p + '0/24'; }).join(', '));
       return batch();
     });
   }
