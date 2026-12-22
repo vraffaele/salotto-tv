@@ -105,16 +105,6 @@ var StreamServer = {
     if (maxAge && this.checkedAt && Date.now() - this.checkedAt < maxAge &&
       (this.state === 'online' || this.state === 'offline')) return Promise.resolve(this.state);
     if (this.pending) return this.pending;
-    // il TV stesso è senza rete: inutile cercare il PC, e non è colpa sua
-    if (!this.tvOnline()) {
-      var was = this.noNet;
-      this.noNet = true;
-      this.checkedAt = Date.now();
-      if (!was) { Log.error('rete del TV: non connessa'); this.logNet(); }
-      this.setState('offline', !was);
-      this.scheduleRetry();
-      return Promise.resolve('offline');
-    }
     // un solo controllo lento non basta per dire "spento": se il primo fallisce se ne fa un secondo
     // Nel log (tasto BLU) "rete" = il TV non raggiunge il PC; "timeout" = nessuna risposta in tempo.
     var once = function (ms) {
@@ -132,6 +122,8 @@ var StreamServer = {
         if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
         self.checkedAt = Date.now();
         var wasOff = self.state === 'offline', wasNoNet = self.noNet;
+        // il PC si chiede sempre: una risposta vale più di quello che dice il TV sulla sua rete.
+        // Solo se il PC non risponde si guarda se il TV è senza rete, per dirlo nel modo giusto.
         self.noNet = st === 'offline' && !self.tvOnline();
         self.setState(st, wasNoNet !== self.noNet);
         self.scheduleRetry();
