@@ -3,6 +3,7 @@
 //  - la versione è la stessa in config.xml, core/util.js, package.json e CHANGELOG.md
 //  - ogni <script> di index.html esiste e ogni file in src/js è caricato
 //  - nessun globale è dichiarato in due file diversi
+//  - in style.css non ci sono graffe spaiate o dichiarazioni fuori da una regola
 //  - nel repository non ci sono certificati o pacchetti firmati
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +49,24 @@ for (const f of loaded.filter((x) => fs.existsSync(x))) {
     else seen.set(m[1], f);
   }
 }
+
+// --- CSS: un pezzo di regola rimasto orfano fa scartare al browser, in silenzio, la regola che segue ---
+const cssFile = 'src/css/style.css';
+const css = read(cssFile).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+let depth = 0, prelude = '', line = 1;
+for (const ch of css) {
+  if (ch === '\n') line++;
+  if (ch === '{') { depth++; prelude = ''; }
+  else if (ch === '}') {
+    if (depth === 0) fail(`${cssFile}:${line}: "}" senza la sua "{" (la regola successiva verrebbe ignorata)`);
+    else depth--;
+    prelude = '';
+  } else if (ch === ';' && depth === 0) {
+    if (!/^\s*@(import|charset|namespace)\b/.test(prelude)) fail(`${cssFile}:${line}: dichiarazione fuori da una regola: ${prelude.trim()}`);
+    prelude = '';
+  } else if (depth === 0) prelude += ch;
+}
+if (depth !== 0) fail(`${cssFile}: ${depth} "{" non chiuse`);
 
 // --- file che non devono finire nel repository ---
 let tracked;
