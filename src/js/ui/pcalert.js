@@ -19,6 +19,7 @@ var PcAlert = {
     $('pc-browse')._onEnter = function () { self.close(); };
     $('pc-pill')._onEnter = function () { self.open(); };
     StreamServer.onState(function (st, prev) { self.onState(st, prev); });
+    StreamServer.watchNet();
     this.onState(StreamServer.state, null);
   },
 
@@ -26,10 +27,13 @@ var PcAlert = {
   onState: function (st, prev) {
     var off = st === 'offline';
     document.body.classList.toggle('pc-off', off);
+    $('pc-pill-l').textContent = StreamServer.noNet ? 'TV senza rete' : 'PC spento';
     if (st === 'online' && prev === 'offline') {
       if (this.isOpen()) this.success();
-      else toast(this.movedText() || 'Il PC di casa è acceso: i torrent sono di nuovo disponibili', 4000);
+      else toast(this.movedText() || (this.wasNoNet ? 'Il TV è di nuovo connesso: i torrent sono disponibili'
+        : 'Il PC di casa è acceso: i torrent sono di nuovo disponibili'), 4000);
     }
+    this.wasNoNet = off && StreamServer.noNet;
     if (this.isOpen() && off) this.renderInfo();
   },
 
@@ -76,7 +80,7 @@ var PcAlert = {
     el.classList.add('checking');
     $('pc-retry-l').textContent = 'Controllo…';
     StreamServer.probe().then(function (st) {
-      if (st !== 'offline' || !self.isOpen()) return st;
+      if (st !== 'offline' || !self.isOpen() || StreamServer.noNet) return st;
       // l'indirizzo salvato non risponde: cerco il PC nella rete (può aver cambiato IP)
       $('pc-retry-l').textContent = 'Cerco il PC…';
       return StreamServer.relocate(true).then(function () { return StreamServer.state; });
@@ -119,6 +123,13 @@ var PcAlert = {
   renderInfo: function () {
     if (this.el.classList.contains('ok')) return;
     var fail = this.el.classList.contains('fail');
+    if (StreamServer.noNet) {
+      $('pc-title').textContent = 'Il TV non è connesso';
+      $('pc-desc').textContent = 'Il TV ha perso la connessione alla rete di casa, quindi non raggiunge il PC. ' +
+        'Controlla il Wi-Fi o il cavo del TV: appena torna, riprendo da solo.';
+      $('pc-info').textContent = StreamServer.checkedAt ? 'Ultimo controllo alle ' + clockText(new Date(StreamServer.checkedAt)) + '   ·   riprovo da solo' : '';
+      return;
+    }
     $('pc-title').textContent = fail ? 'Ancora niente' : 'Il PC di casa è spento';
     $('pc-desc').textContent = fail
       ? 'Non risponde e non l\'ho trovato nella rete di casa. Accendilo e apri Stremio. Se il PC è già acceso, prova a riavviare il TV (o la sua connessione) e poi Riprova.'

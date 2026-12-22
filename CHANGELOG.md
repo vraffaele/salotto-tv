@@ -7,6 +7,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Corretto
+- **TV senza rete**: se è il TV a perdere la connessione, la schermata non dice più "PC spento" ma
+  "Il TV non è connesso" (pillola "TV senza rete") e non cerca il PC nella rete. Appena la rete del TV torna
+  l'app se ne accorge (eventi di rete del TV) e ricontrolla subito il PC.
 - **"PC spento" con il PC acceso**: se il PC riceve dal router un indirizzo diverso, l'app non lo cercava più
   e restava su "PC spento". Ora, quando l'indirizzo salvato non risponde, cerca da sola il PC nella rete di casa
   (anche premendo *Riprova*) e, se lo trova a un altro indirizzo, lo salva e lo dice.

@@ -84,11 +84,11 @@ var StreamServer = {
   state: 'unknown', checkedAt: 0, listeners: [], pending: null, retryTimer: null, RETRY_MS: 20000,
 
   onState: function (fn) { this.listeners.push(fn); },
-  setState: function (st) {
+  setState: function (st, force) {
     var prev = this.state;
     this.state = st;
     if (st !== 'offline') { clearTimeout(this.retryTimer); this.retryTimer = null; }
-    if (prev === st) return;
+    if (prev === st && !force) return;
     Log.info('server streaming:', prev, '→', st);
     this.listeners.forEach(function (fn) { try { fn(st, prev); } catch (e) { Log.error('onState', e.message); } });
   },
@@ -105,6 +105,16 @@ var StreamServer = {
     if (maxAge && this.checkedAt && Date.now() - this.checkedAt < maxAge &&
       (this.state === 'online' || this.state === 'offline')) return Promise.resolve(this.state);
     if (this.pending) return this.pending;
+    // il TV stesso è senza rete: inutile cercare il PC, e non è colpa sua
+    if (!this.tvOnline()) {
+      var was = this.noNet;
+      this.noNet = true;
+      this.checkedAt = Date.now();
+      if (!was) { Log.error('rete del TV: non connessa'); this.logNet(); }
+      this.setState('offline', !was);
+      this.scheduleRetry();
+      return Promise.resolve('offline');
+    }
     // un solo controllo lento non basta per dire "spento": se il primo fallisce se ne fa un secondo
     // Nel log (tasto BLU) "rete" = il TV non raggiunge il PC; "timeout" = nessuna risposta in tempo.
     var once = function (ms) {
@@ -121,11 +131,12 @@ var StreamServer = {
         self.pending = null;
         if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
         self.checkedAt = Date.now();
-        var wasOff = self.state === 'offline';
-        self.setState(st);
+        var wasOff = self.state === 'offline', wasNoNet = self.noNet;
+        self.noNet = st === 'offline' && !self.tvOnline();
+        self.setState(st, wasNoNet !== self.noNet);
         self.scheduleRetry();
         // appena il PC smette di rispondere, controllo se ha solo cambiato indirizzo
-        if (st === 'offline' && !wasOff) self.relocate();
+        if (st === 'offline' && !self.noNet && (!wasOff || wasNoNet)) self.relocate();
         return st;
       });
     return this.pending;
@@ -136,7 +147,7 @@ var StreamServer = {
   relocating: null, relocatedAt: 0, moved: null,
   relocate: function (force) {
     var self = this, old = this.base();
-    if (!old) return Promise.resolve(null);
+    if (!old || this.noNet) return Promise.resolve(null);
     if (this.relocating) return this.relocating;
     if (!force && Date.now() - this.relocatedAt < 300000) return Promise.resolve(null);
     this.relocatedAt = Date.now();
@@ -155,6 +166,32 @@ var StreamServer = {
       return null;
     });
     return this.relocating;
+  },
+  /* Il TV è connesso alla rete di casa? Con l'API Samsung (gateway raggiungibile),
+   * altrimenti navigator.onLine. In caso di dubbio si considera connesso. */
+  noNet: false,
+  tvOnline: function () {
+    try {
+      var n = window.webapis && webapis.network;
+      if (n && n.isConnectedToGateway) return !!n.isConnectedToGateway();
+    } catch (e) {}
+    return navigator.onLine !== false;
+  },
+  /* appena la rete del TV cambia (cavo, Wi-Fi), ricontrolla subito il PC */
+  watchNet: function () {
+    var self = this;
+    function again(why) {
+      Log.info('rete del TV:', why);
+      self.checkedAt = 0;
+      setTimeout(function () { self.probe(); }, 1500);   // lascia al TV il tempo di prendere l'indirizzo
+    }
+    try {
+      if (window.webapis && webapis.network && webapis.network.addNetworkStateChangeListener) {
+        webapis.network.addNetworkStateChangeListener(function (v) { again('evento ' + v); });
+      }
+    } catch (e) { Log.error('ascolto rete', e.message || e.name); }
+    window.addEventListener('online', function () { again('online'); });
+    window.addEventListener('offline', function () { again('offline'); });
   },
   /* stato della rete del TV, per capire dal log se il problema è il TV o il PC */
   logNet: function () {
