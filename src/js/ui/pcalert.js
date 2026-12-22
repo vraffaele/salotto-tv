@@ -121,7 +121,7 @@ var PcAlert = {
     var fail = this.el.classList.contains('fail');
     $('pc-title').textContent = fail ? 'Ancora niente' : 'Il PC di casa è spento';
     $('pc-desc').textContent = fail
-      ? 'Non risponde e non l\'ho trovato nella rete di casa. Accendilo, apri Stremio e premi di nuovo Riprova (o aspetta: me ne accorgo da solo).'
+      ? 'Non risponde e non l\'ho trovato nella rete di casa. Accendilo e apri Stremio. Se il PC è già acceso, prova a riavviare il TV (o la sua connessione) e poi Riprova.'
       : 'Puoi sfogliare il catalogo e guardare i link diretti, ma i torrent partono solo con il PC acceso e Stremio aperto.';
     var base = StreamServer.base().replace(/^https?:\/\//, '');
     var info = base ? 'PC ' + base : '';
