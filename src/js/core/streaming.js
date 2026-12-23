@@ -10,6 +10,42 @@
  *   http://<pc>:11470/hlsv2/<id>/master.m3u8?mediaURL=<link sopra>&videoCodecs=…
  * Gli endpoint dei video e /stats.json rispondono con Access-Control-Allow-Origin: *.
  */
+/* Richiesta JSON al server di streaming con XHR, che (a differenza di fetch su Chromium 56)
+ * si può interrompere davvero: allo scadere del tempo la connessione viene chiusa.
+ * Con fetch la promessa scadeva ma la richiesta restava aperta: il TV apre al massimo 6
+ * connessioni verso lo stesso indirizzo, e con il server lento quelle rimaste appese
+ * bloccavano in coda i controlli successivi, che scadevano a loro volta ("PC spento"). */
+function serverJSON(url, opts, ms) {
+  opts = opts || {};
+  return new Promise(function (resolve, reject) {
+    var xhr = new XMLHttpRequest(), done = false;
+    serverJSON.open++;
+    function end(err, val) {
+      if (done) return;
+      done = true;
+      serverJSON.open--;
+      clearTimeout(t);
+      if (err) { try { xhr.abort(); } catch (e) {} reject(err); } else resolve(val);
+    }
+    var t = setTimeout(function () { end(new Error('timeout: ' + url)); }, ms || 15000);
+    xhr.onload = function () {
+      if (xhr.status < 200 || xhr.status >= 300) { end(new Error('HTTP ' + xhr.status + ' ' + url)); return; }
+      var v;
+      try { v = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { end(new Error('risposta non JSON')); return; }
+      end(null, v);
+    };
+    xhr.onerror = function () { end(new Error('rete: ' + url)); };
+    try {
+      xhr.open(opts.method || 'GET', url, true);
+      var hd = opts.headers || {};
+      Object.keys(hd).forEach(function (k) { xhr.setRequestHeader(k, hd[k]); });
+      xhr.send(opts.body || null);
+    } catch (e) { end(e); }
+  });
+}
+
+serverJSON.open = 0;   // richieste al PC ancora in corso (per il log)
+
 var StreamServer = {
   PORT: 11470,
 
@@ -34,7 +70,7 @@ var StreamServer = {
 
   /* risolve con il numero di torrent attivi se il server risponde, altrimenti rifiuta */
   check: function (base, ms) {
-    return fetchJSON(base + '/stats.json', null, ms || 4000).then(function (r) {
+    return serverJSON(base + '/stats.json', null, ms || 4000).then(function (r) {
       if (!r || typeof r !== 'object') throw new Error('risposta inattesa');
       return Object.keys(r).length;
     });
@@ -48,11 +84,11 @@ var StreamServer = {
   state: 'unknown', checkedAt: 0, listeners: [], pending: null, retryTimer: null, RETRY_MS: 20000,
 
   onState: function (fn) { this.listeners.push(fn); },
-  setState: function (st) {
+  setState: function (st, force) {
     var prev = this.state;
     this.state = st;
     if (st !== 'offline') { clearTimeout(this.retryTimer); this.retryTimer = null; }
-    if (prev === st) return;
+    if (prev === st && !force) return;
     Log.info('server streaming:', prev, '→', st);
     this.listeners.forEach(function (fn) { try { fn(st, prev); } catch (e) { Log.error('onState', e.message); } });
   },
@@ -69,16 +105,96 @@ var StreamServer = {
     if (maxAge && this.checkedAt && Date.now() - this.checkedAt < maxAge &&
       (this.state === 'online' || this.state === 'offline')) return Promise.resolve(this.state);
     if (this.pending) return this.pending;
-    this.pending = this.check(base, 3000).then(function () { return 'online'; }, function () { return 'offline'; })
+    // un solo controllo lento non basta per dire "spento": se il primo fallisce se ne fa un secondo
+    // Nel log (tasto BLU) "rete" = il TV non raggiunge il PC; "timeout" = nessuna risposta in tempo.
+    var once = function (ms) {
+      var t0 = Date.now(), busy = serverJSON.open;
+      return self.check(base, ms).then(function () { return 'online'; }, function (e) {
+        Log.error('server streaming: controllo fallito dopo ' + (Date.now() - t0) + ' ms (' +
+          (/^timeout/.test(e.message) ? 'timeout' : e.message) + ') · altre richieste al PC in corso: ' + busy);
+        throw e;
+      });
+    };
+    this.pending = once(3000).then(null, function () { return once(5000); })
+      .then(null, function () { self.logNet(); return 'offline'; })
       .then(function (st) {
         self.pending = null;
         if (self.base() !== base) return self.probe();   // indirizzo cambiato nel frattempo
         self.checkedAt = Date.now();
-        self.setState(st);
+        var wasOff = self.state === 'offline', wasNoNet = self.noNet;
+        // il PC si chiede sempre: una risposta vale più di quello che dice il TV sulla sua rete.
+        // Solo se il PC non risponde si guarda se il TV è senza rete, per dirlo nel modo giusto.
+        self.noNet = st === 'offline' && !self.tvOnline();
+        self.setState(st, wasNoNet !== self.noNet);
         self.scheduleRetry();
+        // appena il PC smette di rispondere, controllo se ha solo cambiato indirizzo
+        if (st === 'offline' && !self.noNet && (!wasOff || wasNoNet)) self.relocate();
         return st;
       });
     return this.pending;
+  },
+  /* Il PC salvato non risponde: magari il router gli ha dato un altro IP. Cerca nella rete un
+   * server di streaming e, se lo trova a un indirizzo diverso, lo salva. Al massimo una ricerca
+   * ogni 5 minuti, se non è forzata (tasto Riprova). Risolve con il nuovo indirizzo o null. */
+  relocating: null, relocatedAt: 0, moved: null,
+  relocate: function (force) {
+    var self = this, old = this.base();
+    if (!old || this.noNet) return Promise.resolve(null);
+    if (this.relocating) return this.relocating;
+    if (!force && Date.now() - this.relocatedAt < 300000) return Promise.resolve(null);
+    this.relocatedAt = Date.now();
+    Log.info('server streaming:', old, 'non risponde, cerco il PC nella rete');
+    this.relocating = this.detect().then(function (b) {
+      self.relocating = null;
+      if (!b || self.base() !== old) return null;
+      if (b === old) { self.probe(); return null; }   // c'era, era solo lento
+      Log.info('server streaming: il PC ora è a', b);
+      self.moved = { from: old, to: b };
+      self.setBase(b);
+      return b;
+    }, function (e) {
+      self.relocating = null;
+      Log.error('ricerca del PC', e.message);
+      return null;
+    });
+    return this.relocating;
+  },
+  /* Il TV è connesso alla rete di casa? Con l'API Samsung (gateway raggiungibile),
+   * altrimenti navigator.onLine. In caso di dubbio si considera connesso. */
+  noNet: false,
+  tvOnline: function () {
+    try {
+      var n = window.webapis && webapis.network;
+      if (n && n.isConnectedToGateway) return !!n.isConnectedToGateway();
+    } catch (e) {}
+    return navigator.onLine !== false;
+  },
+  /* appena la rete del TV cambia (cavo, Wi-Fi), ricontrolla subito il PC */
+  watchNet: function () {
+    var self = this;
+    function again(why) {
+      Log.info('rete del TV:', why);
+      self.checkedAt = 0;
+      setTimeout(function () { self.probe(); }, 1500);   // lascia al TV il tempo di prendere l'indirizzo
+    }
+    try {
+      if (window.webapis && webapis.network && webapis.network.addNetworkStateChangeListener) {
+        webapis.network.addNetworkStateChangeListener(function (v) { again('evento ' + v); });
+      }
+    } catch (e) { Log.error('ascolto rete', e.message || e.name); }
+    window.addEventListener('online', function () { again('online'); });
+    window.addEventListener('offline', function () { again('offline'); });
+  },
+  /* stato della rete del TV, per capire dal log se il problema è il TV o il PC */
+  logNet: function () {
+    try {
+      if (window.webapis && webapis.network) {
+        var n = webapis.network;
+        Log.info('rete del TV: tipo', n.getActiveConnectionType ? n.getActiveConnectionType() : '?',
+          '· IP', n.getIp ? n.getIp() : '?', '· gateway', n.getGateway ? n.getGateway() : '?',
+          '· connesso', n.isConnectedToGateway ? n.isConnectedToGateway() : '?');
+      }
+    } catch (e) { Log.error('rete del TV', e.message || e.name); }
   },
   scheduleRetry: function () {
     var self = this;
@@ -122,7 +238,7 @@ var StreamServer = {
       if (video && isFinite(video.season)) body.guessFileIdx.season = video.season;
       if (video && isFinite(video.episode)) body.guessFileIdx.episode = video.episode;
     }
-    return fetchJSON(this.base() + '/' + hash + '/create', {
+    return serverJSON(this.base() + '/' + hash + '/create', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }, 20000).then(function (r) {
       if (!hasIdx && r && typeof r.guessedFileIdx === 'number' && r.guessedFileIdx >= 0) {
@@ -153,7 +269,7 @@ var StreamServer = {
    * con un metodo cancel(). Si usa XHR perché fetch su Chromium 56 non si può interrompere.
    * minBytes: invece delle sole intestazioni aspetta che siano arrivati davvero dei dati. */
   warm: function (s, onProgress, ms, video, minBytes) {
-    var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false;
+    var self = this, url = '', xhr = new XMLHttpRequest(), poll = null, timer = null, done = false, polling = false;
     var cancel = function () {};
     var statsUrl = this.base() + '/' + s.infoHash.toLowerCase() + '/stats.json';
     var pr = new Promise(function (resolve, reject) {
@@ -171,7 +287,9 @@ var StreamServer = {
       };
       if (minBytes) xhr.onprogress = function (e) { if (e.loaded >= minBytes) finish(); };
       xhr.onerror = function () {
-        self.report(false);
+        // un torrent che si interrompe non vuol dire che il PC sia spento: lo verifico
+        self.checkedAt = 0;
+        self.probe();
         finish(new Error('server di streaming non raggiungibile'));
       };
       self.prepare(s, video).then(function () {
@@ -182,9 +300,12 @@ var StreamServer = {
       });
       timer = setTimeout(function () { finish(new Error('nessun peer ha risposto in tempo')); }, ms || 90000);
       if (onProgress) poll = setInterval(function () {
-        fetchJSON(statsUrl, null, 2500).then(function (st) {
+        if (polling) return;   // una sola richiesta di statistiche alla volta
+        polling = true;
+        serverJSON(statsUrl, null, 2500).then(function (st) {
+          polling = false;
           if (!done && st) onProgress({ peers: st.peers || 0, speed: st.downloadSpeed || 0 });
-        }, function () {});
+        }, function () { polling = false; });
       }, 1500);
       cancel = function () { finish(new Error('annullato')); };
     });
@@ -195,18 +316,41 @@ var StreamServer = {
 
   /* ferma sul server un torrent che non serve più, così non toglie banda a quello in uso */
   drop: function (s) {
-    fetch(this.base() + '/' + s.infoHash.toLowerCase() + '/remove').then(null, function () {});
+    serverJSON(this.base() + '/' + s.infoHash.toLowerCase() + '/remove', null, 5000).then(null, function () {});
   },
 
   /* ---- ricerca automatica nella rete di casa ---- */
+  /* L'indirizzo del TV si legge in più modi, perché non tutti funzionano su ogni modello:
+   * l'API Samsung (webapis.network.getIp), quella Tizen (systeminfo ETHERNET/WIFI_NETWORK)
+   * e infine i candidati WebRTC (nel browser del PC). Risolve con l'IP o null. */
   localIp: function () {
+    var ok = function (ip) { return /^\d+\.\d+\.\d+\.\d+$/.test(ip || '') && ip !== '0.0.0.0' && !/^127\./.test(ip); };
     try {
       if (window.webapis && webapis.network && webapis.network.getIp) {
         var ip = webapis.network.getIp();
-        if (/^\d+\.\d+\.\d+\.\d+$/.test(ip || '')) return Promise.resolve(ip);
+        Log.info('IP del TV (webapis):', ip);
+        if (ok(ip)) return Promise.resolve(ip);
       }
-    } catch (e) { Log.error('getIp', e.message); }
-    // nel browser del PC (e se l'API Samsung non c'è): indirizzo locale dai candidati WebRTC
+    } catch (e) { Log.error('getIp', e.message || e.name); }
+    return this.tizenIp(ok).then(function (ip) { return ip || StreamServer.rtcIp(ok); });
+  },
+  tizenIp: function (ok) {
+    if (!(window.tizen && tizen.systeminfo && tizen.systeminfo.getPropertyValue)) return Promise.resolve(null);
+    function one(prop) {
+      return new Promise(function (resolve) {
+        var t = setTimeout(function () { resolve(null); }, 1500);
+        try {
+          tizen.systeminfo.getPropertyValue(prop, function (n) {
+            clearTimeout(t);
+            Log.info('IP del TV (' + prop + '):', n && n.ipAddress);
+            resolve(n && ok(n.ipAddress) ? n.ipAddress : null);
+          }, function (e) { clearTimeout(t); Log.error(prop, e && (e.message || e.name)); resolve(null); });
+        } catch (e) { clearTimeout(t); Log.error(prop, e.message || e.name); resolve(null); }
+      });
+    }
+    return one('ETHERNET_NETWORK').then(function (ip) { return ip || one('WIFI_NETWORK'); });
+  },
+  rtcIp: function (ok) {
     var RTC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
     if (!RTC) return Promise.resolve(null);
     return new Promise(function (resolve) {
@@ -221,20 +365,37 @@ var StreamServer = {
         pc.createDataChannel('x');
         pc.onicecandidate = function (ev) {
           var m = ev && ev.candidate && /(\d+\.\d+\.\d+\.\d+)/.exec(ev.candidate.candidate);
-          if (m && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) done(m[1]);
+          if (m && ok(m[1]) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(m[1])) done(m[1]);
         };
         pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }, function () { done(null); });
       } catch (e) { done(null); }
       setTimeout(function () { done(null); }, 2500);
     });
   },
-  /* prova tutti gli indirizzi della sottorete del TV (x.y.z.1–254) a gruppi; il primo che risponde vince */
+  /* Le sottoreti da provare, in ordine: quella del TV, quella del PC salvato (se il PC ha
+   * cambiato indirizzo di solito resta nella stessa rete), poi le due più comuni dei router
+   * di casa. Così la ricerca funziona anche se l'IP del TV non si riesce a leggere. */
+  subnets: function (tvIp) {
+    var out = [], m = /^https?:\/\/(\d+\.\d+\.\d+)\.\d+/.exec(this.base());
+    function add(pre) { if (pre && out.indexOf(pre) < 0) out.push(pre); }
+    if (tvIp) add(tvIp.split('.').slice(0, 3).join('.') + '.');
+    if (m) add(m[1] + '.');
+    if (!out.length) { add('192.168.1.'); add('192.168.0.'); }
+    return out;
+  },
+  /* prova tutti gli indirizzi delle sottoreti (x.y.z.1–254) a gruppi; il primo che risponde vince.
+   * Il PC salvato e i suoi vicini si provano per primi. */
   detect: function (onProgress) {
     var self = this;
     return this.localIp().then(function (ip) {
-      if (!ip) throw new Error('non riesco a leggere l\'indirizzo IP del TV');
-      var pre = ip.split('.').slice(0, 3).join('.') + '.', hosts = [], i;
-      for (i = 1; i < 255; i++) if (pre + i !== ip) hosts.push(pre + i);
+      var pres = self.subnets(ip), hosts = [], i, j, m = /^https?:\/\/(\d+\.\d+\.\d+\.\d+)/.exec(self.base());
+      if (m) hosts.push(m[1]);
+      for (j = 0; j < pres.length; j++) {
+        for (i = 1; i < 255; i++) {
+          var h = pres[j] + i;
+          if (h !== ip && hosts.indexOf(h) < 0) hosts.push(h);
+        }
+      }
       var found = null, pos = 0, BATCH = 24;
       function batch() {
         if (found || pos >= hosts.length) return Promise.resolve(found);
@@ -246,7 +407,7 @@ var StreamServer = {
           return self.check(b, 1500).then(function () { if (!found) found = b; }, function () {});
         })).then(batch);
       }
-      Log.info('server streaming: cerco in', pre + '0/24');
+      Log.info('server streaming: IP del TV', ip || 'sconosciuto', '· cerco in', pres.map(function (p) { return p + '0/24'; }).join(', '));
       return batch();
     });
   }
