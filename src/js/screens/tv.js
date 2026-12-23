@@ -106,7 +106,7 @@ var TvGuide = {
         addRow('Canali ' + part[0].chno + '–' + part[part.length - 1].chno, part);
       }
     }
-    if (this.mark.parentNode) this.mark.parentNode.removeChild(this.mark);
+    removeEl(this.mark);
     this.mark = null;
     this.updateStatus();
     Splash.done();

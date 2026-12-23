@@ -208,13 +208,15 @@ var StreamServer = {
   isHttp: function (s) { return !!(s && s.url && /^https?:\/\//i.test(s.url)); },
   canPlay: function (s) { return this.isHttp(s) || (this.isTorrent(s) && !!this.base()); },
 
+  /* l'addon ha indicato quale file del torrent riprodurre */
+  hasIdx: function (s) { return typeof s.fileIdx === 'number' && s.fileIdx >= 0; },
   /* tracker e DHT indicati dall'addon (campo "sources", es. "tracker:udp://…", "dht:<hash>") */
   sources: function (s) {
     return (s.sources || []).filter(function (x) { return typeof x === 'string' && x; });
   },
   /* come i client ufficiali: i tracker vanno nell'URL come ?tr=…, così il server trova i peer prima */
   directUrl: function (s) {
-    var idx = typeof s.fileIdx === 'number' && s.fileIdx >= 0 ? s.fileIdx : -1;
+    var idx = this.hasIdx(s) ? s.fileIdx : -1;
     var q = this.sources(s).map(function (x) { return 'tr=' + encodeURIComponent(x); });
     return this.base() + '/' + s.infoHash.toLowerCase() + '/' + idx + (q.length ? '?' + q.join('&') : '');
   },
@@ -224,9 +226,9 @@ var StreamServer = {
    * serve per i torrent con la stagione intera. Il file scelto resta in s.fileIdx.
    * Non fallisce mai: in caso di errore si va avanti con il link semplice. */
   prepare: function (s, video) {
-    var hash = s.infoHash.toLowerCase(), src = this.sources(s);
-    var hasIdx = typeof s.fileIdx === 'number' && s.fileIdx >= 0;
-    if (this.isHttp(s) || (!src.length && hasIdx)) return Promise.resolve(s);
+    if (this.isHttp(s)) return Promise.resolve(s);
+    var hash = s.infoHash.toLowerCase(), src = this.sources(s), hasIdx = this.hasIdx(s);
+    if (!src.length && hasIdx) return Promise.resolve(s);
     var body = { torrent: { infoHash: hash } };
     if (src.length) {
       var all = ['dht:' + hash].concat(src.map(function (x) { return /^(tracker|dht):/.test(x) ? x : 'tracker:' + x; }));

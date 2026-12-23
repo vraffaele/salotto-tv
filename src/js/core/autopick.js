@@ -83,6 +83,11 @@ var AutoPick = {
     return true;
   },
 
+  /* due file dello stesso torrent sono la stessa sorgente */
+  sourceId: function (f) { return f.kind === 'torrent' ? f.key.split(':')[0] : f.key; },
+  /* quello che si salva di una sorgente per ritrovarla */
+  ref: function (f) { return { addon: f.addon, name: f.name, binge: f.binge || null, key: f.key }; },
+
   sameAsLast: function (f, last) {
     if (!last || f.addon !== last.addon) return false;
     return last.binge ? f.binge === last.binge : f.name === last.name;
@@ -122,7 +127,7 @@ var AutoPick = {
     });
     all.sort(function (a, b) { return b.pts - a.pts || b.seeds - a.seeds || a.i - b.i; });
     all.forEach(function (a) {
-      var f = a.x._f, id = f.kind === 'torrent' ? f.key.split(':')[0] : f.key;
+      var f = a.x._f, id = self.sourceId(f);
       if (out.length >= n || hashes[id] || a.pts < all[0].pts - self.RACE_GAP) return;
       hashes[id] = true;
       out.push(a.x);

@@ -88,7 +88,7 @@ var Services = {
   /* Controlla la chiave con un titolo qualsiasi (Matrix): consuma una richiesta. */
   checkSa: function (k) { return this.sa('/shows/tt0133093?country=' + this.REGION.toLowerCase(), k); },
 
-  /* Servizi in abbonamento (o gratuiti) su cui c'è il titolo in Italia: [{ service, provider, link }].
+  /* Servizi in abbonamento (o gratuiti) su cui c'è il titolo in Italia: [{ service, link, videoLink }].
    * link è il link web al titolo (solo con Streaming Availability). Solo i servizi scelti. */
   lookup: function (meta) {
     var self = this, id = imdbId(meta), src = this.saKey() ? 'sa' : this.key() ? 'tmdb' : null;
@@ -107,19 +107,19 @@ var Services = {
         var s = self.byKey(o.key);
         if (!s || seen[s.key] || !self.isMine(s.key)) return;
         seen[s.key] = true;
-        out.push({ service: s, provider: o.name, link: o.link || null, videoLink: o.videoLink || null });
+        out.push({ service: s, link: o.link || null, videoLink: o.videoLink || null });
       });
       return out;
     }, function (e) { Log.info('dove si guarda', id, e.message); return []; });
   },
-  /* Le due fonti restituiscono la stessa forma: [{ key, name, link?, videoLink? }] */
+  /* Le due fonti restituiscono la stessa forma: [{ key, link?, videoLink? }] */
   fetchSa: function (imdb) {
     var self = this, region = this.REGION.toLowerCase();
     return this.sa('/shows/' + imdb + '?country=' + region).then(function (show) {
       var opts = (show.streamingOptions && show.streamingOptions[region]) || [];
       return opts.filter(function (o) { return o.type === 'subscription' || o.type === 'free'; }).map(function (o) {
         var s = self.matchSa(o.service || {});
-        return s ? { key: s.key, name: (o.service || {}).name, link: o.link, videoLink: o.videoLink } : null;
+        return s ? { key: s.key, link: o.link, videoLink: o.videoLink } : null;
       }).filter(function (o) { return o; });
     });
   },
@@ -134,7 +134,7 @@ var Services = {
         var r = (w.results && w.results[self.REGION]) || {};
         return [].concat(r.flatrate || [], r.free || [], r.ads || []).map(function (p) {
           var s = self.match(p);
-          return s ? { key: s.key, name: p.provider_name } : null;
+          return s ? { key: s.key } : null;
         }).filter(function (o) { return o; });
       });
     });
@@ -181,16 +181,15 @@ var Services = {
       return byName ? byName.id : null;
     });
   },
-  /* Apre l'app del servizio; con found.link prova prima ad aprire direttamente il titolo.
-   * Risolve con { appId, deep } (deep = true se il deep link è stato accettato). */
+  /* Apre l'app del servizio; con found.link prova prima ad aprire direttamente il titolo. */
   open: function (s, found) {
     var self = this, value = found && this.deepLink() ? this.deepValue(s, found.videoLink || found.link) : null;
     return this.appFor(s).then(function (appId) {
       if (!appId) throw new Error(s.label + ' non è installata sul TV');
-      if (!value) return self.launch(appId).then(function () { return { appId: appId, deep: false }; });
-      return self.launchDeep(appId, value).then(function () { return { appId: appId, deep: true }; }, function (e) {
+      if (!value) return self.launch(appId);
+      return self.launchDeep(appId, value).then(null, function (e) {
         Log.info('deep link rifiutato', s.label, e.message, '— apro solo l\'app');
-        return self.launch(appId).then(function () { return { appId: appId, deep: false }; });
+        return self.launch(appId);
       });
     });
   },

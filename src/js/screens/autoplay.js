@@ -69,13 +69,16 @@ var AutoPlay = {
   },
   hasFailed: function (f) { var t = this.failed[f.key]; return !!t && Date.now() - t < this.FAILED_TTL; },
   markFailed: function (key) { if (key) this.failed[key] = Date.now(); },
-  /* la migliore tra quelle che passano i filtri scelti dall'utente */
+  /* la migliore (pick) o le prime n (picks) tra quelle che passano i filtri scelti dall'utente */
   pick: function (screen, ctx) { return this.picks(screen, ctx, 1)[0] || null; },
-  picks: function (screen, ctx, n) {
-    var self = this, list = screen.items.filter(function (it) {
+  candidates: function (screen) {
+    return screen.items.filter(function (it) {
       return !it.classList.contains('disabled') && StreamFilter.matches(it._f, screen.sel);
     });
-    return AutoPick.top(list, ctx || this.context(screen), function (f) { return self.hasFailed(f); }, n);
+  },
+  picks: function (screen, ctx, n) {
+    var self = this;
+    return AutoPick.top(this.candidates(screen), ctx || this.context(screen), function (f) { return self.hasFailed(f); }, n);
   },
 
   /* un addon ha risposto (o hanno finito tutti): se c'è già una buona sorgente si aspetta un attimo
@@ -161,11 +164,10 @@ var AutoPlay = {
     /* ancora niente: entrano in gara anche le successive, senza aspettare che le prime si arrendano */
     race.more = setTimeout(function () {
       if (!alive() || race.ready.length) return;
-      var hash = function (f) { return f.kind === 'torrent' ? f.key.split(':')[0] : f.key; };
-      var tried = its.map(function (x) { return hash(x._f); });
-      var next = AutoPick.top(s.items.filter(function (x) {
-        return !x.classList.contains('disabled') && StreamFilter.matches(x._f, s.sel);
-      }), self.context(s), function (f) { return self.hasFailed(f) || tried.indexOf(hash(f)) >= 0; }, 2);
+      var tried = its.map(function (x) { return AutoPick.sourceId(x._f); });
+      var next = AutoPick.top(self.candidates(s), self.context(s), function (f) {
+        return self.hasFailed(f) || tried.indexOf(AutoPick.sourceId(f)) >= 0;
+      }, 2);
       if (!next.length) return;
       self.say('Sono lente, ne provo altre…');
       race.open += next.length;

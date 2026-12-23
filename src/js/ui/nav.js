@@ -79,7 +79,6 @@ var Nav = {
     // data-nav="rows" (impostazioni): su/giù va sempre alla riga più vicina, senza saltarne;
     // destra/sinistra resta sulla stessa riga
     var rows = this.scope.getAttribute && this.scope.getAttribute('data-nav') === 'rows';
-    // in su/giù tra righe di locandine: preferisci quella più a sinistra visibile (stile TV)
     for (var i = 0; i < items.length; i++) {
       var el = items[i];
       if (el === cur) continue;

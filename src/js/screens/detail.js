@@ -43,10 +43,10 @@ Screens.register('detail', {
     fillChips($('d-chips'), meta);
     $('d-desc').textContent = meta.description || '';
     var cred = [];
-    var cast = meta.cast || (meta.links || []).filter(function (l) { return l.category === 'Cast'; }).map(function (l) { return l.name; });
-    var dir = meta.director || (meta.links || []).filter(function (l) { return l.category === 'Directors'; }).map(function (l) { return l.name; });
-    if (cast && cast.length) cred.push('Con ' + cast.slice(0, 4).join(', '));
-    if (dir && dir.length) cred.push('Regia di ' + [].concat(dir).slice(0, 2).join(', '));
+    function linked(cat) { return (meta.links || []).filter(function (l) { return l.category === cat; }).map(function (l) { return l.name; }); }
+    var cast = meta.cast || linked('Cast'), dir = meta.director || linked('Directors');
+    if (cast.length) cred.push('Con ' + cast.slice(0, 4).join(', '));
+    if (dir.length) cred.push('Regia di ' + [].concat(dir).slice(0, 2).join(', '));
     $('d-credits').textContent = cred.join('   ·   ');
 
     var actions = $('d-actions'); actions.innerHTML = '';
@@ -56,11 +56,6 @@ Screens.register('detail', {
       b._onFocus = function () { self.el.classList.remove('eps'); };
       actions.appendChild(b);
       return b;
-    }
-    function progressBar(b, frac) {
-      var bar = h('div', 'btn-progress'), f = h('div', 'btn-progress-fill');
-      f.style.width = Math.round(frac * 100) + '%';
-      bar.appendChild(f); b.appendChild(bar);
     }
 
     if (hasEpisodes(meta)) {
@@ -72,7 +67,7 @@ Screens.register('detail', {
       if (!target) target = vids.filter(function (v) { return (v.season || 0) > 0 && !isFuture(v); })[0] || vids[0];
       if (target) {
         first = act(makeButton((startAt ? 'Riprendi ' : 'Guarda ') + epLabel(target), function () { self.openStreams(target, startAt); }, 'primary', 'play'), 'main');
-        if (startAt && tdur) progressBar(first, startAt / tdur);
+        if (startAt && tdur) first.appendChild(progressBar('btn-progress', startAt / tdur));
       }
       $('d-series').style.display = '';
       this.renderSeasons(meta, target, prevKey);
@@ -83,7 +78,7 @@ Screens.register('detail', {
       var prog = Progress.get(vid);
       if (prog && !prog.finished) {
         first = act(makeButton('Riprendi · ' + fmtTime(prog.time), function () { self.openStreams(null, prog.time, vid); }, 'primary', 'play'), 'main');
-        progressBar(first, prog.time / Math.max(1, prog.duration));
+        first.appendChild(progressBar('btn-progress', prog.time / Math.max(1, prog.duration)));
         act(makeButton('Dall\'inizio', function () { self.openStreams(null, 0, vid); }), 'start');
       } else {
         first = act(makeButton('Guarda ora', function () { self.openStreams(null, 0, vid); }, 'primary', 'play'), 'main');
@@ -97,7 +92,7 @@ Screens.register('detail', {
     }
     if (last && !last.hidden && (last.isSeries || !last.finished)) {
       var hide = act(makeButton('Togli da Continua', function () {
-        Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); hide.parentNode.removeChild(hide); Nav.focus(first);
+        Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); removeEl(hide); Nav.focus(first);
       }), 'hide');
     }
     // le sorgenti si cercano già adesso: quando si preme "Guarda ora" le risposte sono pronte
@@ -173,17 +168,13 @@ Screens.register('detail', {
       thumb.appendChild(Lazy.img(v.thumbnail || art.bg));
       thumb.appendChild(h('div', 'ep-num', v.episode !== undefined ? String(v.episode) : ''));
       if (prog && prog.finished) thumb.appendChild(h('div', 'ep-done', '✓'));
-      if (prog && !prog.finished) {
-        var bar = h('div', 'card-progress'), fill = h('div', 'card-progress-fill');
-        fill.style.width = Math.round(prog.time / Math.max(1, prog.duration) * 100) + '%';
-        bar.appendChild(fill); thumb.appendChild(bar);
-      }
+      if (prog && !prog.finished) thumb.appendChild(progressBar('card-progress', prog.time / Math.max(1, prog.duration)));
       if (future) thumb.appendChild(h('div', 'ep-soon', 'In arrivo'));
       it.appendChild(thumb);
       it.appendChild(h('div', 'ep-title', v.title || v.name || ('Episodio ' + v.episode)));
-      var sub = [];
-      if (v.released) { try { sub.push(new Date(v.released).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })); } catch (e) {} }
-      it.appendChild(h('div', 'ep-date', sub.join(' · ')));
+      var date = '';
+      if (v.released) { try { date = new Date(v.released).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {} }
+      it.appendChild(h('div', 'ep-date', date));
       it.appendChild(h('div', 'ep-desc', v.overview || v.description || ''));
       it._onFocus = function () { self.el.classList.add('eps'); };
       it._onEnter = function () { self.openStreams(v, prog && !prog.finished ? prog.time : 0); };

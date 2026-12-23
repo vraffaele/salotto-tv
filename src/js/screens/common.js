@@ -21,6 +21,13 @@ function nextEpisode(meta, video) {
 function isFuture(v) { return v.released && new Date(v.released).getTime() > Date.now(); }
 function hasEpisodes(meta) { return meta.type === 'series' || (meta.videos && meta.videos.length > 1); }
 
+/* card di un titolo di un catalogo: OK ne apre la scheda */
+function titleCard(m) {
+  return makeCard({ name: m.name, poster: m.poster || artFor(m).poster }, function () {
+    Screens.push('detail', { type: m.type, id: m.id, preview: m });
+  });
+}
+
 /* Titolo: testo subito, poi il logo grafico se esiste (senza "salti") */
 function setTitle(box, name, logo, textCls) {
   var tok = {};

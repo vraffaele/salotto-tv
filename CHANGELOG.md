@@ -6,6 +6,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Modificato
+- Pulizia interna del codice, senza cambiamenti per chi usa l'app: tolte parti inutilizzate e riunite quelle ripetute.
+
 ## [0.4.0] - 2026-12-23
 
 ### Aggiunto

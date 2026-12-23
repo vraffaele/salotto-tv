@@ -1,4 +1,4 @@
-// Configurazione ESLint (flat config, ESLint 9).
+// Configurazione ESLint (flat config).
 //
 // I file in src/js sono script classici caricati in ordine da index.html:
 // condividono lo scope globale, senza bundler né moduli ES (il motore web dei

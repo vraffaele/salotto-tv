@@ -26,16 +26,14 @@ Screens.register('home', {
     return false;
   },
   focusFirstRow: function () {
-    if (this.userMoved || Screens.top() !== this) return;
+    if (!this.userMoved && Screens.top() === this) this.focusFirstCard();
+  },
+  focusFirstCard: function () {
     var c = $('home-inner').querySelector('.card.focusable');
     if (c) Nav.focus(c);
   },
   setSection: function (sec) {
-    if (sec === this.section) {   // già qui: scendi ai contenuti
-      var c = $('home-inner').querySelector('.card.focusable');
-      if (c) Nav.focus(c);
-      return;
-    }
+    if (sec === this.section) { this.focusFirstCard(); return; }   // già qui: scendi ai contenuti
     this.section = sec;
     this.markTabs();
     this.load(true);
@@ -86,12 +84,9 @@ Screens.register('home', {
       Addons.catalog(c.addon, c.type, c.id).then(function (metas) {
         if (self.loadToken !== token) return;
         clearSkeleton(row);
-        if (!metas.length) { if (row.parentNode) row.parentNode.removeChild(row); return; }
+        if (!metas.length) { removeEl(row); return; }
         metas.slice(0, 40).forEach(function (m) {
-          m.type = m.type || c.type;
-          var card = makeCard({ name: m.name, poster: m.poster || artFor(m).poster }, function () {
-            Screens.push('detail', { type: m.type, id: m.id, preview: m });
-          });
+          var card = titleCard(m);
           card._onFocus = function () { Hero.show(m); };
           row._inner.appendChild(card);
         });
@@ -100,7 +95,7 @@ Screens.register('home', {
         Splash.done();
       }, function (e) {
         Log.error('catalogo', c.title, e.message);
-        if (row.parentNode) row.parentNode.removeChild(row);
+        removeEl(row);
       }).then(function () {
         if (self.loadToken !== token) return;
         if (--pending === 0) {
@@ -124,13 +119,13 @@ Screens.register('home', {
       load().then(function (items) {
         if (self.loadToken !== token) return;
         items = items.filter(function (it) { return sec === 'all' || it.type === sec; });
-        if (!items.length) { if (row.parentNode) row.parentNode.removeChild(row); return; }
+        if (!items.length) { removeEl(row); return; }
         clearSkeleton(row);
         items.forEach(function (it) { row._inner.appendChild(toCard(it)); });
         self.focusFirstRow();
       }, function (e) {
         Log.error('refract', title, e.message);
-        if (row.parentNode) row.parentNode.removeChild(row);
+        removeEl(row);
       });
     }
     if (sec === 'all' || sec === 'series') {
@@ -165,7 +160,7 @@ Screens.register('home', {
     var inner = $('home-inner'), sec = this.section;
     var list = sec === 'tv' ? [] : Progress.continueList().filter(function (e) { return sec === 'all' || e.type === sec; });
     var hadFocus = this.contRow && Nav.current && this.contRow.contains(Nav.current);
-    if (this.contRow && this.contRow.parentNode) this.contRow.parentNode.removeChild(this.contRow);
+    removeEl(this.contRow);
     this.contRow = null;
     if (!list.length) { if (hadFocus) Nav.first(); return; }
     var row = makeRow('Continua a guardare');
