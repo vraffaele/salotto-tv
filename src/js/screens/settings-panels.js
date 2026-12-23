@@ -6,7 +6,7 @@
  * Per una categoria nuova basta aggiungere una voce qui. */
 'use strict';
 
-var WAIT_PHONE = '<span class="dots"><i></i><i></i><i></i></span> In attesa di conferma dal telefono';
+var WAIT_PHONE = DOTS + 'In attesa di conferma dal telefono';
 var LINK_TTL = 5 * 60 * 1000;
 
 function setRefresh(id, key) { Screens.map.settings.refresh(id, key); }
@@ -403,7 +403,6 @@ var SetPanels = [
       qr.appendChild(qrImg);
       SetKit.steps(txt, 'Inviala dal telefono', ['Inquadra il codice QR con la fotocamera', 'Incolla l\'indirizzo della playlist (e, se vuoi, della guida)', 'Premi invio: Salotto la carica da solo']);
       var status = h('div', 'qr-status');
-      txt.appendChild(status);
       qr.appendChild(txt);
       body.appendChild(qr);
       PhoneLink.start(function (text) {
@@ -422,7 +421,7 @@ var SetPanels = [
       txt.appendChild(h('div', 'qr-alt', 'oppure apri sul telefono'));
       txt.appendChild(h('div', 'qr-link', PhoneLink.url().replace(/^https:\/\//, '')));
       txt.appendChild(status);   // sotto l'indirizzo
-      status.innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Aspetto il messaggio dal telefono';
+      status.innerHTML = DOTS + 'Aspetto il messaggio dal telefono';
       txt.appendChild(h('div', 'qr-alt', 'Il messaggio passa da ntfy.sh, un servizio pubblico: non mandare password.'));
 
       /* oppure a mano */

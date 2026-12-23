@@ -240,7 +240,7 @@ Screens.register('tonight', {
       }
       self.items.splice(i, 1);
       var next = old.nextSibling;
-      old.parentNode.removeChild(old);
+      removeEl(old);
       if (had) self.refocus(next);
     }, function (e) {
       Log.error('stasera', e.message);
@@ -258,7 +258,7 @@ Screens.register('tonight', {
   onKey: function (e) {
     var k = e.keyCode;
     if (k === KEY.RED && this.step === 'results') { this.seen(); return true; }
-    if (k !== KEY.BACK && k !== KEY.ESC && k !== KEY.BACKSPACE) return false;
+    if (!isBackKey(k)) return false;
     if (this.step === 'time') return false;
     if (this.step === 'genre') this.askTime(); else this.askGenre();
     return true;

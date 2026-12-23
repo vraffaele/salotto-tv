@@ -12,6 +12,9 @@ var KEY = {
   IME_DONE: 65376, IME_CANCEL: 65385
 };
 
+/* Indietro del telecomando, o i suoi equivalenti sulla tastiera del PC */
+function isBackKey(k) { return k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE; }
+
 function $(id) { return document.getElementById(id); }
 function h(tag, cls, text) {
   var e = document.createElement(tag);
@@ -19,6 +22,9 @@ function h(tag, cls, text) {
   if (text !== undefined && text !== null) e.textContent = text;
   return e;
 }
+function removeEl(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+/* tre puntini animati, da mettere prima di un testo di attesa (HTML) */
+var DOTS = '<span class="dots"><i></i><i></i><i></i></span> ';
 function pad2(n) { n = Math.floor(n); return (n < 10 ? '0' : '') + n; }
 function fmtTime(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
@@ -32,6 +38,8 @@ function epLabel(v) {
   if (!v || v.season === undefined || v.episode === undefined) return '';
   return 'S' + pad2(v.season) + 'E' + pad2(v.episode);
 }
+/* "S01E02  Titolo" */
+function epTitle(v) { return epLabel(v) + '  ' + (v.title || v.name || ''); }
 function toast(msg, ms) {
   var t = $('toast');
   t.textContent = msg;

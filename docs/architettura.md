@@ -7,7 +7,7 @@
   (più `Promise` e `fetch`, che su Chromium 56 ci sono).
 - **Telecomando**: tutta l'interfaccia si usa con frecce, OK e Indietro. Non c'è mouse né touch.
 - **Prestazioni**: la GPU del TV regge bene `transform` e `opacity`, male tutto il resto.
-  Le animazioni usano solo quelle; c'è un'impostazione "Effetti grafici: Leggeri" per i TV più lenti.
+  Le animazioni usano solo quelle; l'impostazione "Animazioni complete" si può spegnere sui TV più lenti.
 - **Nessun server proprio**: l'app parla direttamente con gli addon Stremio e con le API pubbliche di Stremio.
   Per le sorgenti torrent usa, se l'utente lo imposta, il server di streaming di Stremio su un PC di casa
   (vedi [server-streaming.md](server-streaming.md)).
@@ -22,7 +22,7 @@ e `qrcode.js` (QR disegnati sul TV):
 
 | Cartella | File | Contenuto |
 |---|---|---|
-| `core/` | `util.js` | `APP_VERSION`, codici dei tasti (`KEY`), `$`, `h`, formattazione, `toast` |
+| `core/` | `util.js` | `APP_VERSION`, codici dei tasti (`KEY`), `$`, `h`, `removeEl`, formattazione, `toast` |
 | | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Aspetto e info → Log tecnico*), errori globali |
 | | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
