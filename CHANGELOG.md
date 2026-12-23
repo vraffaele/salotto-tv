@@ -6,22 +6,7 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
-### Corretto
-- **TV senza rete**: se è il TV a perdere la connessione, la schermata non dice più "PC spento" ma
-  "Il TV non è connesso" (pillola "TV senza rete") e non cerca il PC nella rete. Appena la rete del TV torna
-  l'app se ne accorge (eventi di rete del TV) e ricontrolla subito il PC.
-- **"PC spento" con il PC acceso**: se il PC riceve dal router un indirizzo diverso, l'app non lo cercava più
-  e restava su "PC spento". Ora, quando l'indirizzo salvato non risponde, cerca da sola il PC nella rete di casa
-  (anche premendo *Riprova*) e, se lo trova a un altro indirizzo, lo salva e lo dice.
-- Un torrent che si interrompe non segna più il PC come spento: prima viene verificato.
-- **"PC spento" a intermittenza**: le richieste al PC (controllo, statistiche del torrent, /create, /remove) usavano
-  `fetch`, che su Chromium 56 non si può interrompere: allo scadere del tempo la connessione restava aperta e,
-  con il limite di 6 connessioni per indirizzo, quelle appese bloccavano i controlli successivi. Ora usano XHR
-  e vengono chiuse davvero; le statistiche partono una alla volta. Un solo controllo fallito non basta più:
-  prima di dire "spento" se ne fa un secondo. Il log (tasto BLU) dice perché è fallito e com'è la rete del TV.
-- **"Cerca nella rete" non partiva sul TV** ("non riesco a leggere l'indirizzo IP del TV"): l'IP del TV ora si legge
-  anche con l'API Tizen (rete cablata e Wi-Fi) e, se non si riesce, si cerca nella rete del PC salvato
-  (o in 192.168.1.x e 192.168.0.x). Il PC salvato si prova per primo.
+## [0.4.0] - 2026-12-23
 
 ### Aggiunto
 - **Scelta automatica della sorgente**: "Guarda ora" fa partire da sola la sorgente migliore, senza passare dall'elenco.
@@ -53,43 +38,6 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - Filtro sorgenti **Per questo TV**, attivo di base: *Solo compatibili* nasconde AV1, audio solo DTS/TrueHD
   e "solo Dolby Vision"; *Compatibili e leggeri* toglie anche remux e file oltre 30 GB.
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
-
-### Corretto
-- Sottotitoli esterni attivati per errore su un video con l'audio già nella lingua preferita, dopo un canale
-  o un film che non l'aveva. Test: `npm run test:player`.
-- **Tastiera invisibile nella ricerca**: si vedeva solo la lettera selezionata. Un pezzo di stile rimasto orfano
-  faceva scartare al browser la regola che posiziona la tastiera, che finiva dietro lo sfondo.
-  `npm run check` ora segnala graffe spaiate e dichiarazioni fuori posto nel CSS.
-- TV in diretta: "Aggiorna canali e guida ora" diceva "Canali aggiornati" anche quando la playlist non si scaricava.
-  Ora aspetta l'esito; se non riesce lo dice e restano i canali di prima.
-- Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
-  che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
-- **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
-  "Cerca nella rete" e non si arrivava alle voci sotto. La memoria della posizione vale ora solo sulla stessa riga.
-- **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
-  Durante la riproduzione ora tutta la pagina è trasparente.
-- Player: punto di ripresa e scelta della traccia audio dopo `play()`, uno alla volta
-  (prima davano `PLAYER_ERROR_INVALID_STATE`); il log riporta la traccia video.
-
-### Corretto
-- Locandine e anteprime degli episodi che sul TV non comparivano mai: su Chromium 56
-  `IntersectionObserver` non ha `isIntersecting`, quindi le immagini non partivano.
-  Ora si usa `intersectionRatio`, e ESLint blocca `isIntersecting`.
-- Se un'immagine HTTPS non risponde, riprova in HTTP; il primo errore di ogni sito
-  finisce nel log tecnico (tasto BLU).
-
-### Modificato
-- README riscritto per chi parte da zero: installazione su Windows passo per passo con una verifica a ogni passo,
-  primo avvio, telecomando e soluzioni ai problemi. `docs/installazione.md` ora copre Linux, macOS e opzioni avanzate.
-- **Impostazioni riprogettate**: otto categorie a sinistra, ognuna col suo stato (PC acceso, collegato, addon
-  installati…), e a destra solo le voci di quella scelta. Interruttori, menu a tendina, e un secondo OK
-  prima di scollegare o rimuovere qualcosa.
-- Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
-  invece di quattro file grandi. Il comportamento dell'app non cambia.
-- Il sorgente dell'app è in `src/`; build e installazione passano da `scripts/salotto.ps1`
-  (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
-
-### Aggiunto
 - **Guarda su Netflix / Prime Video / …**: in *Impostazioni → Abbonamenti* si sceglie cosa si paga
   e si inserisce una chiave API di TMDB (gratuita). Se il titolo è su uno di quei servizi in Italia, nella scheda
   compare per primo "Guarda su …", che apre l'app del TV. Con una chiave di Streaming Availability
@@ -115,6 +63,54 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - Controlli di coerenza (`npm run check`): versione allineata, script caricati, globali duplicati,
   nessun certificato nel repository.
 - CI su GitHub Actions, guide in `docs/`, licenza, template per segnalare bug.
+
+### Modificato
+- README riscritto per chi parte da zero: installazione su Windows passo per passo con una verifica a ogni passo,
+  primo avvio, telecomando e soluzioni ai problemi. `docs/installazione.md` ora copre Linux, macOS e opzioni avanzate.
+- **Impostazioni riprogettate**: otto categorie a sinistra, ognuna col suo stato (PC acceso, collegato, addon
+  installati…), e a destra solo le voci di quella scelta. Interruttori, menu a tendina, e un secondo OK
+  prima di scollegare o rimuovere qualcosa.
+- Il codice JavaScript è diviso in moduli per area (`core`, `ui`, `player`, `screens`)
+  invece di quattro file grandi. Il comportamento dell'app non cambia.
+- Il sorgente dell'app è in `src/`; build e installazione passano da `scripts/salotto.ps1`
+  (Windows) e `scripts/salotto.sh` (Linux/macOS), che salvano il pacchetto in `dist/`.
+
+### Corretto
+- **TV senza rete**: se è il TV a perdere la connessione, la schermata non dice più "PC spento" ma
+  "Il TV non è connesso" (pillola "TV senza rete") e non cerca il PC nella rete. Appena la rete del TV torna
+  l'app se ne accorge (eventi di rete del TV) e ricontrolla subito il PC.
+- **"PC spento" con il PC acceso**: se il PC riceve dal router un indirizzo diverso, l'app non lo cercava più
+  e restava su "PC spento". Ora, quando l'indirizzo salvato non risponde, cerca da sola il PC nella rete di casa
+  (anche premendo *Riprova*) e, se lo trova a un altro indirizzo, lo salva e lo dice.
+- Un torrent che si interrompe non segna più il PC come spento: prima viene verificato.
+- **"PC spento" a intermittenza**: le richieste al PC (controllo, statistiche del torrent, /create, /remove) usavano
+  `fetch`, che su Chromium 56 non si può interrompere: allo scadere del tempo la connessione restava aperta e,
+  con il limite di 6 connessioni per indirizzo, quelle appese bloccavano i controlli successivi. Ora usano XHR
+  e vengono chiuse davvero; le statistiche partono una alla volta. Un solo controllo fallito non basta più:
+  prima di dire "spento" se ne fa un secondo. Il log (tasto BLU) dice perché è fallito e com'è la rete del TV.
+- **"Cerca nella rete" non partiva sul TV** ("non riesco a leggere l'indirizzo IP del TV"): l'IP del TV ora si legge
+  anche con l'API Tizen (rete cablata e Wi-Fi) e, se non si riesce, si cerca nella rete del PC salvato
+  (o in 192.168.1.x e 192.168.0.x). Il PC salvato si prova per primo.
+- Sottotitoli esterni attivati per errore su un video con l'audio già nella lingua preferita, dopo un canale
+  o un film che non l'aveva. Test: `npm run test:player`.
+- **Tastiera invisibile nella ricerca**: si vedeva solo la lettera selezionata. Un pezzo di stile rimasto orfano
+  faceva scartare al browser la regola che posiziona la tastiera, che finiva dietro lo sfondo.
+  `npm run check` ora segnala graffe spaiate e dichiarazioni fuori posto nel CSS.
+- TV in diretta: "Aggiorna canali e guida ora" diceva "Canali aggiornati" anche quando la playlist non si scaricava.
+  Ora aspetta l'esito; se non riesce lo dice e restano i canali di prima.
+- Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
+  che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
+- **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
+  "Cerca nella rete" e non si arrivava alle voci sotto. La memoria della posizione vale ora solo sulla stessa riga.
+- **Video nero sul TV**: lo sfondo di `<html>` copriva il video di AVPlay (si sentiva solo l'audio).
+  Durante la riproduzione ora tutta la pagina è trasparente.
+- Player: punto di ripresa e scelta della traccia audio dopo `play()`, uno alla volta
+  (prima davano `PLAYER_ERROR_INVALID_STATE`); il log riporta la traccia video.
+- Locandine e anteprime degli episodi che sul TV non comparivano mai: su Chromium 56
+  `IntersectionObserver` non ha `isIntersecting`, quindi le immagini non partivano.
+  Ora si usa `intersectionRatio`, e ESLint blocca `isIntersecting`.
+- Se un'immagine HTTPS non risponde, riprova in HTTP; il primo errore di ogni sito
+  finisce nel log tecnico (tasto BLU).
 
 ## [0.3.0] - 2026-12-20
 

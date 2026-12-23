@@ -1,6 +1,6 @@
 {
   "name": "salotto-tv",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Client per addon Stremio per TV Samsung Tizen 2018+ (Chromium 56), con player hardware AVPlay.",
   "license": "MIT",
