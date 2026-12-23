@@ -6,6 +6,23 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Corretto
+- **TV senza rete**: se è il TV a perdere la connessione, la schermata non dice più "PC spento" ma
+  "Il TV non è connesso" (pillola "TV senza rete") e non cerca il PC nella rete. Appena la rete del TV torna
+  l'app se ne accorge (eventi di rete del TV) e ricontrolla subito il PC.
+- **"PC spento" con il PC acceso**: se il PC riceve dal router un indirizzo diverso, l'app non lo cercava più
+  e restava su "PC spento". Ora, quando l'indirizzo salvato non risponde, cerca da sola il PC nella rete di casa
+  (anche premendo *Riprova*) e, se lo trova a un altro indirizzo, lo salva e lo dice.
+- Un torrent che si interrompe non segna più il PC come spento: prima viene verificato.
+- **"PC spento" a intermittenza**: le richieste al PC (controllo, statistiche del torrent, /create, /remove) usavano
+  `fetch`, che su Chromium 56 non si può interrompere: allo scadere del tempo la connessione restava aperta e,
+  con il limite di 6 connessioni per indirizzo, quelle appese bloccavano i controlli successivi. Ora usano XHR
+  e vengono chiuse davvero; le statistiche partono una alla volta. Un solo controllo fallito non basta più:
+  prima di dire "spento" se ne fa un secondo. Il log (tasto BLU) dice perché è fallito e com'è la rete del TV.
+- **"Cerca nella rete" non partiva sul TV** ("non riesco a leggere l'indirizzo IP del TV"): l'IP del TV ora si legge
+  anche con l'API Tizen (rete cablata e Wi-Fi) e, se non si riesce, si cerca nella rete del PC salvato
+  (o in 192.168.1.x e 192.168.0.x). Il PC salvato si prova per primo.
+
 ### Aggiunto
 - **Scelta automatica della sorgente**: "Guarda ora" fa partire da sola la sorgente migliore, senza passare dall'elenco.
   Un punteggio calcolato sul TV pesa risoluzione, lingua, HDR, Mbit/s (dimensione / durata) e seeder: preferisce
