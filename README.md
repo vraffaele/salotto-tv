@@ -212,7 +212,7 @@ dell'episodio). Salotto sceglie la sorgente da sola. Se vuoi decidere tu, premi 
 | Durante un film | **OK** | Pausa e riprendi |
 | Durante un film | **◀ ▶** | Indietro o avanti di 10 secondi. Tieni premuto per andare più veloce |
 | Durante un film | **CH +** / **CH −** | Avanti o indietro di 5 minuti |
-| Durante un film | **▲** | Audio e sottotitoli |
+| Durante un film | **▲** | Audio e sottotitoli, anche dimensione, colore e posizione |
 | Durante un film | **Indietro** due volte | Esci. Il punto resta salvato |
 | Durante un film | **Rosso** | Passa a una sorgente più leggera, quando Salotto te lo propone |
 | Canali in diretta | **▲ ▼**, numeri | Cambi canale |

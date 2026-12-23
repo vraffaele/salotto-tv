@@ -45,6 +45,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT |
+| | `substyle.js` | `SubStyle`: aspetto dei sottotitoli (dimensione, colore, sfondo, posizione), per il player e l'anteprima nelle Impostazioni |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
 | | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
@@ -87,6 +88,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `lang`, `autoNext`, `lite` | impostazioni |
+| `subStyle` | aspetto dei sottotitoli: `size`, `color`, `bg`, `pos` |
 | `autoSource`, `autoProfile` | scelta automatica della sorgente: accesa, e cosa preferire (`balanced`/`quality`/`light`) |
 | `lastStream.<id>` | ultima sorgente usata per un titolo; `manual` se scelta a mano |
 | `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |

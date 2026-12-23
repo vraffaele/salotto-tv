@@ -455,7 +455,7 @@ var SetPanels = [
   /* ================= Riproduzione ================= */
   {
     id: 'playback', group: 'App', title: 'Riproduzione', icon: 'play', color: '#f08c00',
-    desc: 'Lingua, scelta della sorgente ed episodi.',
+    desc: 'Lingua, scelta della sorgente, episodi e sottotitoli.',
     LANGS: [{ v: 'ita', label: 'Italiano' }, { v: 'eng', label: 'Inglese' }, { v: 'spa', label: 'Spagnolo' }, { v: 'fre', label: 'Francese' }, { v: 'off', label: 'Nessuna' }],
     summary: function () {
       var l = Store.get('lang', 'ita');
@@ -486,6 +486,19 @@ var SetPanels = [
         key: 'autonext', title: 'Episodio successivo automatico', sub: 'A fine puntata parte la prossima, con un conto alla rovescia.',
         on: Store.get('autoNext', true), onChange: function (on) { Store.set('autoNext', on); }
       }));
+      // anteprima e quattro scelte: insieme stanno nel pannello, così l'anteprima resta sempre in vista
+      var box = h('div', 'sub-demo-box'), demo = h('div', 'sub-demo');
+      demo.appendChild(h('span', 'sub-t', SubStyle.SAMPLE));
+      box.appendChild(demo);
+      body.appendChild(h('div', 'set-label', 'Aspetto dei sottotitoli'));
+      body.appendChild(box);
+      SubStyle.OPTIONS.forEach(function (o) {
+        body.appendChild(SetKit.select({
+          key: 'sub-' + o.key, title: o.title, options: o.values, value: SubStyle.current(o).v,
+          onPick: function (v) { SubStyle.set(o.key, v); SubStyle.apply(demo); }
+        }));
+      });
+      SubStyle.apply(demo);
     }
   },
 
