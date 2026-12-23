@@ -38,6 +38,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
+- TV in diretta: "Aggiorna canali e guida ora" diceva "Canali aggiornati" anche quando la playlist non si scaricava.
+  Ora aspetta l'esito; se non riesce lo dice e restano i canali di prima.
 - Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
   che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
 - **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
