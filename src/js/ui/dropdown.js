@@ -1,11 +1,11 @@
 /* Salotto — menu a tendina sotto un elemento, usabile col telecomando. */
 'use strict';
 
-/* Dropdown.open(anchor, { title, align, items: [{ label, count, selected, sep }], onPick(i) })
+/* Dropdown.open(anchor, { title, align, items: [{ label, count, selected, dim, sep }], onPick(i) })
  * Mentre è aperto le frecce girano solo tra le sue voci; OK sceglie, Indietro chiude.
  * La schermata deve passare i tasti a Dropdown.onKey(e) prima dei propri. */
 var Dropdown = {
-  el: null, anchor: null, prevScope: null, opts: null,
+  el: null, anchor: null, prevScope: null,
 
   isOpen: function () { return !!this.el; },
 
@@ -37,7 +37,7 @@ var Dropdown = {
     void box.offsetWidth;
     box.classList.add('open');
     anchor.classList.add('open');
-    this.el = box; this.anchor = anchor; this.opts = opts;
+    this.el = box; this.anchor = anchor;
     this.prevScope = Nav.scope;
     Nav.setScope(box);
     Nav.focus(focus || Nav.items()[0]);
@@ -47,18 +47,17 @@ var Dropdown = {
     if (!this.el) return;
     var box = this.el, anchor = this.anchor;
     this.el = null;
-    if (box.parentNode) box.parentNode.removeChild(box);
+    removeEl(box);
     anchor.classList.remove('open');
     Nav.setScope(this.prevScope || document.body);
     if (!silent && anchor.offsetParent !== null) Nav.focus(anchor);
-    if (!silent && this.opts && this.opts.onClose) this.opts.onClose();
   },
 
   /* true se il tasto è stato gestito dal menu */
   onKey: function (e) {
     if (!this.el) return false;
     var k = e.keyCode;
-    if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) { this.close(); return true; }
+    if (isBackKey(k)) { this.close(); return true; }
     if (k === KEY.LEFT || k === KEY.RIGHT) return true;   // resta nel menu
     return false;
   }

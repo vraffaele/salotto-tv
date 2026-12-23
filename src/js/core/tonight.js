@@ -34,8 +34,6 @@ var Tonight = {
   /* con "Sorprendimi" niente documentari, programmi per bambini, notizie, reality, soap e talk show */
   SKIP: [99, 10762, 10763, 10764, 10766, 10767],
 
-  time: function (key) { return this.TIMES.filter(function (t) { return t.key === key; })[0] || null; },
-  genre: function (key) { return this.GENRES.filter(function (g) { return g.key === key; })[0] || null; },
   genresFor: function (time) { return this.GENRES.filter(function (g) { return g[time.type]; }); },
   /* ultime risposte, per ritrovarle già a fuoco */
   last: function () { return Store.get('tonight.last', {}); },

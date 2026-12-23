@@ -36,7 +36,7 @@ function reset(o = {}) {
   included = o.included || []; results = o.results;
   store.myServices = JSON.stringify(o.mine || []);
 }
-const t = (k) => Tonight.time(k), g = (k) => Tonight.genre(k);
+const t = (k) => Tonight.TIMES.find((x) => x.key === k), g = (k) => Tonight.GENRES.find((x) => x.key === k);
 const ids = (items) => [...items].map((i) => i.id).sort();
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log('  ✔ ' + name); };

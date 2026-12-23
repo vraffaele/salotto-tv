@@ -132,7 +132,7 @@ Screens.register('settings', {
   onKey: function (e) {
     if (Dropdown.onKey(e)) return true;
     if (Dropdown.isOpen()) return false;
-    var k = e.keyCode, back = k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE;
+    var k = e.keyCode, back = isBackKey(k);
     if (this.inPanel()) {
       if (back || (k === KEY.LEFT && Nav.valid() && !Nav.move('left'))) { this.toSide(); return true; }
       return k === KEY.LEFT;

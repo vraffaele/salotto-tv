@@ -72,8 +72,8 @@ var Lazy = (function () {
   }
   return {
     load: load,
-    img: function (src, cls) {
-      var img = h('img', cls);
+    img: function (src) {
+      var img = h('img');
       if (!src) return img;
       img.setAttribute('data-src', src);
       if (io) io.observe(img); else start(img);

@@ -16,7 +16,15 @@ function makeRow(title, skeleton) {
 }
 function clearSkeleton(row) {
   var sk = row._inner.querySelectorAll('.skeleton');
-  for (var i = 0; i < sk.length; i++) if (sk[i].parentNode) sk[i].parentNode.removeChild(sk[i]);
+  for (var i = 0; i < sk.length; i++) removeEl(sk[i]);
+}
+
+/* barra di avanzamento; frac 0..1. cls: 'card-progress' | 'btn-progress' */
+function progressBar(cls, frac) {
+  var bar = h('div', cls), fill = h('div', cls + '-fill');
+  fill.style.width = Math.round(Math.min(1, frac) * 100) + '%';
+  bar.appendChild(fill);
+  return bar;
 }
 
 function makeCard(o, onEnter) {
@@ -26,11 +34,7 @@ function makeCard(o, onEnter) {
   box.appendChild(h('div', 'card-fallback', o.name || ''));
   if (o.poster) box.appendChild(Lazy.img(o.poster));
   if (o.badge) box.appendChild(h('div', 'card-badge', o.badge));
-  if (o.progress) {
-    var bar = h('div', 'card-progress'), fill = h('div', 'card-progress-fill');
-    fill.style.width = Math.round(Math.min(1, o.progress) * 100) + '%';
-    bar.appendChild(fill); box.appendChild(bar);
-  }
+  if (o.progress) box.appendChild(progressBar('card-progress', o.progress));
   c.appendChild(box);
   c._onEnter = onEnter;
   return c;
@@ -38,10 +42,7 @@ function makeCard(o, onEnter) {
 
 function makeButton(label, onEnter, cls, icon) {
   var b = h('div', 'btn focusable' + (cls ? ' ' + cls : ''));
-  if (icon) {
-    var i = h('span', 'ico ico-' + icon);
-    b.appendChild(i);
-  }
+  if (icon) b.appendChild(h('span', 'ico ico-' + icon));
   b.appendChild(h('span', 'btn-label', label));
   b._onEnter = onEnter;
   return b;
