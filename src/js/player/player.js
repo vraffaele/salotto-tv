@@ -5,7 +5,7 @@
 var Player = {
   av: null, p: null, state: 'idle', time: 0, duration: 0,
   pendingSeek: null, seekStreak: 0, lastSeekAt: 0,
-  menuOpen: false, errorShown: false,
+  menuOpen: false, styleOpen: false, subText: '', errorShown: false,
   audioTracks: [], subs: null,
 
   start: function (p) {
@@ -368,6 +368,10 @@ var Player = {
       if (isBackKey(k)) { this.next.dismissed = true; this.hideNext(); return true; }
     }
     if (this.menuOpen) {
+      if (this.styleOpen) {
+        if (isBackKey(k)) { this.closeStyle(); this.openMenu(); Nav.focus($('m-style-open')); return true; }
+        if (k === KEY.LEFT || k === KEY.RIGHT) { if (Nav.valid()) Nav.current._step(k === KEY.LEFT ? -1 : 1); return true; }
+      }
       if (isBackKey(k) || k === KEY.GREEN || k === KEY.YELLOW) { this.closeMenu(); return true; }
       return false; // frecce e OK li gestisce Nav dentro al menu
     }
@@ -514,7 +518,15 @@ var Player = {
     clearTimeout(this.embTimer);
     this.embTimer = setTimeout(function () { self.setSubText(''); }, Math.max(500, +duration || 3000));
   },
-  setSubText: function (t) { var el = $('p-subs'); el.textContent = t; el.style.display = t ? 'block' : 'none'; },
+  /* tutti i sottotitoli di testo passano da qui; mentre si regola l'aspetto, se nessuno parla si vede una frase di prova */
+  setSubText: function (t) {
+    var el = $('p-subs');
+    this.subText = t;
+    if (this.styleOpen && !t) t = SubStyle.SAMPLE;
+    $('p-subs-t').textContent = t;
+    el.style.display = t ? 'block' : 'none';
+    if (t) SubStyle.apply(el);
+  },
 
   /* ---- menu tracce ---- */
   openMenu: function () {
@@ -528,6 +540,9 @@ var Player = {
       if (self.currentAudio === t.index || (self.currentAudio === undefined && i === 0)) b.classList.add('selected');
       audio.appendChild(b);
     });
+    var look = makeButton('Aspetto dei sottotitoli', function () { self.openStyle(); }, 'menu-item');
+    look.id = 'm-style-open';
+    subs.appendChild(look);
     var opts = [{ key: 'none', label: 'Nessuno' }];
     this.subs.embedded.forEach(function (t) { opts.push({ key: 'emb:' + t.index, label: langName(t.lang) + ' · nel file' }); });
     this.subs.external.forEach(function (s, i) { opts.push({ key: 'ext:' + i, label: langName(s.lang) + ' · ' + s.source }); });
@@ -554,8 +569,40 @@ var Player = {
     }
     if (focusEl) Nav.focus(focusEl); else Nav.first();
   },
+  /* aspetto dei sottotitoli: il menu e i comandi si nascondono, così si vede il risultato sul video */
+  openStyle: function () {
+    var box = $('m-style');
+    box.innerHTML = '';
+    SubStyle.OPTIONS.forEach(function (o) {
+      var b = makeButton(o.title, function () { b._step(1); }, 'menu-item style-item');
+      var val = h('span', 'style-val', SubStyle.current(o).label);
+      b.appendChild(val);
+      b._step = function (dir) {
+        SubStyle.step(o, dir);
+        val.textContent = SubStyle.current(o).label;
+        SubStyle.apply($('p-subs'));
+      };
+      box.appendChild(b);
+    });
+    this.styleOpen = true;
+    $('p-menu').classList.remove('show');
+    $('p-osd').classList.remove('show');
+    $('lv-osd').classList.remove('show');
+    $('screen-player').classList.remove('osd-on');
+    $('p-style').classList.add('show');
+    this.setSubText(this.subText);
+    Nav.setScope($('p-style'));
+    Nav.first();
+  },
+  closeStyle: function () {
+    if (!this.styleOpen) return;
+    this.styleOpen = false;
+    $('p-style').classList.remove('show');
+    this.setSubText(this.subText);
+  },
   closeMenu: function () {
     if (!this.menuOpen) return;
+    this.closeStyle();
     this.menuOpen = false;
     $('p-menu').classList.remove('show');
     Nav.blur();

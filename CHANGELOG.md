@@ -6,6 +6,12 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **Aspetto dei sottotitoli**: dimensione, colore (bianco o giallo), sfondo semitrasparente e posizione. Si regola in
+  *Impostazioni → Riproduzione*, con un'anteprima, o durante un film con **▲ → Aspetto dei sottotitoli**, vedendo subito
+  il risultato. Vale per i sottotitoli esterni e per quelli di testo nel file, non per quelli a immagini (PGS).
+  Se le righe sono troppe il testo si rimpicciolisce, così non esce dallo schermo.
+
 ### Modificato
 - Pulizia interna del codice, senza cambiamenti per chi usa l'app: tolte parti inutilizzate e riunite quelle ripetute.
 
