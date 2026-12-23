@@ -38,6 +38,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
+- Sottotitoli esterni attivati per errore su un video con l'audio già nella lingua preferita, dopo un canale
+  o un film che non l'aveva. Test: `npm run test:player`.
 - Pallino chiaro fisso al centro dello schermo durante i video: era il segnaposto "plugin non disponibile"
   che Chromium disegna sull'elemento `<object>` di AVPlay. Ora l'elemento è invisibile.
 - **Impostazioni bloccate sul server di streaming**: il tasto ▼ rimbalzava tra il campo dell'indirizzo e
