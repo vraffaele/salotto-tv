@@ -256,18 +256,20 @@ var LiveTV = {
     list.forEach(function (c, i) { c.uid = 'c' + c.chno; c.idx = i; self.byId[c.uid] = c; });
   },
 
-  /* Canali: subito dalla copia salvata, poi aggiornati dalla rete se la copia ha più di 12 ore. */
+  /* Canali: subito dalla copia salvata, poi aggiornati dalla rete se la copia ha più di 12 ore.
+   * Con force la Promise restituita segue il download vero: se fallisce è rifiutata, ma i canali già
+   * caricati restano e this.loading continua a darli a chi apre la sezione TV. */
   load: function (force) {
     var self = this, url = this.playlistUrl();
     if (!url) return Promise.reject(new Error('nessuna playlist'));
     if (this.loading && !force) return this.loading;
     var cache = Store.get('tv.cache', null);
     var fresh = cache && cache.url === url && Date.now() - cache.at < 12 * 3600000;
-    if (cache && cache.url === url && !force) {
+    if (cache && cache.url === url && (!force || !this.loaded)) {
       this.setChannels(cache.list);
       this.loaded = true;
       this.restoreEpg();
-      if (fresh) return (this.loading = Promise.resolve(this.channels));
+      if (fresh && !force) return (this.loading = Promise.resolve(this.channels));
     }
     var p = fetchText(url, 30000).then(function (txt) {
       var res = parseM3U(txt);
@@ -279,7 +281,11 @@ var LiveTV = {
       self.emit('channels');
       return self.channels;
     });
-    if (this.loaded) { p.then(null, function (e) { Log.error('tv playlist', e.message); }); return (this.loading = Promise.resolve(this.channels)); }
+    if (this.loaded) {
+      p.then(null, function (e) { Log.error('tv playlist', e.message); });
+      this.loading = Promise.resolve(this.channels);
+      return force ? p : this.loading;
+    }
     this.loading = p.then(null, function (e) { self.loading = null; throw e; });
     return this.loading;
   },

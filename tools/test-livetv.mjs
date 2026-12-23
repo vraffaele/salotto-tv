@@ -17,6 +17,7 @@ vm.runInContext(fs.readFileSync('src/js/core/phonelink.js', 'utf8'), ctx, { file
 const run = (code) => vm.runInContext(code, ctx);
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
+const testAsync = async (name, fn) => { await fn(); n++; console.log('  ✔ ' + name); };
 
 test('M3U: attributi, nomi puliti, numeri e sorgenti di riserva', () => {
   ctx.TXT = [
@@ -124,6 +125,75 @@ test('indirizzi mandati dal telefono', () => {
   assert.deepEqual(s('ecco: https://a.b/x.m3u https://c.d/guide.xml.gz.'), { playlist: 'https://a.b/x.m3u', epg: 'https://c.d/guide.xml.gz' });
   assert.deepEqual(s('https://c.d/epg?id=1'), { playlist: '', epg: 'https://c.d/epg?id=1' });
   assert.deepEqual(s('ciao'), { playlist: '', epg: '' });
+});
+
+/* Prepara LiveTV con una playlist e la rete finta: NET.reply decide l'esito di ogni download. */
+const M3U = (name) => `#EXTM3U\n#EXTINF:-1 tvg-chno="1",${name}\nhttps://x/1.m3u8`;
+const OLD = [{ id: '', name: 'Vecchio', logo: '', group: '', chno: 1, urls: [{ url: 'https://x/0.m3u8', ua: '' }] }];
+const net = { calls: 0, reply: null };
+ctx.fetchText = () => { net.calls++; return net.reply(); };
+ctx.Log = { info() {}, error() {} };
+const fail = () => Promise.reject(new Error('rete assente'));
+const names = () => run('LiveTV.channels.map(function (c) { return c.name; }).join()');
+const setup = (cacheAge) => {
+  for (const k of Object.keys(mem)) delete mem[k];
+  run("LiveTV.setSources('https://x/a.m3u', '')");
+  if (cacheAge !== undefined) ctx.Store.set('tv.cache', { url: 'https://x/a.m3u', at: Date.now() - cacheAge, list: OLD, epg: '' });
+  net.calls = 0;
+};
+const HOUR = 3600000;
+
+await testAsync('aggiornamento manuale fallito: errore vero, canali vecchi ancora usabili, si può riprovare', async () => {
+  for (const opened of [true, false]) {   // sezione TV già aperta, oppure solo la copia salvata
+    setup(HOUR);
+    if (opened) await run('LiveTV.load()');
+    net.reply = fail;
+    await assert.rejects(run('LiveTV.load(true)'), /rete assente/);
+    net.reply = () => Promise.resolve('non è una playlist');
+    await assert.rejects(run('LiveTV.load(true)'), /non contiene canali/);
+    assert.equal(run('LiveTV.loaded'), true);
+    await run('LiveTV.load()');
+    assert.equal(names(), 'Vecchio');
+    net.reply = () => Promise.resolve(M3U('Nuovo'));
+    await run('LiveTV.load(true)');
+    assert.equal(names(), 'Nuovo');
+  }
+});
+
+await testAsync('aggiornamento manuale: aspetta il download, intanto la sezione TV si apre', async () => {
+  setup(HOUR);
+  await run('LiveTV.load()');
+  let answer, done = false;
+  net.reply = () => new Promise((ok) => { answer = ok; });
+  const p = run('LiveTV.load(true)').then(() => { done = true; });
+  await run('LiveTV.load()');
+  assert.equal(done, false, 'nessun successo prima della risposta');
+  assert.equal(names(), 'Vecchio');
+  answer(M3U('Nuovo'));
+  await p;
+  assert.equal(names(), 'Nuovo');
+});
+
+await testAsync('senza force: copia salvata subito, rete solo in sottofondo e solo se è vecchia', async () => {
+  net.reply = fail;
+  setup(HOUR);
+  await run('LiveTV.load()');
+  assert.equal(net.calls, 0);
+  setup(13 * HOUR);
+  await run('LiveTV.load()');
+  assert.equal(net.calls, 1);
+  assert.equal(names(), 'Vecchio');
+});
+
+await testAsync('playlist nuova che non si scarica (apply): errore, poi si può riprovare', async () => {
+  setup();
+  net.reply = fail;
+  await assert.rejects(run('LiveTV.load(true)'), /rete assente/);
+  assert.equal(run('LiveTV.loaded'), false);
+  assert.equal(run('LiveTV.loading'), null);
+  net.reply = () => Promise.resolve(M3U('Nuovo'));
+  await run('LiveTV.load()');
+  assert.equal(names(), 'Nuovo');
 });
 
 console.log(`✔ ${n} test della TV in diretta superati`);

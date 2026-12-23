@@ -436,8 +436,9 @@ var SetPanels = [
       body.appendChild(eg);
       if (LiveTV.configured()) {
         body.appendChild(SetKit.row({ key: 'tvepgnow', title: 'Aggiorna canali e guida ora', onEnter: function () {
+          toast('Aggiorno i canali…');
           LiveTV.load(true).then(function () { LiveTV.loadEpg(true); toast('Canali aggiornati, la guida si aggiorna in sottofondo…'); },
-            function (e) { toast('Errore playlist: ' + e.message, 5000); });
+            function (e) { toast(LiveTV.loaded ? 'Aggiornamento non riuscito, uso l\'elenco precedente' : 'Errore playlist: ' + e.message, 5000); });
         } }));
         body.appendChild(SetKit.danger({ key: 'tvclear', title: 'Togli la playlist', sub: 'La sezione TV resta vuota finché non ne aggiungi un\'altra', onEnter: function () {
           LiveTV.setSources('', '');
