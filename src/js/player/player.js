@@ -15,6 +15,7 @@ var Player = {
     this.p = p; this.time = (p.startAt || 0) * 1000; this.duration = 0; this.state = 'loading';
     this.pendingSeek = null; this.errorShown = false; this.audioTracks = [];
     this.subs = { mode: 'none', cues: [], offset: 0, external: [], embedded: [], activeKey: 'none' };
+    this.wantExternalLang = null;  // la richiesta del video precedente non vale per questo
     this.lastSub = '';
     this.next = { stream: null, prefetched: false, shown: false, dismissed: false };
     $('p-next').classList.remove('show');

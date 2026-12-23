@@ -55,6 +55,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Il 4K HEVC con HDR10/HDR10+ resta. "Tutte" mostra di nuovo ogni sorgente.
 
 ### Corretto
+- Sottotitoli esterni attivati per errore su un video con l'audio già nella lingua preferita, dopo un canale
+  o un film che non l'aveva. Test: `npm run test:player`.
 - **Tastiera invisibile nella ricerca**: si vedeva solo la lettera selezionata. Un pezzo di stile rimasto orfano
   faceva scartare al browser la regola che posiziona la tastiera, che finiva dietro lo sfondo.
   `npm run check` ora segnala graffe spaiate e dichiarazioni fuori posto nel CSS.
