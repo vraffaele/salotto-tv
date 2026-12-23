@@ -18,8 +18,7 @@ var Player = {
     this.wantExternalLang = null;  // la richiesta del video precedente non vale per questo
     this.lastSub = '';
     this.next = { stream: null, prefetched: false, shown: false, dismissed: false };
-    $('p-next').classList.remove('show');
-    $('screen-player').classList.remove('next-on');
+    this.hideNext();
     this.hidePauseInfo();
     this.stalls = []; this.stallTimer = null; this.startedAt = 0;
     $('p-stall').classList.remove('show');
@@ -106,7 +105,7 @@ var Player = {
     clearTimeout(this.startTimer); clearTimeout(this.stallTimer);
     $('p-stall').classList.remove('show');
     this.hidePauseInfo();
-    $('p-next').classList.remove('show');
+    this.hideNext();
     if (this.av) {
       try { this.av.stop(); } catch (e) {}
       try { this.av.close(); } catch (e) {}
@@ -205,7 +204,7 @@ var Player = {
     if (!p || this.state !== 'paused' || this.menuOpen) return;
     var art = artFor(p.meta || {});
     setTitle($('pp-title'), p.meta.name, art.logo, 'pp-name');
-    $('pp-sub').textContent = p.video ? epLabel(p.video) + '  ' + (p.video.title || p.video.name || '') : (p.meta.releaseInfo || '');
+    $('pp-sub').textContent = p.video ? epTitle(p.video) : (p.meta.releaseInfo || '');
     $('pp-desc').textContent = (p.video && (p.video.overview || p.video.description)) || p.meta.description || '';
     $('p-pause').classList.add('show');
     $('screen-player').classList.add('pause-on');
@@ -216,6 +215,7 @@ var Player = {
   pauseInfoVisible: function () { return $('p-pause').classList.contains('show'); },
 
   /* ---- prossimo episodio ---- */
+  hideNext: function () { $('p-next').classList.remove('show'); $('screen-player').classList.remove('next-on'); },
   checkNext: function () {
     var p = this.p, n = this.next, self = this;
     if (!p || !p.nextVideo || !this.duration || !Store.get('autoNext', true)) return;
@@ -223,11 +223,13 @@ var Player = {
     if (!n.prefetched && remain < 120) {
       n.prefetched = true;
       var want = p.stream || {}, found = null, all = [];
-      var ready = function (f) {
+      var ready = function (s, f) {
         // per i torrent il server sceglie il file dell'episodio e riceve i tracker prima di partire
-        (StreamServer.isHttp(f.s) ? Promise.resolve() : StreamServer.prepare(f.s, p.nextVideo)).then(function () {
+        StreamServer.prepare(s, p.nextVideo).then(function () {
           if (self.p !== p) return;
-          n.stream = { url: StreamServer.playUrl(f.s), addon: f.addon, name: f.name, binge: f.binge, key: f.key, manual: !!(found && want.manual) };
+          n.stream = AutoPick.ref(f);
+          n.stream.url = StreamServer.playUrl(s);
+          n.stream.manual = !!(found && want.manual);
           Log.info('prossimo episodio pronto', f.name);
         });
       };
@@ -239,17 +241,17 @@ var Player = {
           all.push({ s: s, _f: d });
           var bg = s.behaviorHints && s.behaviorHints.bingeGroup;
           if ((want.binge && bg === want.binge) || (!want.binge && addon.manifest.id === want.addon && (s.name || '') === want.name)) {
-            found = { s: s, addon: d.addon, name: d.name, binge: d.binge || null, key: d.key };
+            found = d;
+            ready(s, d);
           }
         });
-        if (found) ready(found);
       }).then(function () {
         // la stessa sorgente non c'è per il prossimo episodio: ne sceglie una Salotto
         if (self.p !== p || found || !p.auto) return;
         var sel = StreamFilter.load(), ctx = AutoPick.context({ meta: p.meta, video: p.nextVideo }, null);
         var b = AutoPick.best(all.filter(function (x) { return StreamFilter.matches(x._f, sel); }), ctx,
           function (f) { return AutoPlay.hasFailed(f); });
-        if (b) ready({ s: b.s, addon: b._f.addon, name: b._f.name, binge: b._f.binge || null, key: b._f.key });
+        if (b) ready(b.s, b._f);
       });
     }
     if (n.stream && !n.dismissed && remain <= 25 && remain > 0) {
@@ -258,7 +260,7 @@ var Player = {
         var v = p.nextVideo, art = artFor(p.meta);
         var th = $('pn-thumb'); th.innerHTML = '';
         th.appendChild(Lazy.img(v.thumbnail || art.bg));
-        $('pn-title').textContent = epLabel(v) + '  ' + (v.title || v.name || '');
+        $('pn-title').textContent = epTitle(v);
         $('p-next').classList.add('show');
         $('screen-player').classList.add('next-on');
       }
@@ -274,7 +276,7 @@ var Player = {
     var v = p.nextVideo;
     var np = {
       url: n.stream.url, title: p.meta.name,
-      subtitle: epLabel(v) + '  ' + (v.title || v.name || ''),
+      subtitle: epTitle(v),
       meta: p.meta, video: v, type: p.type, videoId: v.id, startAt: 0,
       nextVideo: nextEpisode(p.meta, v), stream: n.stream
     };
@@ -363,10 +365,10 @@ var Player = {
     }
     if ($('p-next').classList.contains('show')) {
       if (k === KEY.ENTER) { this.playNext(); return true; }
-      if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) { this.next.dismissed = true; $('p-next').classList.remove('show'); $('screen-player').classList.remove('next-on'); return true; }
+      if (isBackKey(k)) { this.next.dismissed = true; this.hideNext(); return true; }
     }
     if (this.menuOpen) {
-      if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE || k === KEY.GREEN || k === KEY.YELLOW) { this.closeMenu(); return true; }
+      if (isBackKey(k) || k === KEY.GREEN || k === KEY.YELLOW) { this.closeMenu(); return true; }
       return false; // frecce e OK li gestisce Nav dentro al menu
     }
     switch (k) {

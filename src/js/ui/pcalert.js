@@ -149,7 +149,7 @@ var PcAlert = {
   onKey: function (e) {
     if (!this.isOpen()) return false;
     var k = e.keyCode;
-    if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE) this.close();
+    if (isBackKey(k)) this.close();
     else if (k === KEY.LEFT) Nav.move('left');
     else if (k === KEY.RIGHT) Nav.move('right');
     else if (k === KEY.ENTER && Nav.current && Nav.current._onEnter) Nav.current._onEnter();

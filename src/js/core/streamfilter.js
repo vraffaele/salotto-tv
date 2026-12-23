@@ -41,13 +41,12 @@ function streamTags(txt) {
   return t;
 }
 
-/* Gruppi di filtri. Ogni opzione ha un test su "f", le caratteristiche di una sorgente:
- * streamInfo(...) più addon (id), addonName e kind ('http' | 'torrent' | 'altro').
- * La prima opzione di ogni gruppo è "tutte" e non filtra. */
 /* Sorgenti che questo TV (Samsung 2018) riproduce: niente AV1, niente audio solo DTS/TrueHD,
  * niente "solo Dolby Vision" (colori sbagliati). Il 4K HEVC con HDR10/HDR10+ resta. */
 function streamCompatible(f) { return !f.av1 && !f.badAudio && !(f.dv && !f.hdr); }
 
+/* Gruppi di filtri. Ogni opzione ha un test su "f", le caratteristiche di una sorgente (AutoPick.describe).
+ * "Tutte" non è tra le opzioni: la aggiunge la barra dei filtri e corrisponde a nessuna scelta. */
 var STREAM_FILTERS = [
   { id: 'compat', label: 'Per questo TV', options: [
     { id: 'tv', label: 'Solo compatibili', test: streamCompatible },

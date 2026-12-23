@@ -34,7 +34,6 @@ html.playing, html.playing body, body.playing, body.playing #app { background: t
 .chips { min-height: 44px; }
 
 .ico { display: inline-block; vertical-align: middle; width: 28px; height: 28px; background-size: contain; background-repeat: no-repeat; background-position: center; margin-right: 14px; }
-.ico.big { width: 40px; height: 40px; }
 .ico-play { background-image: url(../img/play.png); width: 24px; height: 24px; }
 .ico-search { background-image: url(../img/search.png); }
 .ico-gear { background-image: url(../img/gear.png); }
@@ -87,15 +86,11 @@ body.playing .clock { display: none; }
     linear-gradient(90deg, #07080c 0%, rgba(7,8,12,0.88) 28%, rgba(7,8,12,0.35) 58%, rgba(7,8,12,0) 80%),
     linear-gradient(0deg, #07080c 0%, #07080c 33%, rgba(7,8,12,0.6) 52%, rgba(7,8,12,0) 72%); }
 
-.nav { position: absolute; left: 0; top: 0; right: 0; height: 130px; padding: 38px 90px 0; display: -webkit-box; display: flex; align-items: center; z-index: 5; }
+.nav { position: absolute; left: 0; top: 0; right: 0; height: 130px; padding: 38px 230px 0 90px; display: -webkit-box; display: flex; align-items: center; z-index: 5; }
 .brand { display: -webkit-box; display: flex; align-items: center; margin-right: 56px; }
 .brand-mark { width: 60px; height: 48px; margin-right: 16px; }
 .brand-word { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.5px; }
-.tabs { display: -webkit-box; display: flex; }
-.tab { display: -webkit-box; display: flex; align-items: center; height: 60px; padding: 0 28px; border-radius: 30px; margin-right: 14px; font-family: 'Outfit', sans-serif;
-  font-size: 26px; font-weight: 500; color: #c9cfdb; background: rgba(255,255,255,0.08); -webkit-transition: -webkit-transform .18s; transition: transform .18s; }
-.tab .ico { width: 24px; height: 24px; margin-right: 12px; opacity: .85; }
-.tab.focused { background: #fff; color: #0b0d12; -webkit-transform: scale(1.06); transform: scale(1.06); }
+.tabs { position: relative; display: -webkit-box; display: flex; }
 
 .hero-info { position: absolute; left: 90px; top: 168px; width: 1000px; z-index: 3;
   -webkit-transition: opacity .14s ease, -webkit-transform .14s ease; transition: opacity .14s ease, transform .14s ease; }
@@ -108,7 +103,7 @@ body.playing .clock { display: none; }
 .h-desc { font-size: 25px; line-height: 38px; color: #d3d8e3; width: 880px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 .home-rows, .search-rows { position: absolute; left: 0; right: 0; top: 600px; bottom: 0; overflow: hidden; z-index: 4; }
-.search-rows { top: 280px; }
+.search-rows { top: 50px; left: 700px; }
 .rows-inner { -webkit-transition: -webkit-transform 0.42s cubic-bezier(.2,.8,.2,1); transition: transform 0.42s cubic-bezier(.2,.8,.2,1); }
 .row { padding-bottom: 20px; }
 .row-title { font-family: 'Outfit', sans-serif; font-size: 30px; font-weight: 700; padding: 0 90px 4px; color: #fff; opacity: .55;
@@ -140,8 +135,6 @@ body.playing .clock { display: none; }
 @keyframes shimmer { from { transform: translate3d(-200px,0,0); } to { transform: translate3d(200px,0,0); } }
 
 /* ---------- tiles delle sezioni ---------- */
-.nav { padding-right: 230px; }
-.tabs { position: relative; }
 .tile { position: relative; height: 62px; line-height: 62px; padding: 0 30px; margin-right: 6px; border-radius: 16px; font-family: 'Outfit', sans-serif;
   font-size: 28px; font-weight: 700; color: rgba(255,255,255,0.55); -webkit-transition: -webkit-transform .18s, color .2s; transition: transform .18s, color .2s; }
 .tile.selected { color: #fff; }
@@ -178,8 +171,7 @@ body.playing .clock { display: none; }
   -webkit-transition: -webkit-transform .12s; transition: transform .12s; }
 .key.wide { width: 182px; font-size: 23px; font-weight: 600; }
 .key.focused { background: #fff; color: #0b0d12; -webkit-transform: scale(1.12); transform: scale(1.12); box-shadow: 0 12px 30px rgba(0,0,0,0.5); position: relative; z-index: 2; }
-.search-status { margin-top: 18px; color: #8f98ab; font-size: 22px; min-height: 30px; }
-.search-rows { top: 50px !important; left: 700px !important; }
+.search-status { margin: 26px 10px 0; color: #9aa3b5; font-size: 24px; min-height: 30px; }
 .search-rows .row-title { padding: 0 40px 4px; }
 .search-rows .row-inner { padding: 0 40px; }
 
@@ -200,10 +192,9 @@ body.playing .clock { display: none; }
 .qr-status { color: #8f98ab; font-size: 22px; min-height: 30px; }
 .qr-code.big { font-size: 92px; margin: 26px 0 10px; }
 
-/* ================= CERCA (vecchio) ================= */
+/* ---------- sfondo di Cerca ---------- */
 .search-bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
   background: radial-gradient(ellipse at 15% 0%, rgba(229,9,20,0.22) 0%, rgba(7,8,12,0) 55%), #07080c; }
-.search-status { margin: 26px 10px 0; color: #9aa3b5; font-size: 24px; }
 
 /* ================= SCHEDA ================= */
 .kb-wrap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }

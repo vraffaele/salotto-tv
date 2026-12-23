@@ -116,7 +116,7 @@ var Addons = {
   homeCatalogs: function (section) {
     var out = [], self = this;
     var want = { movie: ['movie'], series: ['series'], tv: ['tv', 'channel'] }[section || 'all'] || null;
-    this.ordered(true).forEach(function (a) {
+    this.ordered().forEach(function (a) {
       if (isCinemeta(a) && out.length) return;   // Cinemeta solo se nessun altro addon ha cataloghi
       (a.manifest.catalogs || []).forEach(function (c) {
         if (self.catalogExtras(c).required.length) return;
@@ -129,7 +129,7 @@ var Addons = {
   },
   searchCatalogs: function () {
     var out = [], self = this;
-    this.ordered(true).forEach(function (a) {
+    this.ordered().forEach(function (a) {
       if (isCinemeta(a) && out.length) return;
       (a.manifest.catalogs || []).forEach(function (c) {
         var ex = self.catalogExtras(c);
@@ -142,10 +142,8 @@ var Addons = {
     return out;
   },
   /* altri addon prima, Cinemeta in coda (fa da riserva) */
-  ordered: function (cinemetaLast) {
-    var others = this.list.filter(function (a) { return !isCinemeta(a); });
-    var c = this.list.filter(isCinemeta);
-    return cinemetaLast ? others.concat(c) : c.concat(others);
+  ordered: function () {
+    return this.list.filter(function (a) { return !isCinemeta(a); }).concat(this.list.filter(isCinemeta));
   },
   _cache: {},
   catalog: function (a, type, id, extra) {
@@ -153,12 +151,13 @@ var Addons = {
     if (c && Date.now() - c.t < 20 * 60 * 1000) return Promise.resolve(c.metas);
     return fetchJSON(url).then(function (r) {
       var metas = (r && r.metas) || [];
+      metas.forEach(function (m) { m.type = m.type || type; });
       self._cache[url] = { t: Date.now(), metas: metas };
       return metas;
     });
   },
   meta: function (type, id) {
-    var cands = this.ordered(true).filter(function (a) { return Addons.supports(a, 'meta', type, id); });
+    var cands = this.ordered().filter(function (a) { return Addons.supports(a, 'meta', type, id); });
     var i = 0;
     function next() {
       if (i >= cands.length) return Promise.resolve(null);

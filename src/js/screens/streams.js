@@ -31,7 +31,7 @@ Screens.register('streams', {
     StreamFilter.resetAddons();
     this.sel = StreamFilter.load();
     this.buildBar();
-    $('s-status').innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Cerco le sorgenti…';
+    $('s-status').innerHTML = DOTS + 'Cerco le sorgenti…';
     StreamServer.probe(15000);   // aggiorna l'avviso "PC spento" sulle sorgenti torrent
     var last = this.last = Store.get('lastStream.' + p.meta.id, null);
     if (p.auto) AutoPlay.open(this);
@@ -253,8 +253,7 @@ Screens.register('streams', {
   },
   renderStatus: function (shown, shownBad) {
     var status = $('s-status'), bads = this.total - this.playable, active = StreamFilter.activeCount(this.sel);
-    status.innerHTML = '';
-    if (!this.done) { var d = h('span', 'dots'); d.innerHTML = '<i></i><i></i><i></i>'; status.appendChild(d); status.appendChild(document.createTextNode(' ')); }
+    status.innerHTML = this.done ? '' : DOTS;
     var txt;
     if (!this.playable) txt = this.done ? 'Nessuna sorgente riproducibile' : 'Cerco…';
     else if (active) txt = shown + ' di ' + this.playable + ' sorgenti pronte';
@@ -297,14 +296,14 @@ Screens.register('streams', {
     it.appendChild(left); it.appendChild(right);
     /* auto: l'ha scelta Salotto, quindi il player può passare da solo a un'altra */
     function play(auto) {
-      var used = { addon: f.addon, name: f.name, binge: f.binge || null, key: f.key };
+      var used = AutoPick.ref(f);
       // quello che si sceglie a mano vale anche per i prossimi episodi
       used.manual = !auto || !!(self.last && self.last.manual && AutoPick.sameAsLast(f, self.last));
       self.last = { addon: used.addon, name: used.name, binge: used.binge, manual: used.manual };
       Store.set('lastStream.' + p.meta.id, self.last);
       Screens.push('player', {
         url: StreamServer.playUrl(s), title: p.meta.name,
-        subtitle: p.video ? epLabel(p.video) + '  ' + (p.video.title || p.video.name || '') : (p.meta.releaseInfo || ''),
+        subtitle: p.video ? epTitle(p.video) : (p.meta.releaseInfo || ''),
         meta: p.meta, video: p.video, type: p.type, videoId: p.videoId, startAt: p.startAt || 0,
         nextVideo: p.video ? nextEpisode(p.meta, p.video) : null,
         stream: used, auto: auto ? AutoPlay.hooks(self, it) : null

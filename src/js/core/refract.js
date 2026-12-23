@@ -222,7 +222,7 @@ var Refract = {
         return ((r && r.data) || []).filter(function (it) { return it.ids && it.ids.imdb; }).map(function (it) {
           return {
             id: it.ids.imdb, type: it.type === 'show' ? 'series' : 'movie',
-            name: it.title || it.original_title || '', year: it.year
+            name: it.title || it.original_title || ''
           };
         });
       });

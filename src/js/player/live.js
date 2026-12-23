@@ -9,7 +9,6 @@ var Live = {
     if (!ch) return;
     var s = Screens.top();
     if (s && s.name === 'player') { this.tune(ch, 0); return; }
-    this.pending = ch;
     Screens.push('player', { live: true, channel: ch });
   },
   tune: function (ch, src) {
@@ -159,11 +158,11 @@ var Live = {
     var k = e.keyCode;
     if (k >= 48 && k <= 57) { this.pressDigit(String(k - 48)); return true; }
     if (this.dial && k === KEY.ENTER) { this.commitDial(); return true; }
-    if (this.dial && (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE)) {
+    if (this.dial && isBackKey(k)) {
       this.dial = ''; clearTimeout(this.dialTimer); $('lv-dial').classList.remove('show'); return true;
     }
     if (this.listOpen) {
-      if (k === KEY.BACK || k === KEY.ESC || k === KEY.BACKSPACE || k === KEY.CH_LIST || k === KEY.RIGHT) { this.closeList(); return true; }
+      if (isBackKey(k) || k === KEY.CH_LIST || k === KEY.RIGHT) { this.closeList(); return true; }
       if (k === KEY.CH_UP) { Nav.move('up'); return true; }
       if (k === KEY.CH_DOWN) { Nav.move('down'); return true; }
       return false;   // frecce e OK li gestisce Nav dentro all'elenco

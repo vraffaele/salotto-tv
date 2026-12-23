@@ -63,14 +63,10 @@ Screens.register('search', {
     inner.appendChild(row);
     return promise.then(function (metas) {
       clearSkeleton(row);
-      if (!metas.length) { if (row.parentNode) row.parentNode.removeChild(row); return 0; }
-      metas.slice(0, 40).forEach(function (m) {
-        row._inner.appendChild(makeCard({ name: m.name, poster: m.poster || artFor(m).poster }, function () {
-          Screens.push('detail', { type: m.type, id: m.id, preview: m });
-        }));
-      });
+      if (!metas.length) { removeEl(row); return 0; }
+      metas.slice(0, 40).forEach(function (m) { row._inner.appendChild(titleCard(m)); });
       return metas.length;
-    }, function (e) { Log.error('ricerca', title, e.message); if (row.parentNode) row.parentNode.removeChild(row); return 0; });
+    }, function (e) { Log.error('ricerca', title, e.message); removeEl(row); return 0; });
   },
   /* prima di scrivere: suggerimenti dai cataloghi più popolari */
   suggest: function () {
@@ -78,11 +74,9 @@ Screens.register('search', {
     this.suggested = true;
     this.token = {};
     $('search-status').textContent = 'Più visti del momento';
-    var picks = [], cats = Addons.homeCatalogs('movie').slice(0, 1).concat(Addons.homeCatalogs('series').slice(0, 1));
+    var cats = Addons.homeCatalogs('movie').slice(0, 1).concat(Addons.homeCatalogs('series').slice(0, 1));
     cats.forEach(function (c) {
-      picks.push(self.addRow(inner, c.title + ' · ' + typeLabel(c.type), Addons.catalog(c.addon, c.type, c.id).then(function (ms) {
-        ms.forEach(function (m) { m.type = m.type || c.type; }); return ms;
-      })));
+      self.addRow(inner, c.title + ' · ' + typeLabel(c.type), Addons.catalog(c.addon, c.type, c.id));
     });
   },
   run: function (q) {
@@ -91,11 +85,10 @@ Screens.register('search', {
     q = q.trim();
     var cats = Addons.searchCatalogs(), found = 0, pending = cats.length;
     if (!cats.length) { status.textContent = 'Nessun addon installato supporta la ricerca.'; return; }
-    status.innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Cerco “' + q.replace(/[<>&]/g, '') + '”…';
+    status.innerHTML = DOTS + 'Cerco “' + q.replace(/[<>&]/g, '') + '”…';
     cats.forEach(function (c) {
       self.addRow(inner, c.title, Addons.catalog(c.addon, c.type, c.id, 'search=' + encodeURIComponent(q)).then(function (ms) {
-        if (self.token !== token) return [];
-        ms.forEach(function (m) { m.type = m.type || c.type; }); return ms;
+        return self.token === token ? ms : [];
       })).then(function (n) {
         if (self.token !== token) return;
         found += n;
