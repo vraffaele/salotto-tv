@@ -11,11 +11,12 @@
   "scripts": {
     "lint": "eslint .",
     "check": "node tools/check.mjs",
-    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:player",
+    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:search && npm run test:player",
     "serve": "node tools/serve.mjs",
     "test:tv": "node tools/test-livetv.mjs",
     "test:tonight": "node tools/test-tonight.mjs",
     "test:auto": "node tools/test-autopick.mjs",
+    "test:search": "node tools/test-search.mjs",
     "test:player": "node tools/test-player.mjs"
   },
   "devDependencies": {
