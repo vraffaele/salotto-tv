@@ -6,6 +6,16 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **Cronologia delle ricerche**: in *Cerca*, col campo vuoto, compaiono le ultime 8 ricerche. **OK** ne rifà una,
+  il tasto **ROSSO** la toglie, *Cancella tutto* svuota l'elenco. Una ricerca si salva quando si apre un suo
+  risultato e resta solo sul TV. Test: `npm run test:search`.
+
+### Corretto
+- La ricerca mostra sempre anche i risultati di Cinemeta, dopo quelli degli altri addon e senza ripetere gli stessi titoli.
+  Prima mancavano se un altro addon aveva la sua ricerca.
+- Un addon lento non tiene più lontani i risultati degli altri: la sua riga compare quando risponde.
+
 ### Modificato
 - Pulizia interna del codice, senza cambiamenti per chi usa l'app: tolte parti inutilizzate e riunite quelle ripetute.
 
