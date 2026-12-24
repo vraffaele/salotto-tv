@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const store = {};
 const ctx = vm.createContext({
   Store: { get: (k, d) => (k in store ? JSON.parse(store[k]) : d), set: (k, v) => { store[k] = JSON.stringify(v); } },
-  Progress: { all: () => ctx.progress }, progress: {},
+  Progress: { all: () => ctx.progress }, progress: {}, Seen: { mine: () => ({}) },
   Log: { info() {}, error() {} }, fetchJSON() {}, localStorage: {},
   artFor: (m) => ({ logo: 'metahub/' + m.id })
 });

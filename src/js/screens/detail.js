@@ -36,7 +36,7 @@ Screens.register('detail', {
     bg.classList.add('run');
   },
   render: function (meta, prevKey) {
-    var self = this, art = artFor(meta);
+    var art = artFor(meta);
     this.meta = meta;
     this.setBg(art.bg);
     setTitle($('d-title'), meta.name, art.logo, 'd-name');
@@ -48,9 +48,12 @@ Screens.register('detail', {
     if (cast.length) cred.push('Con ' + cast.slice(0, 4).join(', '));
     if (dir.length) cred.push('Regia di ' + [].concat(dir).slice(0, 2).join(', '));
     $('d-credits').textContent = cred.join('   ·   ');
-
-    var actions = $('d-actions'); actions.innerHTML = '';
-    var last = Progress.lastForMeta(meta.id), first = null;
+    this.renderActions(meta, prevKey);
+  },
+  /* I pulsanti e, la prima volta, gli episodi. onlyActions: dopo una spunta a mano, il fuoco resta dov'è */
+  renderActions: function (meta, prevKey, onlyActions) {
+    var self = this, actions = $('d-actions'); actions.innerHTML = '';
+    var last = Progress.lastForMeta(meta.id), first = null, target = null, startAt = 0;
     function act(b, key) {
       b.setAttribute('data-k', key);
       b._onFocus = function () { self.el.classList.remove('eps'); };
@@ -59,18 +62,20 @@ Screens.register('detail', {
     }
 
     if (hasEpisodes(meta)) {
-      var vids = sortedVideos(meta), target = null, startAt = 0, tdur = 0;
-      if (last) {
-        var lv = vids.filter(function (v) { return v.id === last.videoId; })[0];
-        if (lv) { if (last.finished) target = nextEpisode(meta, lv); else { target = lv; startAt = last.time; tdur = last.duration; } }
+      var next = Seen.next(meta), tdur = next.duration;
+      target = next.video; startAt = next.startAt;
+      if (last && (onlyActions || last.next)) {
+        // in pari con le uscite: in "Continua a guardare" resta l'ultimo episodio visto
+        var shown = next.state === 'wait' ? this.lastSeen(meta) || target : target;
+        Progress.setNext(meta.id, epLabel(shown), next.state);
+        last = Progress.lastForMeta(meta.id);
       }
-      if (!target) target = vids.filter(function (v) { return (v.season || 0) > 0 && !isFuture(v); })[0] || vids[0];
       if (target) {
         first = act(makeButton((startAt ? 'Riprendi ' : 'Guarda ') + epLabel(target), function () { self.openStreams(target, startAt); }, 'primary', 'play'), 'main');
         if (startAt && tdur) first.appendChild(progressBar('btn-progress', startAt / tdur));
       }
       $('d-series').style.display = '';
-      this.renderSeasons(meta, target, prevKey);
+      if (!onlyActions) this.renderSeasons(meta, target, prevKey);
     } else {
       $('d-series').style.display = 'none';
       var vid = (meta.behaviorHints && meta.behaviorHints.defaultVideoId) ||
@@ -83,6 +88,12 @@ Screens.register('detail', {
       } else {
         first = act(makeButton('Guarda ora', function () { self.openStreams(null, 0, vid); }, 'primary', 'play'), 'main');
       }
+      var seen = Seen.has(meta.id, vid);
+      act(makeButton(seen ? 'Segna come non visto' : 'Segna come visto', function () {
+        Seen.mark(meta.id, [vid], !seen);   // solo sul TV: i film non vanno mai su Refract
+        toast(seen ? 'Segnato come non visto' : '✓  Segnato come visto');
+        self.renderActions(meta, 'seen', true);
+      }), 'seen');
     }
     if (first && AutoPick.enabled()) {
       act(makeButton('Scegli la sorgente', function () {
@@ -90,7 +101,7 @@ Screens.register('detail', {
         else self.openStreams(null, prog && !prog.finished ? prog.time : 0, vid, true);
       }), 'pick');
     }
-    if (last && !last.hidden && (last.isSeries || !last.finished)) {
+    if (last && Progress.inContinue(last)) {
       var hide = act(makeButton('Togli da Continua', function () {
         Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); removeEl(hide); Nav.focus(first);
       }), 'hide');
@@ -101,6 +112,7 @@ Screens.register('detail', {
       if (self.meta === meta && Screens.top() === self) Addons.askStreams(meta.type, target ? target.id : vid);
     }, 500);
     this.addServices(meta, first);
+    if (onlyActions && !prevKey) return;
     if (prevKey) {
       var again = this.el.querySelector('[data-k="' + prevKey + '"]');
       if (again) { Nav.focus(again); return; }
@@ -130,6 +142,60 @@ Screens.register('detail', {
       if (focusIt) Nav.focus(btns[0]);
     });
   },
+  /* l'ultimo episodio uscito e visto, speciali esclusi */
+  lastSeen: function (meta) {
+    return sortedVideos(meta).filter(function (v) { return v.season > 0 && Seen.has(meta.id, v.id); }).pop();
+  },
+
+  /* ---------- spunte a mano: tasto ROSSO su un episodio o su una stagione ---------- */
+  onKey: function (e) {
+    var cur = Nav.current;
+    if (Dropdown.isOpen()) {
+      if (e.keyCode === KEY.RED) { if (Nav.valid()) cur._onEnter(); return true; }   // ROSSO due volte: segna questo
+      return Dropdown.onKey(e);
+    }
+    if (e.keyCode !== KEY.RED || !Nav.valid() || !(cur._video || cur._season !== undefined)) return false;
+    this.openSeenMenu(cur);
+    return true;
+  },
+  hide: function () { Dropdown.close(true); },
+  leave: function () { Dropdown.close(true); },
+  openSeenMenu: function (el) {
+    var self = this, meta = this.meta, v = el._video, season = v ? v.season || 0 : el._season, items = [];
+    function unseen(list) { return list.filter(function (x) { return !Seen.has(meta.id, x.id); }); }
+    function add(label, list, on, count) { items.push({ label: label, count: count, list: list, on: on }); }
+    var all = Seen.season(meta, season), left = unseen(all);
+    if (v) {
+      var on = !Seen.has(meta.id, v.id), before = unseen(Seen.upTo(meta, v));
+      add(on ? 'Segna come visto' : 'Segna come non visto', [v], on);
+      if (before.length > (on ? 1 : 0)) add('Segna come visti fino a questo', before, true, before.length);
+    }
+    var name = season ? 'tutta la stagione' : 'tutti gli speciali', end = season ? 'a' : 'i';
+    if (left.length) add('Segna ' + name + ' come vist' + end, left, true, left.length);
+    if (all.length && (v ? !left.length : left.length < all.length)) {
+      add('Segna ' + name + ' come non vist' + end, all, false, all.length - left.length);
+    }
+    if (!items.length) return;   // stagione non ancora uscita
+    Dropdown.open(el, {
+      title: v ? epLabel(v) || 'Episodio' : season ? 'Stagione ' + season : 'Speciali', items: items,
+      onPick: function (i) { self.markEpisodes(meta, items[i].list, items[i].on); }
+    });
+  },
+  markEpisodes: function (meta, videos, on) {
+    var ids = Seen.mark(meta.id, videos.map(function (v) { return v.id; }), on), n = ids.length;
+    toast((on ? '✓  ' : '') + (n === 1 ? 'Segnato come ' : 'Segnati ' + n + ' episodi come ') + (on ? '' : 'non ') + (n === 1 ? 'visto' : 'visti'));
+    this.renderActions(meta, null, true);
+    var eps = $('d-episodes').children;
+    for (var i = 0; i < eps.length; i++) this.paintEpisode(meta, eps[i]);
+    Refract.sync(meta, videos.filter(function (v) { return ids.indexOf(v.id) >= 0; }), on);
+  },
+  /* spunta e avanzamento sulla miniatura */
+  paintEpisode: function (meta, it) {
+    var v = it._video, thumb = it.firstChild, prog = Progress.get(v.id);
+    removeEl(thumb.querySelector('.ep-done')); removeEl(thumb.querySelector('.card-progress'));
+    if (Seen.has(meta.id, v.id)) thumb.appendChild(h('div', 'ep-done', '✓'));
+    if (prog && !prog.finished && prog.time) thumb.appendChild(progressBar('card-progress', prog.time / Math.max(1, prog.duration)));
+  },
   renderSeasons: function (meta, target, prevKey) {
     var self = this, box = $('d-seasons');
     box.innerHTML = '';
@@ -145,6 +211,7 @@ Screens.register('detail', {
     seasons.forEach(function (s) {
       var b = makeButton(s === 0 ? 'Speciali' : 'Stagione ' + s, null, 'season');
       b.setAttribute('data-k', 'season:' + s);
+      b._season = s;
       b._onFocus = function () { self.el.classList.add('eps'); if (self.season !== s) self.renderEpisodes(meta, s); };
       b._onEnter = function () { var e = $('d-episodes').querySelector('.focusable'); if (e) Nav.focus(e); };
       box.appendChild(b);
@@ -161,23 +228,26 @@ Screens.register('detail', {
     var btns = $('d-seasons').children;
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('selected', btns[i].getAttribute('data-k') === 'season:' + season);
     sortedVideos(meta).filter(function (v) { return (v.season || 0) === season; }).forEach(function (v) {
-      var prog = Progress.get(v.id), future = isFuture(v);
+      var future = isFuture(v);
       var it = h('div', 'ep focusable' + (future ? ' disabled' : ''));
       it.setAttribute('data-k', 'ep:' + v.id);
+      it._video = v;
       var thumb = h('div', 'ep-thumb');
       thumb.appendChild(Lazy.img(v.thumbnail || art.bg));
       thumb.appendChild(h('div', 'ep-num', v.episode !== undefined ? String(v.episode) : ''));
-      if (prog && prog.finished) thumb.appendChild(h('div', 'ep-done', '✓'));
-      if (prog && !prog.finished) thumb.appendChild(progressBar('card-progress', prog.time / Math.max(1, prog.duration)));
       if (future) thumb.appendChild(h('div', 'ep-soon', 'In arrivo'));
       it.appendChild(thumb);
+      self.paintEpisode(meta, it);
       it.appendChild(h('div', 'ep-title', v.title || v.name || ('Episodio ' + v.episode)));
       var date = '';
       if (v.released) { try { date = new Date(v.released).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {} }
       it.appendChild(h('div', 'ep-date', date));
       it.appendChild(h('div', 'ep-desc', v.overview || v.description || ''));
       it._onFocus = function () { self.el.classList.add('eps'); };
-      it._onEnter = function () { self.openStreams(v, prog && !prog.finished ? prog.time : 0); };
+      it._onEnter = function () {
+        var prog = Progress.get(v.id);
+        self.openStreams(v, prog && !prog.finished ? prog.time : 0);
+      };
       box.appendChild(it);
       if (target && target.id === v.id) box._last = it;  // scendendo, si arriva sull'episodio da guardare
     });

@@ -5,8 +5,9 @@
  * API pubblica: https://getrefract.app/developers
  * - Accesso "device code" (RFC 8628): il TV mostra un codice, lo approvi su getrefract.app/device.
  * - A fine visione (>= 90 %) segna l'episodio come visto.
+ * - Gli episodi segnati a mano sul TV passano da una coda, uno alla volta: l'API non ha scritture multiple.
  * - In pausa / all'uscita salva il punto di ripresa dell'episodio, così lo vedi anche sulle altre app.
- * - I FILM NON vengono mai scritti su Refract, solo le serie (per i film si presume un altro diario, come Letterboxd).
+ * - DEI FILM Refract non deve sapere nulla: per loro non parte nessuna richiesta, nemmeno per cercarne l'id.
  * - In Home: righe "Up Next" e "Watchlist" dal tuo profilo Refract.
  * Il client_id è pubblico (client senza segreto): si crea in Refract → Impostazioni → Access → Le tue app. */
 var REFRACT_CLIENT_ID = 'KHCayyrPyjqlBbjzYUGqZIGGuwyghDOd';
@@ -21,7 +22,7 @@ var Refract = {
   connected: function () { return !!this.tokens(); },
   enabled: function () { return this.connected() && !!this.clientId(); },
   logout: function () {
-    Store.del('refract.tokens'); Store.del('refract.ids');
+    Store.del('refract.tokens'); Store.del('refract.ids'); Store.del('refract.queue');
     this.cache = {};
   },
 
@@ -113,36 +114,46 @@ var Refract = {
         return self.api(method, path, body, headers, true);
       }
       if (r.status === 204) return null;
+      function fail(detail) {
+        var e = new Error('Refract ' + r.status + ' ' + path + detail);
+        e.status = r.status;
+        e.retryAfter = +r.headers.get('Retry-After') || 0;
+        throw e;
+      }
       return r.json().then(function (j) {
-        if (!r.ok) throw new Error('Refract ' + r.status + ' ' + path + ': ' + ((j && (j.code || j.title)) || ''));
+        if (!r.ok) fail(': ' + ((j && (j.code || j.title)) || ''));
         return j;
       }, function () {
-        if (!r.ok) throw new Error('Refract ' + r.status + ' ' + path);
+        if (!r.ok) fail('');
         return null;
       });
     });
   },
 
-  /* Trova l'id Refract di un titolo (e la posizione TMDB di un episodio) partendo dall'id IMDb di Stremio */
+  /* errori che non cambiano riprovando: richiesta non valida, episodio sconosciuto o rifiutato */
+  permanent: function (e) { return e.status === 400 || e.status === 404 || e.status === 422; },
+  /* Trova l'id Refract della serie e la posizione TMDB dell'episodio partendo dall'id IMDb di Stremio. Mai i film. */
   resolve: function (p) {
     var imdb = imdbId(p.meta), v = p.video, self = this;
+    if (p.type !== 'series' || !v || v.season === undefined || v.episode === undefined) return Promise.reject(new Error('non è un episodio'));
     if (!imdb) return Promise.reject(new Error('nessun id IMDb'));
-    var ep = v && v.season !== undefined && v.episode !== undefined;
-    var key = imdb + (ep ? ':' + v.season + ':' + v.episode : '');
+    var key = imdb + ':' + v.season + ':' + v.episode;
     var ids = Store.get('refract.ids', {});
     if (ids[key]) return Promise.resolve(ids[key]);
     function find(numbering) {
-      var q = ep ? '?type=episode&season=' + v.season + '&number=' + v.episode + (numbering ? '&numbering=' + numbering : '')
-        : '?type=' + (p.type === 'series' ? 'show' : 'movie');
+      var q = '?type=episode&season=' + v.season + '&number=' + v.episode + (numbering ? '&numbering=' + numbering : '');
       return self.api('GET', '/search/imdb/' + imdb + q).then(function (r) {
         var d = r && r.data && r.data[0];
-        if (!d) throw new Error('titolo non trovato su Refract');
-        return ep ? { id: d.show.ids.refract, season: d.episode.season, number: d.episode.number } : { id: d.ids.refract };
+        if (!d) { var e = new Error('episodio non trovato su Refract'); e.status = 404; throw e; }
+        return { id: d.show.ids.refract, season: d.episode.season, number: d.episode.number };
       });
     }
-    // Cinemeta numera le stagioni come TheTVDB; se non torna, provo l'ordine TMDB
-    var lookup = ep ? find('tvdb').then(null, function () { return find(''); }) : find('');
-    return lookup.then(function (res) {
+    // Cinemeta numera le stagioni come TheTVDB; se l'episodio non c'è, provo l'ordine TMDB
+    // (non se manca la rete: la seconda ricerca potrebbe riuscire e dare un altro episodio)
+    return find('tvdb').then(null, function (e) {
+      if (!self.permanent(e)) throw e;
+      return find('');
+    }).then(function (res) {
       ids = Store.get('refract.ids', {});
       var keys = Object.keys(ids);
       if (keys.length > 500) keys.slice(0, keys.length - 500).forEach(function (k) { delete ids[k]; });
@@ -152,7 +163,7 @@ var Refract = {
     });
   },
   path: function (kind, r) {
-    return r.season !== undefined ? '/' + kind + '/episodes/' + r.id + '/' + r.season + '/' + r.number : '/' + kind + '/movies/' + r.id;
+    return '/' + kind + '/episodes/' + r.id + '/' + r.season + '/' + r.number;
   },
 
   /* Solo le serie vengono scritte su Refract (i film restano su Letterboxd) */
@@ -176,8 +187,8 @@ var Refract = {
     if (!this.writable(p) || p.refractDone) return;
     p.refractDone = true;   // una volta sola per riproduzione
     var self = this, now = new Date().toISOString();
+    this.unqueue(this.queueKey(p.meta, p.video));   // vale questa visione, non una vecchia modifica a mano
     this.resolve(p).then(function (r) {
-      if (r.season === undefined) return null;   // mai i film
       return self.api('PUT', self.path('history', r), { watched_at: now }).then(function () {
         self.cache = {};
         toast('✓  Segnato come visto su Refract');
@@ -186,6 +197,79 @@ var Refract = {
     }).then(null, function (e) {
       p.refractDone = false;
       Log.error('refract visto', e.message);
+    });
+  },
+
+  /* ---- Episodi segnati a mano ----
+   * La coda resta salvata: { "tt…:stagione:episodio": { on, at (secondi), n (tentativi andati male) } }.
+   * Limite di Refract: 120 richieste al minuto; ogni episodio ne usa di solito fino a 3. */
+  PACE: 1600,
+  queueKey: function (meta, v) { return imdbId(meta) + ':' + v.season + ':' + v.episode; },
+  queue: function () { return Store.get('refract.queue', {}); },
+  /* toglie dalla coda; con `at` solo se nel frattempo non è cambiata */
+  unqueue: function (key, it) {
+    var q = this.queue();
+    if (!q[key] || (it && (q[key].at !== it.at || q[key].on !== it.on))) return;
+    delete q[key];
+    Store.set('refract.queue', q);
+  },
+  /* videos: episodi a cui è stata messa (on) o tolta la spunta sul TV */
+  sync: function (meta, videos, on) {
+    var self = this, q = this.queue(), at = Math.floor(Date.now() / 1000);
+    if (!this.enabled() || meta.type !== 'series' || !imdbId(meta)) return;
+    videos = videos.filter(function (v) { return v.season !== undefined && v.episode !== undefined; });
+    if (!videos.length) return;
+    videos.forEach(function (v) {
+      var k = self.queueKey(meta, v);
+      delete q[k];   // in fondo alla coda
+      q[k] = { on: on, at: at };
+    });
+    Store.set('refract.queue', q);
+    this.flush();
+  },
+  send: function (key, it) {
+    var self = this, k = key.split(':');
+    return this.resolve({ type: 'series', meta: { id: k[0] }, video: { season: +k[1], episode: +k[2] } }).then(function (r) {
+      if (!it.on) return self.api('DELETE', self.path('history', r));
+      return self.api('PUT', self.path('history', r), { watched_at: new Date(it.at * 1000).toISOString() }).then(function () {
+        return self.api('DELETE', self.path('progress', r)).then(null, function () {});
+      });
+    });
+  },
+  /* Svuota la coda. quiet: all'avvio, senza avvisi se Refract non risponde */
+  flush: function (quiet) {
+    var self = this, ok = 0, lost = 0, waits = 0;
+    if (this.flushing) { if (!quiet) this.flushing.quiet = false; return; }
+    if (!this.enabled() || !Object.keys(this.queue()).length) return;
+    var run = this.flushing = { quiet: !!quiet };
+    function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+    function pause() { return Object.keys(self.queue()).length ? wait(self.PACE) : null; }
+    function step() {
+      var q = self.queue(), key = Object.keys(q)[0], it = q[key];
+      if (!key || !self.enabled()) return null;
+      return self.send(key, it).then(function () {
+        self.unqueue(key, it); ok++; waits = 0;
+        return pause();
+      }, function (e) {
+        Log.error('refract', key, e.message);
+        if (self.permanent(e)) { self.unqueue(key, it); lost++; return pause(); }
+        if ((e.status === 429 || e.status === 409) && waits++ < 3) return wait(e.status === 409 ? 1500 : (e.retryAfter || 60) * 1000);
+        if (e.status) {   // Refract risponde ma sbaglia: dopo tre volte lascio perdere questo episodio
+          q = self.queue();
+          if (q[key]) { q[key].n = (q[key].n || 0) + 1; Store.set('refract.queue', q); }
+          if (q[key] && q[key].n >= 3) self.unqueue(key);
+        }
+        throw e;
+      }).then(step);
+    }
+    step().then(function () { return null; }, function (e) { return e; }).then(function (e) {
+      self.flushing = null;
+      if (ok) self.cache = {};
+      if (e) {
+        if (!run.quiet && self.connected()) toast('Refract non risponde: le spunte restano sul TV. Riprovo al prossimo avvio', 6000);
+      } else if (lost) {
+        toast((lost === 1 ? 'Un episodio non è stato segnato' : lost + ' episodi non sono stati segnati') + ' su Refract: la spunta resta sul TV', 6000);
+      } else if (ok) toast('✓  Refract aggiornato' + (ok > 1 ? ': ' + ok + ' episodi' : ''));
     });
   },
 

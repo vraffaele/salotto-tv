@@ -6,6 +6,7 @@ var Progress = {
   all: function () { return Store.get('progress', {}); },
   get: function (videoId) { return this.all()[videoId] || null; },
   save: function (e) {
+    Seen.migrate();   // prima che le voci più vecchie vengano tolte
     var all = this.all();
     e.updated = Date.now();
     all[e.videoId] = e;
@@ -15,6 +16,31 @@ var Progress = {
       keys.slice(0, keys.length - 400).forEach(function (k) { delete all[k]; });
     }
     Store.set('progress', all);
+    if (e.finished) Seen.set(e.metaId, [e.videoId], true);
+  },
+  /* Spunta messa o tolta a mano. Non cambia "updated", così l'ordine di "Continua a guardare" resta quello.
+   * Togliendola torna il punto di ripresa; se il video era finito un episodio riparte da zero, un film sparisce. */
+  setFinished: function (videoIds, on) {
+    var all = this.all(), changed = false;
+    videoIds.forEach(function (id) {
+      var e = all[id];
+      if (!e || !!e.finished === on) return;
+      changed = true;
+      e.finished = on;
+      if (on || e.time / e.duration <= 0.92) return;
+      if (e.isSeries) e.time = 0; else delete all[id];
+    });
+    if (changed) Store.set('progress', all);
+  },
+  /* Dopo le spunte a mano: cosa mostrare in "Continua a guardare" per la serie (vedi Seen.next) */
+  setNext: function (metaId, label, state) {
+    var all = this.all(), last = this.lastForMeta(metaId), e = last && all[last.videoId];
+    if (!e || (e.next && e.next.label === label && e.next.state === state)) return;
+    e.next = { label: label, state: state };
+    Store.set('progress', all);
+  },
+  inContinue: function (e) {
+    return !e.hidden && (e.isSeries ? !(e.next && e.next.state === 'done') : !e.finished);
   },
   lastForMeta: function (metaId) {
     var all = this.all(), best = null;
@@ -31,7 +57,7 @@ var Progress = {
       if (!byMeta[e.metaId] || e.updated > byMeta[e.metaId].updated) byMeta[e.metaId] = e;
     });
     return Object.keys(byMeta).map(function (k) { return byMeta[k]; })
-      .filter(function (e) { return !e.hidden && (e.isSeries || !e.finished); })
+      .filter(this.inContinue)
       .sort(function (a, b) { return b.updated - a.updated; })
       .slice(0, 20);
   },

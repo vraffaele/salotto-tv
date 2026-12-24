@@ -241,6 +241,9 @@ body.playing .clock { display: none; }
 .ep.focused { -webkit-transform: scale(1.06); transform: scale(1.06); opacity: 1; z-index: 3; }
 .ep.focused .ep-thumb { box-shadow: 0 0 0 4px #fff, 0 24px 50px rgba(0,0,0,0.7); }
 .ep.disabled { opacity: .35; }
+.d-hint { margin: 26px 90px 0; font-size: 21px; color: #8f98ab; white-space: nowrap; opacity: 0; }
+.d-hint b { color: #d5dae6; }
+.eps .d-hint { opacity: 1; }
 
 /* ================= SORGENTI ================= */
 .s-bg { position: absolute; left: -60px; top: -60px; width: 2040px; height: 1200px; background-size: cover; background-position: center; opacity: .35; }
