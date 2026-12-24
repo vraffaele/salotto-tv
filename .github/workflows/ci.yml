@@ -28,6 +28,8 @@ jobs:
         run: npm run test:auto
       - name: Test di "Stasera cosa guardo?"
         run: npm run test:tonight
+      - name: Test dei visti e di Refract
+        run: npm run test:seen
       - name: Test dei sottotitoli automatici
         run: npm run test:player
       - name: config.xml valido

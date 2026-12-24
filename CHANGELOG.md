@@ -6,6 +6,15 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **Segnare a mano film ed episodi come visti o non visti**: nella scheda di un film c'è *Segna come visto*;
+  nelle serie il tasto ROSSO su un episodio (o su una stagione) segna quello, tutti fino a quello o tutta la stagione.
+  *Guarda* propone l'episodio giusto, "Continua a guardare" si aggiorna senza cambiare ordine
+  e "Stasera cosa guardo?" non propone i titoli segnati. Le spunte già presenti restano.
+  Con Refract collegato gli episodi vengono segnati (o tolti) anche lì, uno alla volta; se non risponde la spunta
+  resta sul TV e si riprova al prossimo avvio. Per i film non parte nessuna richiesta a Refract.
+  Test: `npm run test:seen`.
+
 ### Modificato
 - Pulizia interna del codice, senza cambiamenti per chi usa l'app: tolte parti inutilizzate e riunite quelle ripetute.
 
