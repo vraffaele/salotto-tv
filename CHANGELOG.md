@@ -7,6 +7,15 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
+- **Segnare a mano film ed episodi come visti o non visti**: nella scheda di un film c'è *Segna come visto*;
+  nelle serie il tasto ROSSO su un episodio (o su una stagione) segna quello, tutti fino a quello o tutta la stagione.
+  *Guarda* propone l'episodio giusto, "Continua a guardare" si aggiorna senza cambiare ordine
+  e "Stasera cosa guardo?" non propone i titoli segnati. Le spunte già presenti restano.
+  Con Refract collegato gli episodi vengono segnati (o tolti) anche lì, uno alla volta; se non risponde la spunta
+  resta sul TV e si riprova al prossimo avvio. Per i film non parte nessuna richiesta a Refract.
+  Aprendo la scheda di una serie arrivano sul TV gli episodi già visti su Refract (speciali esclusi).
+  In *Impostazioni → Refract* si vede se una spunta non è arrivata, e perché.
+  Test: `npm run test:seen`.
 - **Aspetto dei sottotitoli**: dimensione, colore (bianco o giallo), sfondo semitrasparente e posizione. Si regola in
   *Impostazioni → Riproduzione*, con un'anteprima, o durante un film con **▲ → Aspetto dei sottotitoli**, vedendo subito
   il risultato. Vale per i sottotitoli esterni e per quelli di testo nel file, non per quelli a immagini (PGS).
