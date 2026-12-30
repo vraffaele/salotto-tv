@@ -24,7 +24,7 @@ e `qrcode.js` (QR disegnati sul TV):
 |---|---|---|
 | `core/` | `util.js` | `APP_VERSION`, codici dei tasti (`KEY`), `$`, `h`, `removeEl`, formattazione, `toast` |
 | | `log.js` | `Log` (log a schermo, visibile da *Impostazioni → Aspetto e info → Log tecnico*), errori globali |
-| | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON |
+| | `store.js` | `Store`: `localStorage` con prefisso `salotto.` e valori JSON; `Vault`: copia sicura su IndexedDB (token di Refract) |
 | | `net.js` | `fetchJSON`, `fetchText`, `postJSON` con timeout |
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
 | | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
@@ -92,6 +92,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `searches` | ultime ricerche, dalla più recente (massimo 8) |
 | `seen` | visti: `{ p1: { <id titolo>: { <stagione:episodio>: <data in secondi> } } }`, chiave vuota per i film. `p1` è l'unica persona, altre si potranno aggiungere accanto |
+| `refract.tokens` | accesso a Refract; ce n'è una copia in IndexedDB (`Vault`), perché il refresh token cambia a ogni rinnovo e `localStorage` arriva sul disco in ritardo |
 | `refract.queue` | episodi segnati a mano ancora da mandare a Refract |
 | `refract.seen` | copia degli episodi visti su Refract, aggiornata con i soli cambiamenti |
 | `refract.error` | perché l'ultimo invio a Refract non è riuscito |
