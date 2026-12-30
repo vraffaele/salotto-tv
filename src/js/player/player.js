@@ -106,6 +106,7 @@ var Player = {
     $('p-stall').classList.remove('show');
     this.hidePauseInfo();
     this.hideNext();
+    WaitCard.close(true);
     if (this.av) {
       try { this.av.stop(); } catch (e) {}
       try { this.av.close(); } catch (e) {}
@@ -268,6 +269,27 @@ var Player = {
       $('pn-fill').style.width = Math.max(0, Math.min(100, (25 - remain) / 25 * 100)) + '%';
     }
   },
+  /* "Aspettami": l'episodio dopo non l'ha visto qualcuno con cui si guarda la serie. Lo chiede una volta sola,
+   * anche a chi ha già scelto di non aspettare. true se ha chiesto: go() prosegue, se no si torna alla scheda */
+  askWait: function (go) {
+    var self = this, p = this.p, ids = p.nextVideo ? Together.missing(p.meta.id, p.nextVideo.id, true) : [];
+    if (!ids.length) return false;
+    var people = ids.map(People.get, People), names = People.names(people);
+    this.hideNext();
+    if (this.menuOpen) this.closeMenu();
+    if (this.state === 'playing') { try { this.av.pause(); } catch (e) {} this.state = 'paused'; }
+    WaitCard.open({
+      people: people, title: 'Davvero non vuoi aspettare ' + names + '?',
+      text: 'State guardando insieme "' + p.meta.name + '": ' + names + (people.length > 1 ? ' non hanno' : ' non ha') + ' ancora visto ' + epLabel(p.nextVideo) + '.',
+      actions: [{ label: 'Aspetta', onPick: function () {
+        self.time = self.duration;   // questo episodio è finito
+        self.saveProgress();
+        Screens.back();
+        if (Screens.top().name === 'streams') Screens.back();
+      } }, { label: 'Guarda lo stesso', onPick: function () { Together.agree(p.meta.id, ids, true); go(); } }]
+    });
+    return true;
+  },
   playNext: function () {
     var p = this.p, n = this.next, self = this;
     if (!p || !n.stream) return false;
@@ -347,7 +369,8 @@ var Player = {
   },
 
   onKey: function (e) {
-    var k = e.keyCode;
+    var k = e.keyCode, self = this;
+    if (WaitCard.isOpen()) return WaitCard.onKey(e);
     if (this.p && this.p.live && !this.menuOpen) return Live.onKey(e);
     if (k === KEY.RED && $('p-stall').classList.contains('show') && this.p.auto) {
       if (!this.p.switching) this.p.switching = this.p.auto.lighter(this.resumeAt());
@@ -364,7 +387,7 @@ var Player = {
       return true;
     }
     if ($('p-next').classList.contains('show')) {
-      if (k === KEY.ENTER) { this.playNext(); return true; }
+      if (k === KEY.ENTER) { if (!this.askWait(function () { self.playNext(); })) this.playNext(); return true; }
       if (isBackKey(k)) { this.next.dismissed = true; this.hideNext(); return true; }
     }
     if (this.menuOpen) {
@@ -410,8 +433,12 @@ var Player = {
     if (this.time / this.duration >= 0.9) Refract.markWatched(p);
   },
   onEnded: function () {
+    var self = this;
+    if (!this.p || WaitCard.isOpen() || this.askWait(function () { self.goOn(); })) return;
+    this.goOn();
+  },
+  goOn: function () {
     var p = this.p;
-    if (!p) return;
     if (!this.next.dismissed && this.playNext()) return;
     this.time = this.duration;
     this.saveProgress();

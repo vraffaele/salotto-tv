@@ -20,6 +20,7 @@ const avplay = {
 const ctx = vm.createContext({
   window: { webapis: { avplay } }, webapis: { avplay }, $: (id) => byId[id] || el,
   Store: { get: (k, d) => (k in saved ? saved[k] : d), set: (k, v) => { saved[k] = v; } }, Log: { info() {}, error() {} },
+  WaitCard: { isOpen: () => false, close() {} },
   Addons: { subtitles: () => new Promise((ok) => { subsReady = ok; }) },
   artFor: () => ({}), setTitle() {}, pad2: String, fmtTime: () => '', toast() {}, fetchText: async () => '',
   setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {}

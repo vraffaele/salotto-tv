@@ -245,6 +245,7 @@ Screens.register('home', {
     if (!list.length) { if (hadFocus) Nav.first(); return; }
     var row = makeRow('Continua a guardare');
     row.classList.add('continue');
+    var others = Together.followers();
     list.forEach(function (e) {
       var left = e.duration ? Math.max(1, Math.round((e.duration - e.time) / 60)) : 0;
       var label = e.next ? e.next.label : e.label;   // e.next: cambiato segnando gli episodi a mano
@@ -252,6 +253,7 @@ Screens.register('home', {
         e.finished ? 'Episodio successivo' : (left ? 'Mancano ' + left + ' min' : null);
       var card = makeCard({
         name: e.name, poster: e.poster, badge: label || null,
+        dots: e.isSeries && others[e.metaId] ? others[e.metaId].map(function (p) { return p.color; }) : null,
         progress: e.finished ? 0 : (e.duration ? e.time / e.duration : 0)
       }, function () {
         Screens.push('detail', { type: e.type, id: e.metaId, preview: { name: e.name, poster: e.poster, background: e.background, logo: e.logo } });

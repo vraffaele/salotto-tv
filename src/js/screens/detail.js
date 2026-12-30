@@ -66,6 +66,7 @@ Screens.register('detail', {
   /* I pulsanti e, la prima volta, gli episodi. onlyActions: dopo una spunta a mano, il fuoco resta dov'è */
   renderActions: function (meta, prevKey, onlyActions) {
     var self = this, actions = $('d-actions'); actions.innerHTML = '';
+    this.renderBehind(meta);
     var last = Progress.lastForMeta(meta.id), first = null, target = null, startAt = 0;
     function act(b, key) {
       b.setAttribute('data-k', key);
@@ -132,6 +133,25 @@ Screens.register('detail', {
     }
     if (first) Nav.focus(first); else Nav.first();
   },
+  /* Chi è seduto ed è rimasto indietro, e chi segue la serie per conto suo: qui e sulle miniature (vedi paintEpisode) */
+  renderBehind: function (meta) {
+    var box = $('d-behind'), series = hasEpisodes(meta), lacks = this.lacks = {};
+    function add(person, text) {
+      var line = h('div', 'd-behind-line');
+      line.appendChild(h('i')).style.background = person.color;
+      line.appendChild(h('b', '', person.name || 'La prima persona'));
+      line.appendChild(document.createTextNode(' · ' + text));
+      box.appendChild(line);
+    }
+    box.innerHTML = '';
+    this.apart = series ? Together.apart(meta.id) : [];
+    this.apart.forEach(function (a) { add(a.person, 'segue la serie per conto suo' + (a.last.label ? ', ultimo episodio ' + a.last.label : '')); });
+    (series ? Together.behind(meta) : []).forEach(function (b) {
+      var n = b.videos.length;
+      add(b.person, n + (n === 1 ? ' episodio' : ' episodi') + ' da recuperare: ' + Together.ranges(meta, b.videos));
+      b.videos.forEach(function (v) { (lacks[v.id] = lacks[v.id] || []).push(b.person); });
+    });
+  },
   /* Se il titolo è su un servizio che l'utente paga, mette per primo "Guarda su Netflix"
    * (apre l'app del TV) e ci sposta il fuoco, se nel frattempo non si è mosso. */
   addServices: function (meta, first) {
@@ -163,6 +183,7 @@ Screens.register('detail', {
   /* ---------- spunte a mano: tasto ROSSO su un episodio o su una stagione ---------- */
   onKey: function (e) {
     var cur = Nav.current;
+    if (WaitCard.isOpen()) return WaitCard.onKey(e);
     if (Dropdown.isOpen()) {
       if (e.keyCode === KEY.RED) { if (Nav.valid()) cur._onEnter(); return true; }   // ROSSO due volte: segna questo
       return Dropdown.onKey(e);
@@ -171,8 +192,8 @@ Screens.register('detail', {
     this.openSeenMenu(cur);
     return true;
   },
-  hide: function () { Dropdown.close(true); },
-  leave: function () { Dropdown.close(true); },
+  hide: function () { Dropdown.close(true); WaitCard.close(true); },
+  leave: function () { Dropdown.close(true); WaitCard.close(true); },
   openSeenMenu: function (el) {
     var self = this, meta = this.meta, v = el._video, season = v ? v.season || 0 : el._season, items = [];
     function unseen(list) { return list.filter(function (x) { return !Seen.has(meta.id, x.id); }); }
@@ -211,6 +232,19 @@ Screens.register('detail', {
   paintEpisode: function (meta, it) {
     var v = it._video, thumb = it.firstChild, prog = Progress.get(v.id);
     removeEl(thumb.querySelector('.ep-done')); removeEl(thumb.querySelector('.card-progress'));
+    removeEl(thumb.querySelector('.ep-lacks'));
+    removeEl(thumb.querySelector('.ep-dots'));
+    var who = this.lacks[v.id], apart = this.apart.filter(function (a) { return a.has(v); });
+    if (apart.length) {
+      var dots = thumb.appendChild(h('div', 'card-dots ep-dots'));
+      apart.forEach(function (a) { dots.appendChild(h('i')).style.background = a.person.color; });
+    }
+    if (who) {
+      var tag = h('div', 'ep-lacks');
+      who.forEach(function (p) { tag.appendChild(h('i')).style.background = p.color; });
+      tag.appendChild(document.createTextNode('Da recuperare'));
+      thumb.appendChild(tag);
+    }
     if (Seen.has(meta.id, v.id)) thumb.appendChild(h('div', 'ep-done', '✓'));
     if (prog && !prog.finished && prog.time) thumb.appendChild(progressBar('card-progress', prog.time / Math.max(1, prog.duration)));
   },
@@ -270,9 +304,29 @@ Screens.register('detail', {
       if (target && target.id === v.id) box._last = it;  // scendendo, si arriva sull'episodio da guardare
     });
   },
+  /* "Aspettami": si sta per andare avanti senza qualcuno. args: quelli di openStreams, per proseguire */
+  askWait: function (meta, video, ids, args) {
+    var self = this, people = ids.map(People.get, People), again = Together.rewatch(meta, ids);
+    var actions = [{ label: 'Aspetta' }, { label: 'Guarda lo stesso', onPick: function () {
+      Together.agree(meta.id, ids);
+      self.openStreams.apply(self, args);
+    } }];
+    if (again) actions.push({ label: 'Rivedi un episodio', onPick: function () { self.goToEpisode(meta, again); } });
+    WaitCard.open({
+      people: people, title: 'Aspettare ' + People.names(people) + '?',
+      text: 'State guardando insieme "' + meta.name + '": ' + People.names(people) + (people.length > 1 ? ' non hanno' : ' non ha') + ' ancora visto ' + epLabel(video) + '.',
+      actions: actions
+    });
+  },
+  goToEpisode: function (meta, video) {
+    this.renderEpisodes(meta, video.season || 0, video);
+    var eps = $('d-episodes').children;
+    for (var i = 0; i < eps.length; i++) if (eps[i]._video.id === video.id) Nav.focus(eps[i]);
+  },
   /* byHand: apre l'elenco delle sorgenti invece di far scegliere Salotto */
   openStreams: function (video, startAt, vid, byHand) {
-    var meta = this.meta;
+    var meta = this.meta, away = video ? Together.missing(meta.id, video.id) : [];
+    if (away.length) { this.askWait(meta, video, away, arguments); return; }
     Screens.push('streams', {
       meta: meta, video: video, type: meta.type, videoId: video ? video.id : vid, startAt: startAt || 0,
       auto: !byHand && AutoPick.enabled()

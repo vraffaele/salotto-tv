@@ -35,9 +35,9 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `library.js` | `Library`: libreria e punti di visione dell'account Stremio, in sola lettura |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `searchhistory.js` | `SearchHistory`: ultime 8 ricerche, senza doppioni |
-| | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `seen.js` | `Seen`: elenco dei visti (guardati o segnati a mano) e prossimo episodio da proporre |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione e coda di quelli segnati a mano (mai i film), punto di ripresa, righe Up Next e Watchlist |
+| | `together.js` | `Together`: chi aspettare prima di andare avanti ("Aspettami"), chi segue una serie per conto suo, chi è rimasto indietro |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | | `epggrid.js` | `EpgGrid`: conti della guida a griglia (caselle, orari, spostamenti), senza disegno |
@@ -50,6 +50,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
 | | `sofaart.js` | `SofaArt`: disegni delle persone e del divano piccolo della Home |
 | | `mood.js` | `Mood`: i colori di chi è seduto, mescolati nello sfondo della Home e del divano |
+| | `waitcard.js` | `WaitCard`: la domanda "Aspettare Anna?" |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |

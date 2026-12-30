@@ -14,12 +14,12 @@ const ctx = vm.createContext({
   },
   Log: { info() {}, error() {} }, withTimeout: (p) => p, setTimeout, fetch: async () => { throw new Error('rete assente'); }
 });
-for (const f of ['core/util', 'core/store', 'core/people', 'core/searchhistory', 'core/library', 'core/progress', 'core/seen', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
+for (const f of ['core/util', 'core/store', 'core/people', 'core/searchhistory', 'core/library', 'core/progress', 'core/seen', 'core/together', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
   vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
 }
 ctx.toast = () => {};
 Object.assign(ctx.Vault, { get: async () => undefined, set: async () => {}, del: async () => {} });
-const { Store, SearchHistory, People, Seen, Progress, Library, Refract, Tonight } = ctx;
+const { Store, SearchHistory, Together, People, Seen, Progress, Library, Refract, Tonight } = ctx;
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
 
 const HOUR = 3600e3, now = Date.now();
@@ -37,7 +37,7 @@ let anna, bea;
 let n = 0;
 const test = async (name, fn) => {
   for (const k in store) delete store[k];
-  Library.data = null; People.guest = false; People.sofa = null; Store.guest = null; synced = [];
+  Library.data = null; People.guest = false; People.sofa = null; Store.guest = null; Together.agreed = {}; Together.confirmed = {}; synced = [];
   await fn(); n++; console.log('  ✔ ' + name);
 };
 /* la prima persona e altre due; seduta solo la prima */
@@ -222,5 +222,70 @@ await test('togliere una persona con l\'ospite seduto vale davvero', () => {
   three(); sit(anna); Progress.save(done('tt1:1:1')); sit('p1');
   People.toggle('guest'); Seen.mark('tt9', ['tt9'], true); assert.ok(People.remove(anna)); People.toggle('guest');
   assert.ok(!disk().includes(anna)); same(People.present(), ['p1']); assert.ok(!Seen.has('tt9', 'tt9'));
+});
+const ask = (id) => Together.missing('tt1', id);
+await test('"Aspettami": solo per le serie guardate insieme, se manca qualcuno che non ha visto l\'episodio', () => {
+  three();
+  sit('p1', anna); Progress.save(done('tt1:1:1')); Progress.save(done('tt1:1:2'));
+  same(ask('tt1:1:3'), []);          // ci sono tutti
+  sit('p1'); same(ask('tt1:1:3'), [anna]);
+  same(ask('tt1:1:1'), []);          // lo rivede
+  same(Together.missing('tt2', 'tt2:1:1'), []);
+  sit(bea); same(ask('tt1:1:3'), []);   // non c'entra
+  sit('p1', bea); same(ask('tt1:1:3'), [anna]);
+  sit(anna); Seen.mark('tt1', ['tt1:1:3'], true);
+  sit('p1'); same(ask('tt1:1:3'), []); same(ask('tt1:1:4'), [anna]);   // Anna era già andata avanti
+  assert.equal(Together.rewatch(serie, [anna]).id, 'tt1:1:2');
+  Together.agree('tt1', [anna]); same(ask('tt1:1:4'), []);
+  Together.agreed.tt1.at -= 7 * HOUR; same(ask('tt1:1:4'), [anna]);
+  sit('p1', anna); Progress.hideMeta('tt1'); sit('p1'); same(ask('tt1:1:4'), []);   // tolta: non la seguono più
+});
+await test('"Aspettami": chi manca in più rispetto a quanto deciso si chiede; con l\'ospite da solo mai', () => {
+  three();
+  sit('p1', anna); Progress.save(done('tt1:1:1')); sit('p1', bea); Progress.save(done('tt1:1:1'));
+  sit('p1'); same(ask('tt1:1:2'), [anna, bea]);
+  Together.agree('tt1', [anna]); same(ask('tt1:1:2').sort(), [anna, bea].sort());
+  People.toggle('guest'); assert.equal(ask('tt1:1:2').length, 2); People.toggle('p1'); same(ask('tt1:1:2'), []);
+});
+await test('pallino: chi segue la stessa serie senza i presenti; mai per i film', () => {
+  three();
+  sit(anna); Progress.save(point('tt1:1:1')); Progress.save(point('tt5'));
+  sit('p1', bea); Progress.save(point('tt1:1:1'));
+  const dots = () => Object.fromEntries(Object.entries(Together.followers()).map(([k, l]) => [k, l.map((p) => p.id)]));
+  same(dots(), { tt1: [anna] });
+  sit('p1'); same(dots(), { tt1: [anna] });
+  sit(anna); same(dots(), { tt1: ['p1', bea] });
+});
+await test('pallino sugli episodi: quelli visti o iniziati da chi segue la serie per conto suo', () => {
+  three();
+  sit(anna); Progress.save(done('tt1:1:1')); Progress.save(point('tt1:1:2', { label: 'S01E02' }));
+  sit('p1');
+  const a = Together.apart('tt1');
+  same(a.map((x) => [x.person.id, x.last.label]), [[anna, 'S01E02']]);
+  same(serie.videos.filter((v) => a[0].has(v)).map((v) => v.episode), [1, 2]);
+  same(Together.apart('tt2'), []);
+  sit('p1', anna); same(Together.apart('tt1'), []);
+  sit('p1'); People.toggle('guest'); People.toggle('p1');   // l'ospite da solo non vede gli altri
+  same(Together.apart('tt1'), []); same(Together.followers(), {});
+});
+await test('"Aspettami" passando al successivo: una conferma sola, anche dopo "Guarda lo stesso"', () => {
+  three();
+  sit('p1', anna); Progress.save(done('tt1:1:1')); sit('p1');
+  Together.agree('tt1', [anna]);
+  same(ask('tt1:1:2'), []); same(Together.missing('tt1', 'tt1:1:2', true), [anna]);
+  Together.agree('tt1', [anna], true);
+  same(Together.missing('tt1', 'tt1:1:3', true), []); same(ask('tt1:1:3'), []);
+});
+await test('recupero: gli episodi che mancano a chi è seduto', () => {
+  three();
+  Seen.mark('tt1', ['tt1:1:1', 'tt1:1:2', 'tt1:1:4'], true);
+  sit(anna); Seen.mark('tt1', ['tt1:1:1', 'tt1:1:3'], true);
+  same(Together.behind(serie), []);
+  sit('p1', anna);
+  const b = Together.behind(serie);
+  same(b.map((x) => [x.person.id, x.videos.map((v) => v.episode)]), [['p1', [3]], [anna, [2, 4]]]);
+  assert.equal(Together.ranges(serie, b[1].videos), 'S01E02, S01E04');
+  assert.equal(Together.ranges(serie, serie.videos), 'S01E01–S01E04');
+  People.toggle('guest'); assert.equal(Together.behind(serie).length, 2);
 });
 console.log(`✔ persone: ${n} test superati`);

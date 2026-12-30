@@ -17,6 +17,11 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Test: `npm run test:people`.
 - **Ospite sul divano**: finché è seduto non resta nulla nella cronologia (punti di ripresa, visti, ricerche, ultimo canale) e
   Refract non segna niente. Da solo parte da un "Continua a guardare" vuoto. Se Salotto si chiude, l'ospite se ne va.
+- **Aspettami**: se una serie si guarda insieme e manca qualcuno, prima di un episodio che non ha visto Salotto chiede se aspettare,
+  guardare lo stesso (vale per tutta la serata) o rivedere un episodio già visto. Passando all'episodio successivo
+  chiede conferma, una volta sola. Se invece un'altra persona segue la serie per conto suo c'è solo un pallino del suo colore:
+  in "Continua a guardare" e, nella scheda, sugli episodi che ha visto, con l'ultimo a cui è arrivata.
+- **Recupero**: nella scheda di una serie si vede quali episodi mancano a chi, tra i presenti, è rimasto indietro.
 - **Atmosfera**: con più persone, i colori di chi è seduto si mescolano nello sfondo della Home. Senza "Animazioni complete" resta fermo.
 
 ## [0.6.0] - 2026-12-30
