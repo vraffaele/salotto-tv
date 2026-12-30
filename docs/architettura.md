@@ -31,6 +31,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `streamfilter.js` | `streamInfo`/`streamTags` (qualità, HDR, codec, audio, lingua dal testo della sorgente), `StreamFilter`: filtri, conteggi, ordinamento, scelte salvate |
 | | `autopick.js` | `AutoPick`: punteggio e scelta della sorgente migliore, con i pesi e il perché della scelta |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
+| | `library.js` | `Library`: libreria e punti di visione dell'account Stremio, in sola lettura |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `searchhistory.js` | `SearchHistory`: ultime 8 ricerche, senza doppioni |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
@@ -90,6 +91,8 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `addons` | addon installati (URL e manifest) |
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
+| `library` | copia compatta della libreria di Stremio (massimo 1000 voci). Resta separata da `progress`: per ogni titolo vale il punto più recente dei due |
+| `library.hidden` | titoli di Stremio tolti da "Continua a guardare" su questo TV |
 | `searches` | ultime ricerche, dalla più recente (massimo 8) |
 | `seen` | visti: `{ p1: { <id titolo>: { <stagione:episodio>: <data in secondi> } } }`, chiave vuota per i film. `p1` è l'unica persona, altre si potranno aggiungere accanto |
 | `refract.tokens` | accesso a Refract; ce n'è una copia in IndexedDB (`Vault`), perché il refresh token cambia a ogni rinnovo e `localStorage` arriva sul disco in ritardo |

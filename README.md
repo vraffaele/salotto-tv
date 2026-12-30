@@ -15,7 +15,8 @@ raccoglie dati.
 
 - **Guardare film e serie.** Premi *Guarda ora* e Salotto sceglie la sorgente più adatta. Se non parte, passa alla
   successiva. Puoi anche sceglierla tu, con filtri per qualità, lingua, codec e audio.
-- **Riprendere da dove eri rimasto**, e passare da solo all'episodio dopo.
+- **Riprendere da dove eri rimasto**, anche se avevi iniziato con Stremio sul telefono o sul PC, e passare da solo
+  all'episodio dopo.
 - **Segnare come visti** film, episodi o stagioni intere.
 - **Regolare i sottotitoli**: lingua, ritardo, dimensione, colore, sfondo e posizione.
 - **Farti consigliare qualcosa.** *Stasera cosa guardo?* ti chiede quanto tempo hai e che genere vuoi, poi propone tre titoli.
@@ -44,10 +45,11 @@ un doppio clic.
 
 1. Sul TV apri **App** e cerca **Salotto**, di solito in fondo all'elenco.
 2. Vai sull'ingranaggio in alto a destra, poi **Account Stremio**.
-3. Inquadra il codice QR col telefono e conferma l'accesso. I tuoi addon arrivano sul TV.
+3. Inquadra il codice QR col telefono e conferma l'accesso. I tuoi addon e la tua libreria arrivano sul TV.
 
 Gli addon si aggiungono e si tolgono da [web.stremio.com](https://web.stremio.com). Dopo ogni modifica, sul TV premi
-**Impostazioni → Account Stremio → Sincronizza gli addon**.
+**Impostazioni → Account Stremio → Sincronizza gli addon**. Salotto legge la libreria ma non la modifica: quello che
+guardi sul TV non arriva su Stremio.
 
 ### Aggiornare
 

@@ -4,7 +4,9 @@
 /* ---------- Progressi e "Continua a guardare" ---------- */
 var Progress = {
   all: function () { return Store.get('progress', {}); },
-  get: function (videoId) { return this.all()[videoId] || null; },
+  get: function (videoId) { return this.newer(this.all()[videoId], Library.forVideo(videoId)); },
+  /* tra il punto di questo TV e quello dell'account Stremio vale il più recente */
+  newer: function (mine, other) { return other && (!mine || other.updated > mine.updated) ? other : mine || null; },
   save: function (e) {
     Seen.migrate();   // prima che le voci più vecchie vengano tolte
     var all = this.all();
@@ -35,6 +37,7 @@ var Progress = {
   /* Dopo le spunte a mano: cosa mostrare in "Continua a guardare" per la serie (vedi Seen.next) */
   setNext: function (metaId, label, state) {
     var all = this.all(), last = this.lastForMeta(metaId), e = last && all[last.videoId];
+    if (last && !e) e = all[last.videoId] = last;   // arrivava da Stremio: da qui in poi la segue anche il TV
     if (!e || (e.next && e.next.label === label && e.next.state === state)) return;
     e.next = { label: label, state: state };
     Store.set('progress', all);
@@ -48,14 +51,15 @@ var Progress = {
       var e = all[k];
       if (e.metaId === metaId && (!best || e.updated > best.updated)) best = e;
     });
-    return best;
+    return this.newer(best, Library.forMeta(metaId));
   },
   continueList: function () {
-    var all = this.all(), byMeta = {};
+    var all = this.all(), byMeta = {}, self = this;
     Object.keys(all).forEach(function (k) {
       var e = all[k];
       if (!byMeta[e.metaId] || e.updated > byMeta[e.metaId].updated) byMeta[e.metaId] = e;
     });
+    Library.entries().forEach(function (e) { byMeta[e.metaId] = self.newer(byMeta[e.metaId], e); });
     return Object.keys(byMeta).map(function (k) { return byMeta[k]; })
       .filter(this.inContinue)
       .sort(function (a, b) { return b.updated - a.updated; })
@@ -65,5 +69,6 @@ var Progress = {
     var all = this.all();
     Object.keys(all).forEach(function (k) { if (all[k].metaId === metaId) all[k].hidden = true; });
     Store.set('progress', all);
+    Library.hide(metaId);
   }
 };

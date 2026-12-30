@@ -9,12 +9,13 @@ var Account = {
     return postJSON(this.API + 'login', { type: 'Login', email: email, password: password, facebook: false })
       .then(function (r) {
         if (r.error || !r.result) throw new Error((r.error && r.error.message) || 'login fallito');
+        Library.clear();
         Store.set('authKey', r.result.authKey);
         Store.set('user', { email: (r.result.user && r.result.user.email) || email });
         return r.result;
       });
   },
-  logout: function () { Store.del('authKey'); Store.del('user'); },
+  logout: function () { Store.del('authKey'); Store.del('user'); Library.clear(); },
   /* Accesso col telefono: link.stremio.com crea un codice + QR, poi si interroga finché l'utente conferma */
   LINK: 'https://link.stremio.com/api/v2/',
   linkCreate: function () {
@@ -29,6 +30,7 @@ var Account = {
     });
   },
   useAuthKey: function (key) {
+    Library.clear();
     Store.set('authKey', key);
     return postJSON(this.API + 'getUser', { type: 'GetUser', authKey: key }).then(function (r) {
       var email = (r && r.result && r.result.email) || 'account Stremio';
