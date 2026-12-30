@@ -6,6 +6,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Modificato
+- README più corto e aggiornato; la guida completa all'installazione ora è in `docs/installazione.md`.
+
 ## [0.5.0] - 2026-12-30
 
 ### Aggiunto

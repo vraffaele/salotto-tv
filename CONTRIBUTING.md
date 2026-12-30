@@ -3,7 +3,7 @@
 ## Preparazione
 
 - Node.js 20 o più recente, poi `npm install`.
-- Per provare sul TV: Tizen Studio e un profilo certificato Samsung (vedi la [guida nel README](README.md#installazione-passo-per-passo)).
+- Per provare sul TV: Tizen Studio e un profilo certificato Samsung (vedi la [guida all'installazione](docs/installazione.md)).
 
 ## Regole del codice
 
@@ -24,3 +24,8 @@
 2. Prova la modifica nel browser (`npm run serve`) e, se tocca player o tasti, sul TV.
 3. Aggiungi una riga in *Unreleased* nel [CHANGELOG](CHANGELOG.md).
 4. Messaggi di commit brevi all'imperativo, per esempio `player: ricorda il ritardo dei sottotitoli`.
+
+## Pubblicare una versione
+
+Aggiorna il numero in `src/config.xml`, `src/js/core/util.js`, `package.json` e `package-lock.json`, sposta le voci di
+*Unreleased* nel CHANGELOG e crea il tag `vX.Y.Z`. `npm run check` verifica che le versioni coincidano.
