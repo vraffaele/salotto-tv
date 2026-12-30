@@ -271,4 +271,3 @@ var Guide = {
 };
 
 LiveTV.onChange(function (what) { Guide.changed(what); });
-$('tab-guide')._onEnter = function () { Guide.open(); };

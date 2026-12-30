@@ -19,7 +19,7 @@
     </div>
     <div id="home-mood" class="mood"></div>
     <div class="nav">
-      <div class="brand"><img src="img/logo.png" class="brand-mark" alt=""><span class="brand-word">Salotto</span></div>
+      <div class="brand"><img src="img/logo.png" class="brand-mark" alt=""></div>
       <div class="tabs" id="section-tabs">
         <div class="tile focusable selected" id="tab-all" data-section="all"><span class="tile-label">Home</span></div>
         <div class="tile focusable" id="tab-movie" data-section="movie"><span class="tile-label">Film</span></div>
@@ -28,12 +28,9 @@
         <div class="tile-ink" id="tile-ink"></div>
       </div>
       <div class="nav-right">
-        <div class="icon-btn pc-pill focusable" id="pc-pill"><span class="pc-pill-dot"></span><span class="btn-label" id="pc-pill-l">PC spento</span></div>
-        <div class="icon-btn focusable" id="tab-tonight"><span class="tn-key"></span><span class="btn-label">Stasera cosa guardo?</span></div>
-        <div class="icon-btn focusable" id="tab-guide"><span class="tn-key green"></span><span class="btn-label">Guida TV</span></div>
-        <div class="icon-btn focusable" id="tab-sofa"><span class="tn-key green"></span><span id="tab-sofa-art" class="dv-mini"></span></div>
+        <div class="icon-btn pc-pill focusable" id="pc-pill"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 20h8M4 2l16 18"/></svg><span class="btn-label" id="pc-pill-l">PC spento</span></div>
         <div class="icon-btn focusable" id="tab-search"><span class="ico ico-search"></span><span class="btn-label">Cerca</span></div>
-        <div class="icon-btn focusable only-icon" id="tab-settings"><span class="ico ico-gear"></span></div>
+        <div class="icon-btn focusable" id="tab-settings"><span class="ico ico-gear"></span><span class="btn-label">Impostazioni</span></div>
       </div>
     </div>
     <div class="hero-info" id="hero-info">
@@ -43,6 +40,12 @@
       <div id="h-desc" class="h-desc"></div>
     </div>
     <div class="home-rows" id="home-rows" data-scroll="snapy"><div class="rows-inner" id="home-inner"></div></div>
+    <!-- sempre in vista, si usa solo con i tasti colorati: niente .focusable -->
+    <div class="home-bar">
+      <div class="hb-sofa"><span class="tn-key green"></span><span id="hb-sofa-art" class="dv-mini"></span><span id="hb-sofa-l" class="hb-names"></span></div>
+      <div class="hb-tonight"><span class="tn-key"></span>Stasera cosa guardo?</div>
+      <div class="hb-guide"><span class="tn-key green"></span>Guida TV</div>
+    </div>
     <div id="tv-dial" class="lv-dial"></div>
   </div>
 

@@ -264,4 +264,3 @@ Screens.register('tonight', {
     return true;
   }
 });
-$('tab-tonight')._onEnter = function () { Screens.push('tonight'); };

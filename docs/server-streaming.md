@@ -70,7 +70,7 @@ All'avvio, e ogni volta che si sceglie una sorgente torrent, l'app chiede `/stat
 con un timeout di 3 secondi (`StreamServer.probe`). Se non risponde:
 
 - compare la schermata **"Il PC di casa è spento"** (`ui/pcalert.js`) con *Riprova* e *Sfoglia il catalogo*;
-- nella barra della Home resta la pillola **PC spento**, che riapre la schermata;
+- nella barra della Home resta l'icona rossa **PC spento**, che riapre la schermata;
 - le sorgenti torrent restano nell'elenco ma attenuate, con l'avviso; i link diretti e il catalogo funzionano.
 
 Finché il PC è spento l'app riprova da sola ogni 20 secondi. Quando il server torna a rispondere
