@@ -29,6 +29,7 @@
       <div class="nav-right">
         <div class="icon-btn pc-pill focusable" id="pc-pill"><span class="pc-pill-dot"></span><span class="btn-label" id="pc-pill-l">PC spento</span></div>
         <div class="icon-btn focusable" id="tab-tonight"><span class="tn-key"></span><span class="btn-label">Stasera cosa guardo?</span></div>
+        <div class="icon-btn focusable" id="tab-guide"><span class="tn-key green"></span><span class="btn-label">Guida TV</span></div>
         <div class="icon-btn focusable" id="tab-search"><span class="ico ico-search"></span><span class="btn-label">Cerca</span></div>
         <div class="icon-btn focusable only-icon" id="tab-settings"><span class="ico ico-gear"></span></div>
       </div>
@@ -216,17 +217,44 @@
           <div id="lv-times" class="lv-times"><span id="lv-start"></span><div class="lv-bar"><div id="lv-fill" class="lv-fill"></div></div><span id="lv-end"></span></div>
           <div id="lv-desc" class="lv-desc"></div>
           <div id="lv-next" class="lv-next"></div>
-          <div class="p-hint"><b>▲ ▼</b> canale &nbsp;·&nbsp; <b>0–9</b> numero &nbsp;·&nbsp; <b>OK</b> elenco &nbsp;·&nbsp; <b>Rosso</b> preferito &nbsp;·&nbsp; <b>Verde</b> audio &nbsp;·&nbsp; <b>Indietro</b> guida</div>
+          <div class="p-hint"><b>▲ ▼</b> canale &nbsp;·&nbsp; <b>0–9</b> numero &nbsp;·&nbsp; <b>OK</b> elenco &nbsp;·&nbsp; <b>Rosso</b> preferito &nbsp;·&nbsp; <b>Verde</b> guida TV &nbsp;·&nbsp; <b>Giallo</b> audio &nbsp;·&nbsp; <b>Indietro</b> esci</div>
         </div>
       </div>
     </div>
     <div id="lv-list" class="lv-list">
-      <div class="lv-list-h">Canali</div>
+      <div class="lv-list-h">Canali<span class="lv-list-g"><b>◀</b> guida TV</span></div>
       <div id="lv-items" class="lv-items" data-scroll="y"></div>
     </div>
     <div id="lv-dial" class="lv-dial"></div>
   </div>
 
+</div>
+
+<!-- GUIDA TV A GRIGLIA: sopra la sezione TV o la diretta -->
+<div id="guide" class="guide">
+  <div class="gd-info">
+    <div id="gd-kicker" class="h-kicker"></div>
+    <div id="gd-title" class="gd-title"></div>
+    <div id="gd-when" class="gd-when"></div>
+    <div id="gd-desc" class="gd-desc"></div>
+  </div>
+  <div id="gd-clock" class="gd-clock"></div>
+  <div id="gd-ruler" class="gd-ruler"></div>
+  <div class="gd-body">
+    <div id="gd-rows" class="gd-rows"></div>
+    <div class="gd-lines"><div id="gd-now" class="gd-now"></div></div>
+  </div>
+  <div class="gd-hint"><b>OK</b> <span id="gd-ok">guarda</span> &nbsp;·&nbsp; <b>P+ P−</b> pagina &nbsp;·&nbsp; <span class="tn-key green"></span>adesso &nbsp;·&nbsp; <span class="tn-key"></span>prima serata &nbsp;·&nbsp; <b>▶❙❙</b> adesso / prima serata &nbsp;·&nbsp; <span class="tn-key red"></span>preferito</div>
+  <div id="gd-dial" class="lv-dial"></div>
+  <div id="gd-detail" class="gd-detail">
+    <div class="gd-box">
+      <div id="gd-d-kicker" class="h-kicker"></div>
+      <div id="gd-d-title" class="gd-title"></div>
+      <div id="gd-d-when" class="gd-when"></div>
+      <div id="gd-d-desc" class="gd-d-desc"></div>
+      <div class="btn" id="gd-d-close">Torna alla guida</div><div class="btn" id="gd-d-watch">Vai al canale</div>
+    </div>
+  </div>
 </div>
 
 <!-- PC SPENTO: il server di streaming non risponde -->
@@ -288,6 +316,7 @@
 <script src="js/core/refract.js"></script>
 <script src="js/core/media.js"></script>
 <script src="js/core/livetv.js"></script>
+<script src="js/core/epggrid.js"></script>
 <script src="js/core/phonelink.js"></script>
 <script src="js/core/providers.js"></script>
 <script src="js/core/tonight.js"></script>
@@ -309,6 +338,7 @@
 <script src="js/screens/common.js"></script>
 <script src="js/screens/home.js"></script>
 <script src="js/screens/tv.js"></script>
+<script src="js/screens/guide.js"></script>
 <script src="js/screens/search.js"></script>
 <script src="js/screens/tonight.js"></script>
 <script src="js/screens/detail.js"></script>

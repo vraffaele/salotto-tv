@@ -11,7 +11,13 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   "Continua a guardare" e riparte dallo stesso punto. Se un titolo è iniziato anche sul TV vale il punto più recente.
   Salotto legge soltanto: sull'account Stremio non scrive niente. Test: `npm run test:library`.
 
+- **Guida TV a griglia**: canali in verticale e orari in orizzontale, con la linea su "adesso". Si apre col tasto VERDE o da
+  *Guida TV* nella sezione TV, e durante la diretta anche premendo due volte ◀, senza fermare il canale. **OK** apre il canale
+  in onda o i dettagli di un programma futuro; VERDE torna ad adesso, GIALLO salta alla prima serata (▶❙❙ fa entrambe le cose).
+  Test: `npm run test:guide`.
+
 ### Modificato
+- In diretta il tasto VERDE apre la guida; audio e sottotitoli restano sul GIALLO.
 - README più corto e aggiornato; la guida completa all'installazione ora è in `docs/installazione.md`.
 - Un titolo già in "Continua a guardare" non si ripete più nelle righe di Refract.
 

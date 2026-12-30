@@ -11,8 +11,9 @@
   "scripts": {
     "lint": "eslint .",
     "check": "node tools/check.mjs",
-    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:search && npm run test:seen && npm run test:library && npm run test:player",
+    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:search && npm run test:seen && npm run test:library && npm run test:guide && npm run test:player",
     "serve": "node tools/serve.mjs",
+    "test:guide": "node tools/test-guide.mjs",
     "test:tv": "node tools/test-livetv.mjs",
     "test:tonight": "node tools/test-tonight.mjs",
     "test:auto": "node tools/test-autopick.mjs",

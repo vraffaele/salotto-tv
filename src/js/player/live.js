@@ -40,6 +40,7 @@ var Live = {
     return false;
   },
   stop: function () {
+    Guide.close();
     clearTimeout(this.osdTimer); clearTimeout(this.zapTimer); clearTimeout(this.dialTimer); clearInterval(this.tick);
     this.closeList(true);
     this.dial = ''; this.zapTarget = null; this.ch = null;
@@ -133,6 +134,7 @@ var Live = {
       it.appendChild(tx);
       if (c === self.ch) it.classList.add('selected');
       if (c === cur) focusEl = it;
+      it._ch = c;
       it._onEnter = function () { self.closeList(); if (c !== self.ch) self.tune(c, 0); else self.banner(c); };
       box.appendChild(it);
     });
@@ -154,6 +156,13 @@ var Live = {
     if (!silent) this.banner();
   },
 
+  /* guida a griglia sopra il video, che continua */
+  openGuide: function (ch) {
+    this.closeList(true);
+    $('lv-osd').classList.remove('show');
+    Guide.open(ch);
+  },
+
   onKey: function (e) {
     var k = e.keyCode;
     if (k >= 48 && k <= 57) { this.pressDigit(String(k - 48)); return true; }
@@ -163,6 +172,7 @@ var Live = {
     }
     if (this.listOpen) {
       if (isBackKey(k) || k === KEY.CH_LIST || k === KEY.RIGHT) { this.closeList(); return true; }
+      if (k === KEY.LEFT || k === KEY.GREEN || k === KEY.GUIDE) { this.openGuide(Nav.current && Nav.current._ch); return true; }
       if (k === KEY.CH_UP) { Nav.move('up'); return true; }
       if (k === KEY.CH_DOWN) { Nav.move('down'); return true; }
       return false;   // frecce e OK li gestisce Nav dentro all'elenco
@@ -186,7 +196,8 @@ var Live = {
         this.banner(ch);
         return true;
       }
-      case KEY.GREEN: case KEY.YELLOW: Player.openMenu(); return true;
+      case KEY.GREEN: case KEY.GUIDE: this.openGuide(this.ch); return true;
+      case KEY.YELLOW: Player.openMenu(); return true;
       case KEY.STOP: Screens.back(); return true;
       case KEY.PLAY: case KEY.PAUSE: case KEY.PLAYPAUSE: case KEY.FF: case KEY.RW: return true;
     }

@@ -39,6 +39,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione e coda di quelli segnati a mano (mai i film), punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
+| | `epggrid.js` | `EpgGrid`: conti della guida a griglia (caselle, orari, spostamenti), senza disegno |
 | | `phonelink.js` | `PhoneLink`: testo mandato dal telefono al TV tramite ntfy.sh (indirizzi della playlist) |
 | | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
 | | `tonight.js` | `Tonight`: tempi e generi di "Stasera cosa guardo?", ricerca su TMDB `/discover`, titoli da non riproporre |
@@ -59,6 +60,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `tonight.js` | "Stasera cosa guardo?": due domande e tre proposte a tutto schermo |
 | | `settings-panels.js` | `SetPanels`: le categorie delle Impostazioni; per aggiungerne una basta una voce nell'elenco |
 | | `tv.js` | `TvGuide`: la sezione TV della Home (righe di canali, "in onda ora") |
+| | `guide.js` | `Guide`: guida TV a griglia, sopra la sezione TV o la diretta; disegna solo le righe visibili |
 | | `main.js` | gestione dei tasti e avvio |
 
 `npm run check` verifica che ogni file sia caricato da `index.html` e che nessun globale sia
