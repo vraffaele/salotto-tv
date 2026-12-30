@@ -33,7 +33,7 @@ Usa solo liste di canali che hai il diritto di guardare.
 
 ## Telecomando
 
-Nella **guida** (sezione TV della Home):
+Nella **sezione TV** della Home:
 
 | Tasto | Azione |
 |---|---|
@@ -41,6 +41,7 @@ Nella **guida** (sezione TV della Home):
 | 0–9 | vai al canale con quel numero |
 | Rosso | aggiungi o togli dai preferiti |
 | P+ / P− | riprendi l'ultimo canale visto |
+| Verde, GUIDE | apri la guida a griglia |
 
 Durante la **diretta**:
 
@@ -48,12 +49,28 @@ Durante la **diretta**:
 |---|---|
 | ▲ ▼ oppure P+ P− | canale successivo / precedente (il banner cambia subito, il canale dopo mezzo secondo) |
 | 0–9 | numero del canale (si conferma da solo, o con OK) |
-| OK, ◀, CH LIST | elenco dei canali con il programma in onda |
+| OK, ◀, CH LIST | elenco dei canali con il programma in onda; ancora ◀ apre la guida a griglia |
 | ▶, INFO | mostra o nasconde il banner del programma |
 | PRE-CH | torna al canale visto prima |
 | Rosso | preferito |
-| Verde / Giallo | audio e sottotitoli |
-| Indietro | torna alla guida |
+| Verde, GUIDE | guida a griglia, senza fermare il canale |
+| Giallo | audio e sottotitoli |
+| Indietro | torna da dove eri partito |
+
+Nella **guida a griglia** (canali in verticale, orari in orizzontale):
+
+| Tasto | Azione |
+|---|---|
+| ▲ ▼ | cambia canale restando allo stesso orario |
+| ◀ ▶ | programma precedente / successivo |
+| P+ / P− | una pagina di canali alla volta |
+| 0–9 | vai alla riga di quel canale |
+| OK | in onda, o senza informazioni: apre il canale. Futuro o già finito: mostra i dettagli |
+| Verde | torna ad adesso |
+| Giallo | vai alla prima serata (21:30) |
+| ▶❙❙ | passa da adesso alla prima serata e viceversa, per i telecomandi senza tasti colorati |
+| Rosso | preferito |
+| Indietro | chiude la guida |
 
 Se un canale non parte, Salotto prova da solo l'eventuale indirizzo di riserva dello stesso canale
 (la playlist può elencarne più di uno), e se il segnale cade dopo qualche secondo riprova una volta.
@@ -73,8 +90,11 @@ Se un canale non parte, Salotto prova da solo l'eventuale indirizzo di riserva d
   Se l'id della guida non corrisponde a quello della playlist, il canale si abbina per nome.
 - Copie salvate (`localStorage`): l'elenco dei canali per 12 ore, la guida delle prossime 18 ore
   (se sta sotto 1,8 MB). La guida si riscarica ogni 6 ore, o prima se finisce entro 4 ore.
+- La guida a griglia (`js/screens/guide.js`, conti in `js/core/epggrid.js`) disegna solo le righe e le ore visibili,
+  quindi regge centinaia di canali. Arriva fin dove arriva la guida scaricata: subito dopo l'avvio, con la copia
+  salvata, può essere più corta.
 - La diretta usa lo stesso player di film e serie in "modalità live" (`js/player/live.js`):
   niente barra di avanzamento né salvataggio del punto, banner e zapping al loro posto.
 
-`npm run test:tv` prova i parser su esempi (tag spezzati tra due pezzi, fusi orari, entità XML,
+`npm run test:guide` prova orari e spostamenti della griglia. `npm run test:tv` prova i parser su esempi (tag spezzati tra due pezzi, fusi orari, entità XML,
 canali doppi).

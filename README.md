@@ -21,7 +21,7 @@ raccoglie dati.
 - **Regolare i sottotitoli**: lingua, ritardo, dimensione, colore, sfondo e posizione.
 - **Farti consigliare qualcosa.** *Stasera cosa guardo?* ti chiede quanto tempo hai e che genere vuoi, poi propone tre titoli.
 - **Aprire Netflix, Prime Video e altre app** quando il titolo è compreso in un tuo abbonamento.
-- **Guardare canali in diretta** da una tua playlist, con la guida dei programmi.
+- **Guardare canali in diretta** da una tua playlist, con la guida dei programmi a griglia.
 
 Appena installata, Salotto mostra il catalogo con trame e locandine. Per far partire i video serve almeno un addon
 che li fornisca. Il resto si attiva quando vuoi: vedi [Funzioni da attivare](#funzioni-da-attivare).

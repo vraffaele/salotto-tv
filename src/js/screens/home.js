@@ -76,6 +76,7 @@ Screens.register('home', {
     this.contRow = null; this.libRow = null; this.refractIds = null;
     this.markTabs();
     $('screen-home').classList.toggle('tv-mode', sec === 'tv');
+    $('screen-home').classList.toggle('has-guide', sec === 'tv' && LiveTV.configured());   // "Guida TV" al posto di "Stasera"
     if (sec === 'tv') TvGuide.render(inner, token, keepFocus);
     this.refreshContinue();
     this.loadRefract(token);

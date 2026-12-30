@@ -213,6 +213,7 @@ var TvGuide = {
       return true;
     }
     if (!LiveTV.configured()) return false;
+    if (k === KEY.GREEN || k === KEY.GUIDE) { Guide.open(Nav.current && Nav.current._ch); return true; }
     if (k === KEY.CH_UP || k === KEY.CH_DOWN || k === KEY.PRE_CH) {
       var last = LiveTV.last() || LiveTV.channels[0];
       if (k === KEY.PRE_CH) last = LiveTV.previous() || last;
