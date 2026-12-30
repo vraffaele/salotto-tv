@@ -16,8 +16,20 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Aprendo la scheda di una serie arrivano sul TV gli episodi già visti su Refract (speciali esclusi).
   In *Impostazioni → Refract* si vede se una spunta non è arrivata, e perché.
   Test: `npm run test:seen`.
+- **Aspetto dei sottotitoli**: dimensione, colore (bianco o giallo), sfondo semitrasparente e posizione. Si regola in
+  *Impostazioni → Riproduzione*, con un'anteprima, o durante un film con **▲ → Aspetto dei sottotitoli**, vedendo subito
+  il risultato. Vale per i sottotitoli esterni e per quelli di testo nel file, non per quelli a immagini (PGS).
+  Se le righe sono troppe il testo si rimpicciolisce, così non esce dallo schermo.
+
+### Corretto
+- Menu ▲ del player: la voce su cui ti trovi ora si legge bene (prima era scura su fondo scuro).
+- Sottotitoli nel file: le parole a cavallo di due righe non restano più attaccate.
+- Sottotitoli nel file: se il TV non accetta subito la lingua scelta, Salotto riprova invece di mostrarne un'altra;
+  se proprio non ci riesce, passa a quelli esterni.
 
 ### Modificato
+- Elenco dei sottotitoli: prima la tua lingua, poi l'inglese, poi le altre in ordine alfabetico (una voce per lingua),
+  con il nome per esteso al posto della sigla.
 - Pulizia interna del codice, senza cambiamenti per chi usa l'app: tolte parti inutilizzate e riunite quelle ripetute.
 
 ## [0.4.0] - 2026-12-23
