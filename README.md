@@ -65,6 +65,7 @@ Ci si muove con le frecce, si sceglie con **OK** e si torna con **Indietro**. Qu
 | Dove | Tasto | Cosa fa |
 |---|---|---|
 | Home | Giallo | Apre *Stasera cosa guardo?* |
+| Home | Verde | Apre il divano: chi sta guardando? (nella sezione TV apre la guida) |
 | Episodi e stagioni | Rosso | Segna come visto o non visto |
 | Elenco delle sorgenti | Rosso | Annulla il caricamento di un torrent, oppure azzera i filtri |
 | Ultime ricerche | Rosso | Toglie la ricerca |

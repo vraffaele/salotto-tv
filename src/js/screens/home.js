@@ -14,6 +14,11 @@ Screens.register('home', {
   show: function () { this.load(); },
   resume: function () {
     if (this.version !== Addons.version) { this.load(); return; }
+    this.paintSofa();
+    if (this.group !== People.group() && this.section !== 'tv') {   // sul divano c'è altra gente
+      this.load($('section-tabs').parentNode.contains(this.lastFocus));
+      return;
+    }
     if (this.section === 'tv') { TvGuide.refresh(); return; }
     var lf = this.lastFocus, wasCont = lf && this.contRow && this.contRow.contains(lf);
     this.refreshContinue();
@@ -34,8 +39,13 @@ Screens.register('home', {
   onKey: function (e) {
     if (e.keyCode >= 37 && e.keyCode <= 40) this.userMoved = true;
     if (this.section === 'tv') return TvGuide.onKey(e);
+    if (e.keyCode === KEY.GREEN) { Screens.push('sofa'); return true; }
     if (e.keyCode === KEY.YELLOW) { Screens.push('tonight'); return true; }
     return false;
+  },
+  /* il divano nella barra in alto, con chi è seduto */
+  paintSofa: function () {
+    $('tab-sofa-art').innerHTML = SofaArt.mini(People.present().map(function (id) { return People.get(id).color; }));
   },
   focusFirstRow: function () {
     if (!this.userMoved && Screens.top() === this) this.focusFirstCard();
@@ -66,6 +76,8 @@ Screens.register('home', {
   load: function (keepFocus) {
     var self = this, inner = $('home-inner'), sec = this.section;
     this.version = Addons.version;
+    this.group = People.group();
+    this.paintSofa();
     this.userMoved = !!keepFocus;   // cambiando sezione il fuoco resta sulla tile
     this.heroSet = false;
     this.loadToken = {};
@@ -135,7 +147,7 @@ Screens.register('home', {
     function ids(p) { return withTimeout(p, 4000, 'refract').then(function (l) { return l.map(function (x) { return x.id; }); }, function () { return []; }); }
     Promise.all([
       withTimeout(pull, known ? 4000 : 16000, 'libreria').then(null, function (e) { Log.error('libreria', e.message); }),
-      Refract.enabled() ? ids(Refract.upNext()) : [], Refract.enabled() ? ids(Refract.watchlist()) : []
+      Refract.active() ? ids(Refract.upNext()) : [], Refract.active() ? ids(Refract.watchlist()) : []
     ]).then(function (r) {
       if (self.loadToken !== token) return;
       self.refractIds = r[1].concat(r[2]);
@@ -160,7 +172,7 @@ Screens.register('home', {
   /* Righe dal profilo Refract (se collegato): Up Next e Watchlist, subito dopo "Continua a guardare" */
   loadRefract: function (token) {
     var self = this, sec = this.section, inner = $('home-inner');
-    if (sec === 'tv' || !Refract.enabled()) return;
+    if (sec === 'tv' || !Refract.active()) return;
     function addRow(title, load, toCard) {
       var row = makeRow(title, true);
       row.classList.add('refract');
@@ -267,5 +279,6 @@ Screens.register('home', {
     t._onEnter = function () { Screens.map.home.setSection(t.getAttribute('data-section')); };
   })(tiles[i]);
 })();
+$('tab-sofa')._onEnter = function () { Screens.push('sofa'); };
 $('tab-search')._onEnter = function () { Screens.push('search'); };
 $('tab-settings')._onEnter = function () { Screens.push('settings'); };

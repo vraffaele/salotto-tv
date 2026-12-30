@@ -40,11 +40,19 @@ var Tonight = {
   remember: function (time, genre) { Store.set('tonight.last', { time: time.key, genre: genre.key }); },
 
   /* ---------- titoli da non proporre ---------- */
-  dismissed: function () { return Store.get('tonight.dismissed', []); },
+  /* "già visto" vale per tutti i presenti; si esclude quello che ha già visto almeno uno */
+  dismissedBy: function (person) { return Store.get(People.key('tonight.dismissed', person), []); },
+  dismissed: function () {
+    var self = this;
+    return People.present().reduce(function (l, p) { return l.concat(self.dismissedBy(p)); }, []);
+  },
   dismiss: function (it) {
-    var l = this.dismissed();
-    if (l.indexOf(it.key) < 0) l.push(it.key);
-    Store.set('tonight.dismissed', l.slice(-1000));
+    var self = this;
+    People.present().forEach(function (p) {
+      var l = self.dismissedBy(p);
+      if (l.indexOf(it.key) < 0) l.push(it.key);
+      Store.set(People.key('tonight.dismissed', p), l.slice(-1000));
+    });
   },
   recent: function () { return Store.get('tonight.recent', []); },
   markShown: function (items) {
@@ -52,11 +60,11 @@ var Tonight = {
     var old = this.recent().filter(function (k) { return keys.indexOf(k) < 0; });
     Store.set('tonight.recent', old.concat(keys).slice(-60));
   },
-  /* id IMDb iniziati su Salotto o su Stremio, visti o segnati a mano */
+  /* id IMDb iniziati da questo gruppo, o visti da almeno uno dei presenti (qui, su Stremio o segnati a mano) */
   watched: function () {
     var all = Progress.all(), out = {};
     Object.keys(all).forEach(function (k) { out[all[k].metaId] = true; });
-    Object.keys(Seen.mine()).forEach(function (id) { out[id] = true; });
+    Seen.titles().forEach(function (id) { out[id] = true; });
     Library.started().forEach(function (id) { out[id] = true; });
     return out;
   },

@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 const store = {};
 const ctx = vm.createContext({
   Store: { get: (k, d) => (k in store ? JSON.parse(store[k]) : d), set: (k, v) => { store[k] = JSON.stringify(v); } },
-  Progress: { all: () => ctx.progress }, progress: {}, Seen: { mine: () => ({}) }, Library: { started: () => [] },
+  Progress: { all: () => ctx.progress }, progress: {}, Seen: { titles: () => [] }, Library: { started: () => [] },
   Log: { info() {}, error() {} }, fetchJSON() {}, localStorage: {},
   artFor: (m) => ({ logo: 'metahub/' + m.id })
 });
-for (const f of ['providers', 'tonight']) vm.runInContext(fs.readFileSync(`src/js/core/${f}.js`, 'utf8'), ctx, { filename: f });
+for (const f of ['people', 'providers', 'tonight']) vm.runInContext(fs.readFileSync(`src/js/core/${f}.js`, 'utf8'), ctx, { filename: f });
 const { Services, Tonight } = ctx;
 
 let calls, included, results, failing;

@@ -22,7 +22,13 @@ var Refract = {
   tokens: function () { return Store.get('refract.tokens', null); },
   connected: function () { return !!this.tokens(); },
   enabled: function () { return this.connected() && !!this.clientId(); },
+  /* La persona di cui è l'account: Refract la riguarda solo quando è seduta. Chi era già collegato prima
+   * delle persone è la prima; collegandosi con più persone va scelta, e fino ad allora non è nessuno. */
+  person: function () { return Store.get('refract.person', People.FIRST); },
+  setPerson: function (id) { Store.set('refract.person', id); },
+  active: function () { return this.enabled() && People.seated(this.person()); },
   logout: function () {
+    Store.del('refract.person');
     Vault.del('refract.tokens');
     Store.del('refract.tokens'); Store.del('refract.ids'); Store.del('refract.queue');
     Store.del('refract.seen'); Store.del('refract.error');
@@ -83,7 +89,11 @@ var Refract = {
       grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
       device_code: deviceCode, client_id: this.clientId(), resource: this.BASE + '/v1'
     }).then(function (r) {
-      if (r.status === 200 && r.body.access_token) return self.saveTokens(r.body).then(function () { return 'ok'; });
+      if (r.status === 200 && r.body.access_token) {
+        var l = People.list();
+        self.setPerson(l.length > 1 ? '' : l[0].id);
+        return self.saveTokens(r.body).then(function () { return 'ok'; });
+      }
       var e = r.body.error;
       if (e === 'authorization_pending') return 'pending';
       if (e === 'slow_down') return 'slow_down';
@@ -202,7 +212,7 @@ var Refract = {
 
   /* Solo le serie vengono scritte su Refract (i film restano su Letterboxd) */
   writable: function (p) {
-    return this.enabled() && !!p && !!p.meta && p.type === 'series' && !!p.video;
+    return this.active() && !!p && !!p.meta && p.type === 'series' && !!p.video;
   },
 
   /* Chiamata dal player: posizione in secondi, durata, 'playing' | 'paused' | 'stopped' */
@@ -250,7 +260,7 @@ var Refract = {
   /* videos: episodi a cui è stata messa (on) o tolta la spunta sul TV */
   sync: function (meta, videos, on) {
     var self = this, q = this.queue(), at = Math.floor(Date.now() / 1000);
-    if (!this.enabled() || meta.type !== 'series' || !imdbId(meta)) return;
+    if (!this.active() || meta.type !== 'series' || !imdbId(meta)) return;
     videos = videos.filter(function (v) { return v.season !== undefined && v.episode !== undefined; });
     if (!videos.length) return;
     videos.forEach(function (v) {
@@ -381,8 +391,8 @@ var Refract = {
    * se la distanza torna, quelli in mezzo si ricavano; se no si divide a metà. Gli speciali restano fuori:
    * lì i due ordini non si somigliano. */
   importSeen: function (meta) {
-    var self = this, imdb = imdbId(meta), found = {}, tmdb = +meta.moviedb_id, before = this.queue();
-    if (!this.enabled() || meta.type !== 'series' || !imdb) return Promise.resolve(0);
+    var self = this, imdb = imdbId(meta), found = {}, tmdb = +meta.moviedb_id, before = this.queue(), person = this.person();
+    if (!this.active() || meta.type !== 'series' || !imdb) return Promise.resolve(0);
     function ask(v) {
       return self.resolve({ type: 'series', meta: meta, video: v }).then(null, function (e) {
         if (self.permanent(e)) return null;
@@ -418,7 +428,7 @@ var Refract = {
       });
       return Object.keys(seasons).reduce(function (chain, s) {
         // niente richieste per le stagioni già tutte segnate
-        if (seasons[s].every(function (v) { return Seen.has(meta.id, v.id); })) return chain;
+        if (seasons[s].every(function (v) { return Seen.has(meta.id, v.id, [person]); })) return chain;
         return chain.then(function () { return range(seasons[s]); });
       }, Promise.resolve()).then(function () {
         var q = self.queue();   // una modifica fatta sul TV e ancora da mandare vale di più
@@ -426,7 +436,7 @@ var Refract = {
           var k = self.queueKey(meta, v);
           if (q[k] || before[k]) delete found[v.id];
         });
-        return Seen.add(meta.id, found);
+        return Seen.add(person, meta.id, found);
       });
     });
   },

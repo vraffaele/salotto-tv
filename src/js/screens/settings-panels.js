@@ -12,6 +12,17 @@ var LINK_TTL = 5 * 60 * 1000;
 function setRefresh(id, key) { Screens.map.settings.refresh(id, key); }
 function homeStale() { Screens.map.home.version = -1; }   // la Home si ricarica alla prossima apertura
 
+/* di chi è un account: serve solo se sul TV c'è più di una persona */
+function ownerRow(body, o) {
+  var l = People.list();
+  if (l.length < 2) return;
+  body.appendChild(SetKit.select({
+    key: 'owner', title: o.title, sub: o.sub, value: People.get(o.value) ? o.value : '',
+    options: (People.get(o.value) ? [] : [{ v: '', label: 'Scegli' }]).concat(l.map(function (p) { return { v: p.id, label: People.nameOf(p) }; })),
+    onPick: function (id) { o.onPick(id); homeStale(); }
+  }));
+}
+
 var SetPanels = [
   /* ================= Account Stremio ================= */
   {
@@ -22,6 +33,10 @@ var SetPanels = [
       var self = this, user = Account.user();
       if (user) {
         body.appendChild(SetKit.status('ok', user.email, 'Gestisci gli addon da web.stremio.com, poi qui premi Sincronizza.'));
+        ownerRow(body, {
+          title: 'Di chi è questo account', sub: 'Quello che guarda su Stremio compare quando è sul divano',
+          value: Library.owner(), onPick: function (id) { Library.setOwner(id); }
+        });
         if (Library.error) body.appendChild(SetKit.note('Libreria non aggiornata: ' + Library.error));
         body.appendChild(SetKit.row({ key: 'sync', title: 'Sincronizza gli addon', sub: 'Riprende dal tuo account anche la libreria e i punti di visione', onEnter: function () {
           toast('Sincronizzo…');
@@ -117,11 +132,18 @@ var SetPanels = [
   {
     id: 'refract', group: 'Account', title: 'Refract', icon: 'check', color: '#12b886',
     desc: 'Segna da solo gli episodi delle serie che guardi. I film no: restano su Letterboxd.',
-    summary: function () { return Refract.connected() ? ['ok', 'Collegato'] : ['none', 'Non collegato']; },
+    summary: function () {
+      if (!Refract.connected()) return ['none', 'Non collegato'];
+      return People.get(Refract.person()) ? ['ok', 'Collegato'] : ['wait', 'Scegli di chi è'];
+    },
     render: function (body) {
       var self = this;
       if (Refract.connected()) {
         body.appendChild(SetKit.status('ok', 'Collegato', 'Up Next e Watchlist sono in Home.'));
+        ownerRow(body, {
+          title: 'Di chi è questo Refract', sub: 'Gli episodi si segnano solo quando è sul divano',
+          value: Refract.person(), onPick: function (id) { Refract.setPerson(id); }
+        });
         var left = Object.keys(Refract.queue()).length, err = Store.get('refract.error', '');
         if (left || err) body.appendChild(SetKit.row({
           key: 'rf-queue', title: left ? 'Spunte da mandare: ' + left : 'L\'ultima spunta non è arrivata',
@@ -183,9 +205,9 @@ var SetPanels = [
         Refract.devicePoll(self.dev.device_code).then(function (st) {
           if (st === 'ok') {   // anche se nel frattempo hai cambiato categoria
             self.dev = null;
-            toast('Refract collegato');
+            toast(Refract.person() ? 'Refract collegato' : 'Refract collegato: scegli di chi è', 5000);
             homeStale();
-            setRefresh('refract', 'rf-sync');
+            setRefresh('refract', Refract.person() ? 'rf-sync' : 'owner');
             return;
           }
           if (self.token !== token) return;

@@ -195,11 +195,13 @@ Screens.register('detail', {
     });
   },
   markEpisodes: function (meta, videos, on) {
-    var ids = Seen.mark(meta.id, videos.map(function (v) { return v.id; }), on), n = ids.length;
+    // a Refract va solo quello che cambia per la persona collegata, non per chi è seduto con lei
+    var remote = videos.filter(function (v) { return Seen.has(meta.id, v.id, [Refract.person()]) !== on; });
+    var n = Seen.mark(meta.id, videos.map(function (v) { return v.id; }), on).length;
     toast((on ? '✓  ' : '') + (n === 1 ? 'Segnato come ' : 'Segnati ' + n + ' episodi come ') + (on ? '' : 'non ') + (n === 1 ? 'visto' : 'visti'));
     this.renderActions(meta, null, true);
     this.paintEpisodes(meta);
-    Refract.sync(meta, videos.filter(function (v) { return ids.indexOf(v.id) >= 0; }), on);
+    Refract.sync(meta, remote, on);
   },
   paintEpisodes: function (meta) {
     var eps = $('d-episodes').children;
