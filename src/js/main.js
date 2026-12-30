@@ -72,6 +72,7 @@ function tickClock() { $('clock').textContent = clockText(); }
   LiveTV.migrate();
   Seen.migrate();
   Refract.flush(true);   // spunte rimaste da mandare
+  Refract.pull().then(null, function (e) { Log.error('refract visti', e.message); });
   Addons.init().then(function () {
     Log.info('addon:', Addons.list.map(function (a) { return a.manifest.name; }));
     Screens.push('home');

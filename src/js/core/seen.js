@@ -47,6 +47,26 @@ var Seen = {
     Store.set('seen', data);
     return changed;
   },
+  /* Visti altrove (Refract): dates = { <id video>: <secondi> }. Aggiunge soltanto; restituisce quanti.
+   * Un punto di ripresa più recente resta: lo si sta rivedendo. */
+  add: function (metaId, dates) {
+    this.migrate();
+    var self = this, data = Store.get('seen', {}), mine = data[this.PERSON] = data[this.PERSON] || {};
+    var title = mine[metaId] = mine[metaId] || {};
+    var ids = Object.keys(dates).filter(function (id) {
+      var k = self.key(metaId, id);
+      if (title[k]) return false;
+      title[k] = dates[id];
+      return true;
+    });
+    if (!ids.length) return 0;
+    Store.set('seen', data);
+    Progress.setFinished(ids.filter(function (id) {
+      var e = Progress.get(id);
+      return e && e.updated / 1000 < dates[id];
+    }), true);
+    return ids.length;
+  },
   /* A mano: aggiorna anche i punti di ripresa, senza toccarne la data */
   mark: function (metaId, videoIds, on) {
     var changed = this.set(metaId, videoIds, on);

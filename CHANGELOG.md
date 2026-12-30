@@ -13,6 +13,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   e "Stasera cosa guardo?" non propone i titoli segnati. Le spunte già presenti restano.
   Con Refract collegato gli episodi vengono segnati (o tolti) anche lì, uno alla volta; se non risponde la spunta
   resta sul TV e si riprova al prossimo avvio. Per i film non parte nessuna richiesta a Refract.
+  Aprendo la scheda di una serie arrivano sul TV gli episodi già visti su Refract (speciali esclusi).
+  In *Impostazioni → Refract* si vede se una spunta non è arrivata, e perché.
   Test: `npm run test:seen`.
 
 ### Modificato

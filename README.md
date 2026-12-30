@@ -255,6 +255,7 @@ Il TV non sa scaricare torrent: lo fa per lui un PC di casa, che deve restare **
 [Refract](https://getrefract.app) tiene il conto degli episodi visti. In **Impostazioni → Refract** compare un codice:
 apri `getrefract.app/device` sul telefono, scrivilo e conferma. Salotto segna solo le serie, mai i film.
 Anche gli episodi che segni a mano col tasto **Rosso** vengono aggiornati su Refract: se sono molti ci vuole qualche minuto.
+Aprendo una serie, gli episodi che hai già visto su Refract prendono la spunta anche sul TV.
 
 ### Canali in diretta
 
