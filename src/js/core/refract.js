@@ -23,31 +23,44 @@ var Refract = {
   connected: function () { return !!this.tokens(); },
   enabled: function () { return this.connected() && !!this.clientId(); },
   logout: function () {
+    Vault.del('refract.tokens');
     Store.del('refract.tokens'); Store.del('refract.ids'); Store.del('refract.queue');
     Store.del('refract.seen'); Store.del('refract.error');
     this.cache = {}; this.pulled = 0;
   },
 
   /* ---- OAuth ---- */
-  form: function (path, fields) {
+  post: function (path, fields) {
     var body = Object.keys(fields).map(function (k) {
       return encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]);
     }).join('&');
-    return withTimeout(fetch(this.BASE + path, {
+    return fetch(this.BASE + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: body
     }).then(function (r) {
       return r.json().then(function (j) { return { status: r.status, body: j || {} }; },
         function () { return { status: r.status, body: {} }; });
-    }), 15000, path);
+    });
   },
+  form: function (path, fields) { return withTimeout(this.post(path, fields), 15000, path); },
+  /* Promette quando anche la copia sicura è scritta: a ogni rinnovo il refresh token vecchio smette di valere */
   saveTokens: function (j) {
-    var old = this.tokens() || {};
-    Store.set('refract.tokens', {
+    var old = this.tokens() || {}, t = {
       access: j.access_token,
       refresh: j.refresh_token || old.refresh || null,
-      exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000
+      exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000,
+      at: Math.max(Date.now(), (old.at || 0) + 1)   // cresce sempre: dice quale copia è la più recente
+    };
+    Store.set('refract.tokens', t);
+    return Vault.set('refract.tokens', t);
+  },
+  /* Se localStorage è rimasto indietro (app chiusa prima che arrivasse sul disco) riprende i token dalla copia */
+  restore: function () {
+    var self = this;
+    return Vault.get('refract.tokens').then(function (v) {
+      var t = self.tokens();
+      if (v && v.refresh && v.at > ((t && t.at) || 0)) Store.set('refract.tokens', v);
     });
   },
   /* 1) chiede un codice: { device_code, user_code, verification_uri, verification_uri_complete, interval, expires_in } */
@@ -68,41 +81,53 @@ var Refract = {
     var self = this;
     return this.form('/api/auth/oauth2/token', {
       grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-      device_code: deviceCode, client_id: this.clientId()
+      device_code: deviceCode, client_id: this.clientId(), resource: this.BASE + '/v1'
     }).then(function (r) {
-      if (r.status === 200 && r.body.access_token) { self.saveTokens(r.body); return 'ok'; }
+      if (r.status === 200 && r.body.access_token) return self.saveTokens(r.body).then(function () { return 'ok'; });
       var e = r.body.error;
       if (e === 'authorization_pending') return 'pending';
       if (e === 'slow_down') return 'slow_down';
       throw new Error(e === 'expired_token' ? 'codice scaduto' : e === 'access_denied' ? 'accesso rifiutato' : (r.body.error_description || e || ('HTTP ' + r.status)));
     });
   },
+  /* Un rinnovo alla volta. Dopo 15 s chi aspetta rinuncia, ma la risposta in ritardo si salva lo stesso:
+   * Refract ha già annullato il token vecchio. */
   refresh: function () {
-    var self = this, t = this.tokens();
-    if (!t || !t.refresh) return Promise.reject(new Error('sessione Refract scaduta'));
-    if (this.refreshing) return this.refreshing;
-    this.refreshing = this.form('/api/auth/oauth2/token', {
-      grant_type: 'refresh_token', refresh_token: t.refresh, client_id: this.clientId()
-    }).then(function (r) {
-      self.refreshing = null;
-      if (r.status === 200 && r.body.access_token) { self.saveTokens(r.body); return; }
-      if (r.body.error === 'invalid_grant') { self.logout(); toast('Refract scollegato: rifai l\'accesso dalle Impostazioni', 5000); }
-      throw new Error('rinnovo token Refract: ' + (r.body.error || ('HTTP ' + r.status)));
-    }, function (e) { self.refreshing = null; throw e; });
-    return this.refreshing;
+    var self = this;
+    if (!this.refreshing) {
+      this.refreshing = this.restore().then(function () {
+        var t = self.tokens();
+        if (!t || !t.refresh) throw new Error('sessione Refract scaduta');
+        if (t.access && Date.now() < t.exp) return null;   // la copia era più recente e vale ancora
+        return self.post('/api/auth/oauth2/token', {
+          grant_type: 'refresh_token', refresh_token: t.refresh, client_id: self.clientId(), resource: self.BASE + '/v1'
+        }).then(function (r) {
+          if ((self.tokens() || {}).refresh !== t.refresh) throw new Error('Refract scollegato durante il rinnovo');
+          if (r.status === 200 && r.body.access_token) return self.saveTokens(r.body);
+          if (r.body.error === 'invalid_grant') { self.logout(); toast('Refract scollegato: rifai l\'accesso dalle Impostazioni', 5000); }
+          throw new Error('rinnovo token Refract: ' + (r.body.error || ('HTTP ' + r.status)));
+        });
+      }).then(function () { self.refreshing = null; }, function (e) { self.refreshing = null; throw e; });
+    }
+    return withTimeout(this.refreshing, 15000, 'rinnovo token Refract');
   },
   token: function () {
     var t = this.tokens();
     if (!t) return Promise.reject(new Error('Refract non collegato'));
     if (t.access && Date.now() < t.exp) return Promise.resolve(t.access);
     var self = this;
-    return this.refresh().then(function () { return self.tokens().access; });
+    return this.refresh().then(function () {
+      var n = self.tokens();
+      if (!n) throw new Error('Refract non collegato');
+      return n.access;
+    });
   },
 
   /* ---- API ---- */
   api: function (method, path, body, headers, retried) {
-    var self = this;
+    var self = this, used;
     return this.token().then(function (tok) {
+      used = tok;
       var h = { Authorization: 'Bearer ' + tok, Accept: 'application/json' };
       if (body) h['Content-Type'] = 'application/json';
       Object.keys(headers || {}).forEach(function (k) { h[k] = headers[k]; });
@@ -112,7 +137,7 @@ var Refract = {
     }).then(function (r) {
       if (r.status === 401 && !retried) {
         var t = self.tokens();
-        if (t) { t.exp = 0; Store.set('refract.tokens', t); }
+        if (t && t.access === used) { t.exp = 0; Store.set('refract.tokens', t); }
         return self.api(method, path, body, headers, true);
       }
       if (r.status === 204) return null;
