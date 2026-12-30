@@ -15,6 +15,11 @@ var People = {
     return id === this.GUEST.id ? this.GUEST : this.list().filter(function (p) { return p.id === id; })[0] || null;
   },
   nameOf: function (p) { return p.name || 'Tu'; },
+  /* "Anna", "Anna e Marco"… per parlare di qualcuno a chi è seduto */
+  names: function (people) {
+    var l = people.map(function (p) { return p.name || 'la prima persona'; }), last = l.pop();
+    return l.length ? l.join(', ') + ' e ' + last : last;
+  },
 
   /* L'ospite non è una persona del gruppo: finché c'è, la cronologia non resta sul TV (vedi Store.guest).
    * Da solo parte da zero. Se l'app si chiude se ne va, e si ritrova chi era seduto prima di lui. */
@@ -56,6 +61,12 @@ var People = {
   },
 
   groupOf: function (ids) { return ids.slice().sort().join('+'); },
+  /* tutti i gruppi possibili, come elenchi di id */
+  groups: function () {
+    return this.list().reduce(function (sets, p) {
+      return sets.concat(sets.map(function (s) { return s.concat(p.id); }));
+    }, [[]]).slice(1);
+  },
   group: function () { return this.groupOf(this.present()); },
   /* cambia quando la Home va ridisegnata: altro gruppo, o ospite arrivato o andato via */
   state: function () { return this.group() + (this.guest ? ' ospite' : ''); },
@@ -81,9 +92,7 @@ var People = {
   remove: function (id) {
     var self = this, l = this.list();
     if (l.length < 2 || !this.get(id)) return false;
-    var groups = l.reduce(function (sets, p) {
-      return p.id === id ? sets : sets.concat(sets.map(function (s) { return s.concat(p.id); }));
-    }, [[id]]);
+    var groups = this.groups().filter(function (g) { return g.indexOf(id) >= 0; });
     Store.raw(function () {
       var seen = Store.get('seen', {});
       groups.forEach(function (g) { Store.del(self.key('progress', self.groupOf(g))); });

@@ -28,12 +28,17 @@ function progressBar(cls, frac) {
 }
 
 function makeCard(o, onEnter) {
-  // o: { name, poster, badge, progress (0..1) }
+  // o: { name, poster, badge, progress (0..1), dots: colori di chi segue la serie per conto suo }
   var c = h('div', 'card focusable');
   var box = h('div', 'card-img');
   box.appendChild(h('div', 'card-fallback', o.name || ''));
   if (o.poster) box.appendChild(Lazy.img(o.poster));
   if (o.badge) box.appendChild(h('div', 'card-badge', o.badge));
+  if (o.dots) {
+    var dots = h('div', 'card-dots');
+    o.dots.forEach(function (c) { dots.appendChild(h('i')).style.background = c; });
+    box.appendChild(dots);
+  }
   if (o.progress) box.appendChild(progressBar('card-progress', o.progress));
   c.appendChild(box);
   c._onEnter = onEnter;

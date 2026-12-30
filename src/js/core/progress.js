@@ -6,7 +6,8 @@
  * Quello della prima persona da sola è "progress", com'era prima delle persone; gli altri "progress.<gruppo>". */
 var Progress = {
   MAX: 400,
-  all: function () { return Store.get(People.key('progress', People.group()), {}); },
+  of: function (ids) { return Store.get(People.key('progress', People.groupOf(ids)), {}); },
+  all: function () { return this.of(People.present()); },
   store: function (all) { Store.set(People.key('progress', People.group()), all); },
   get: function (videoId) { return this.newer(this.settled(this.all()[videoId]), Library.forVideo(videoId)); },
   /* Un punto lasciato a metà vale come finito se poi tutti i presenti l'hanno visto altrove: con altre persone
