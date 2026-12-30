@@ -89,6 +89,8 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `seen` | visti: `{ p1: { <id titolo>: { <stagione:episodio>: <data in secondi> } } }`, chiave vuota per i film. `p1` è l'unica persona, altre si potranno aggiungere accanto |
 | `refract.queue` | episodi segnati a mano ancora da mandare a Refract |
+| `refract.seen` | copia degli episodi visti su Refract, aggiornata con i soli cambiamenti |
+| `refract.error` | perché l'ultimo invio a Refract non è riuscito |
 | `lang`, `autoNext`, `lite` | impostazioni |
 | `autoSource`, `autoProfile` | scelta automatica della sorgente: accesa, e cosa preferire (`balanced`/`quality`/`light`) |
 | `lastStream.<id>` | ultima sorgente usata per un titolo; `manual` se scelta a mano |

@@ -23,7 +23,20 @@ Screens.register('detail', {
       meta.id = meta.id || p.id; meta.type = meta.type || p.type; meta.name = meta.name || pv.name || p.id;
       meta.poster = meta.poster || pv.poster;
       self.render(meta);
+      self.fromRefract(meta);
     });
+  },
+  /* Le spunte che la serie ha già su Refract: arrivano dopo, senza spostare il fuoco */
+  fromRefract: function (meta) {
+    var self = this;
+    Refract.importSeen(meta).then(function (n) {
+      if (!n || self.meta !== meta || Screens.top() !== self) return;   // altrove: ci pensa resume()
+      var cur = Nav.current, key = cur && $('d-actions').contains(cur) ? cur.getAttribute('data-k') : null;
+      self.renderActions(meta, key, true);
+      if (key) self.renderSeasons(meta, Seen.next(meta).video);
+      else self.paintEpisodes(meta);
+      toast('✓  Da Refract: ' + (n === 1 ? 'un episodio già visto' : n + ' episodi già visti'));
+    }).then(null, function (e) { Log.error('refract visti', e.message); });
   },
   resume: function () { if (this.meta) this.render(this.meta, this.lastFocus ? this.lastFocus.getAttribute('data-k') : null); },
   setBg: function (url) {
@@ -185,9 +198,12 @@ Screens.register('detail', {
     var ids = Seen.mark(meta.id, videos.map(function (v) { return v.id; }), on), n = ids.length;
     toast((on ? '✓  ' : '') + (n === 1 ? 'Segnato come ' : 'Segnati ' + n + ' episodi come ') + (on ? '' : 'non ') + (n === 1 ? 'visto' : 'visti'));
     this.renderActions(meta, null, true);
+    this.paintEpisodes(meta);
+    Refract.sync(meta, videos.filter(function (v) { return ids.indexOf(v.id) >= 0; }), on);
+  },
+  paintEpisodes: function (meta) {
     var eps = $('d-episodes').children;
     for (var i = 0; i < eps.length; i++) this.paintEpisode(meta, eps[i]);
-    Refract.sync(meta, videos.filter(function (v) { return ids.indexOf(v.id) >= 0; }), on);
   },
   /* spunta e avanzamento sulla miniatura */
   paintEpisode: function (meta, it) {

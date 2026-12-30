@@ -50,7 +50,7 @@ const film = (o) => progress('tt9', { type: 'movie', isSeries: false, ...o });
 const next = (m) => { const n = Seen.next(m); return n.video.id.slice(4) + (n.startAt ? '@' + n.startAt : '') + ' ' + n.state; };
 function reset() {
   for (const k in store) delete store[k];
-  calls = []; toasts = []; ctx.waits.length = 0; Refract.flushing = null;
+  calls = []; toasts = []; ctx.waits.length = 0; Refract.flushing = null; Refract.pulling = null; Refract.pulled = 0;
   answer = (method, path) => {
     const m = path.match(/season=(\d+)&number=(\d+)/);
     if (m) return { status: 200, body: { data: [{ show: { ids: { refract: 'R1' } }, episode: { season: +m[1], number: +m[2] } }] } };
@@ -236,6 +236,80 @@ await test('Refract scollegato: nessuna chiamata; scollegando si svuota la coda'
   assert.deepEqual(calls, []);
   store['refract.queue'] = '{"tt1:1:1":{"on":true,"at":1}}';
   Refract.logout();
+  assert.equal(Object.keys(Refract.queue()).length, 0);
+});
+/* Refract con questi episodi già visti ("s:e" in numerazione TMDB); map: da Cinemeta a TMDB */
+function remote(eps, { ids = { refract: 'R1', imdb: 'tt1', tmdb: 7 }, map = (s, e) => [s, e], changes = [] } = {}) {
+  const good = answer, watch = (k) => ({ show: { ids }, episode: { season: +k.split(':')[0], number: +k.split(':')[1] }, watched_at: { local: '2026-12-27T21:40:00.000000+01:00' } });
+  answer = (method, path) => {
+    if (path === '/changes/head') return { status: 200, body: { cursor: 'c0' } };
+    if (path.startsWith('/history/episodes?')) {
+      const second = path.includes('cursor=p2');
+      return { status: 200, body: { data: eps.slice(second ? 2 : 0, second ? undefined : 2).map(watch), has_more: !second && eps.length > 2, next_cursor: second ? null : 'p2' } };
+    }
+    if (path.startsWith('/changes?')) return { status: 200, body: { data: path.endsWith('=c0') ? [] : changes, has_more: false, next_cursor: 'c1' } };
+    const m = path.match(/season=(\d+)&number=(\d+)/);
+    if (!m) return good(method, path);
+    const r = map(+m[1], +m[2], path);
+    return { status: 200, body: { data: r ? [{ show: { ids }, episode: { season: r[0], number: r[1] } }] : [] } };
+  };
+}
+const seenIds = () => Object.keys((JSON.parse(store.seen || '{}').p1 || {}).tt1 || {});
+await test('da Refract: gli episodi già visti prendono la spunta, con la loro data; poi si leggono solo i cambiamenti', async () => {
+  connect(); remote(['1:1', '1:2', '1:3', '0:1'], { changes: [
+    { type: 'episode_watch', action: 'upsert', show: { refract: 'R1', imdb: 'tt1', tmdb: 7 }, episode: { season: 2, number: 1 }, item: { watched_at: null } },
+    { type: 'movie_play', action: 'upsert', item: {} }
+  ] });
+  const m = series([3, 3], 0, 1);
+  assert.equal(await Refract.importSeen(m), 3);
+  assert.deepEqual(seenIds(), ['1:1', '1:2', '1:3']);
+  assert.equal(Seen.dateOf('tt1', 'tt1:1:1'), Date.parse('2026-12-27T20:40:00Z') / 1000);
+  assert.equal(next(m), '2:1 next');
+  assert.deepEqual(writes(), []);
+  assert.ok(!calls.some((c) => /movie/.test(c)));
+  calls = []; Refract.pulled = 0;
+  assert.equal(await Refract.importSeen(m), 1);
+  assert.ok(Seen.has('tt1', 'tt1:2:1'));
+  assert.ok(!calls.some((c) => c.includes('/history/')));
+});
+await test('da Refract: serie nuova senza id IMDb, trovata con quello TMDB; vale anche per l\'invio', async () => {
+  connect(); remote(['1:1'], { ids: { refract: 'R1', imdb: null, tmdb: 7 }, map: (s, e, path) => (path.includes('/tmdb/7') ? [s, e] : null) });
+  const m = { ...series([2]), moviedb_id: 7 };
+  assert.equal(await Refract.importSeen(m), 1);
+  Refract.sync(m, [vid(m, '1:2')], true); await settled();
+  assert.deepEqual(writes(), ['PUT /history/episodes/R1/1/2']);
+});
+await test('da Refract: stagioni numerate in un altro modo finiscono sugli episodi giusti', async () => {
+  connect(); remote(['1:3', '1:4', '1:5'], { map: (s, e) => [1, (s - 1) * 3 + e] });
+  assert.equal(await Refract.importSeen(series([3, 3])), 3);
+  assert.deepEqual(seenIds(), ['1:3', '2:1', '2:2']);
+});
+await test('da Refract: una spunta tolta sul TV non torna, nemmeno prima dell\'invio', async () => {
+  connect(); remote(['1:1', '1:2']);
+  const m = series([2]);
+  await Refract.importSeen(m);
+  Seen.mark('tt1', ['tt1:1:1'], false);
+  Refract.sync(m, [m.videos[0]], false);
+  assert.equal(await Refract.importSeen(m), 0);
+  await settled();
+  assert.equal(await Refract.importSeen(m), 0);
+  assert.deepEqual(seenIds(), ['1:2']);
+});
+await test('da Refract: un episodio che si sta rivedendo tiene il punto di ripresa', async () => {
+  connect(); remote(['1:1']);
+  store.progress = JSON.stringify({ 'tt1:1:1': { metaId: 'tt1', videoId: 'tt1:1:1', isSeries: true, time: 500, duration: 2000, finished: false, updated: Date.parse('2026-12-29') } });
+  await Refract.importSeen(series([2]));
+  assert.equal(Progress.get('tt1:1:1').finished, false);
+});
+await test('Refract nega il permesso: lo dice, tiene la coda e mostra il motivo', async () => {
+  connect();
+  const m = series([1]), good = answer;
+  answer = (method, path) => (method === 'PUT' ? { status: 403, body: { code: 'INSUFFICIENT_SCOPE' } } : good(method, path));
+  Refract.sync(m, m.videos, true); await settled();
+  assert.match(toasts[0], /non permette/);
+  assert.match(JSON.parse(store['refract.error']), /INSUFFICIENT_SCOPE/);
+  answer = good; Refract.flush(); await settled();
+  assert.equal(store['refract.error'], undefined);
   assert.equal(Object.keys(Refract.queue()).length, 0);
 });
 console.log(`✔ visti: ${n} test superati`);
