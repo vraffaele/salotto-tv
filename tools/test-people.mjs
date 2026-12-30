@@ -37,7 +37,7 @@ let anna, bea;
 let n = 0;
 const test = async (name, fn) => {
   for (const k in store) delete store[k];
-  Library.data = null; People.guest = false; People.sofa = null; Store.guest = null; Together.agreed = {}; synced = [];
+  Library.data = null; People.guest = false; People.sofa = null; Store.guest = null; Together.agreed = {}; Together.confirmed = {}; synced = [];
   await fn(); n++; console.log('  ✔ ' + name);
 };
 /* la prima persona e altre due; seduta solo la prima */
@@ -255,6 +255,26 @@ await test('pallino: chi segue la stessa serie senza i presenti; mai per i film'
   same(dots(), { tt1: [anna] });
   sit('p1'); same(dots(), { tt1: [anna] });
   sit(anna); same(dots(), { tt1: ['p1', bea] });
+});
+await test('pallino sugli episodi: quelli visti o iniziati da chi segue la serie per conto suo', () => {
+  three();
+  sit(anna); Progress.save(done('tt1:1:1')); Progress.save(point('tt1:1:2', { label: 'S01E02' }));
+  sit('p1');
+  const a = Together.apart('tt1');
+  same(a.map((x) => [x.person.id, x.last.label]), [[anna, 'S01E02']]);
+  same(serie.videos.filter((v) => a[0].has(v)).map((v) => v.episode), [1, 2]);
+  same(Together.apart('tt2'), []);
+  sit('p1', anna); same(Together.apart('tt1'), []);
+  sit('p1'); People.toggle('guest'); People.toggle('p1');   // l'ospite da solo non vede gli altri
+  same(Together.apart('tt1'), []); same(Together.followers(), {});
+});
+await test('"Aspettami" passando al successivo: una conferma sola, anche dopo "Guarda lo stesso"', () => {
+  three();
+  sit('p1', anna); Progress.save(done('tt1:1:1')); sit('p1');
+  Together.agree('tt1', [anna]);
+  same(ask('tt1:1:2'), []); same(Together.missing('tt1', 'tt1:1:2', true), [anna]);
+  Together.agree('tt1', [anna], true);
+  same(Together.missing('tt1', 'tt1:1:3', true), []); same(ask('tt1:1:3'), []);
 });
 await test('recupero: gli episodi che mancano a chi è seduto', () => {
   three();

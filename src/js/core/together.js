@@ -5,23 +5,25 @@
  * è nel suo "Continua a guardare". L'ospite non conta. */
 var Together = {
   AGREED: 6 * 3600000,   // "Guarda lo stesso" vale per tutta la serata, non solo per un episodio
-  agreed: {},
+  agreed: {},            // serie per cui si è già scelto di non aspettare, e senza chi
+  confirmed: {},         // lo stesso, per la conferma chiesta una volta sola passando all'episodio successivo
 
-  /* le serie seguite da un gruppo: { <id titolo>: true } */
+  /* le serie seguite da un gruppo: { <id titolo>: ultimo punto } */
   following: function (ids) {
     var all = Progress.of(ids), last = {}, out = {};
     Object.keys(all).forEach(function (k) {
       var e = all[k];
-      if (e.isSeries && (!last[e.metaId] || e.updated > last[e.metaId].updated)) last[e.metaId] = e;
+      if (e.isSeries && (!last[e.metaId] || e.updated >= last[e.metaId].updated)) last[e.metaId] = e;
     });
-    Object.keys(last).forEach(function (id) { if (Progress.inContinue(last[id])) out[id] = true; });
+    Object.keys(last).forEach(function (id) { if (Progress.inContinue(last[id])) out[id] = last[id]; });
     return out;
   },
 
   /* Chi manca di quelli con cui si sta guardando la serie, e non ha ancora visto l'episodio.
-   * Nessuno se chi è seduto l'ha già visto: lo sta rivedendo. */
-  missing: function (metaId, videoId) {
-    var self = this, here = People.sitting(), out = [], ok = this.agreed[metaId];
+   * Nessuno se chi è seduto l'ha già visto: lo sta rivedendo.
+   * goingOn: si passa da soli all'episodio successivo; si chiede ancora, una volta, anche a chi ha già scelto */
+  missing: function (metaId, videoId, goingOn) {
+    var self = this, here = People.sitting(), out = [], ok = (goingOn ? this.confirmed : this.agreed)[metaId];
     if (!here.length) return out;
     People.groups().forEach(function (g) {
       var on = g.filter(function (id) { return here.indexOf(id) >= 0; });
@@ -33,7 +35,10 @@ var Together = {
     if (ok && Date.now() - ok.at < this.AGREED && out.every(function (id) { return ok.ids.indexOf(id) >= 0; })) return [];
     return out;
   },
-  agree: function (metaId, ids) { this.agreed[metaId] = { ids: ids, at: Date.now() }; },
+  agree: function (metaId, ids, goingOn) {
+    this.agreed[metaId] = { ids: ids, at: Date.now() };
+    if (goingOn) this.confirmed[metaId] = this.agreed[metaId];
+  },
   /* l'ultimo episodio che hanno visto sia i presenti sia chi manca */
   rewatch: function (meta, ids) {
     var title = Seen.title(meta.id, People.sitting().concat(ids));
@@ -43,6 +48,7 @@ var Together = {
   /* Le serie che altri seguono senza nessuno dei presenti: { <id titolo>: [persone] } */
   followers: function () {
     var self = this, here = People.sitting(), out = {};
+    if (!here.length) return out;   // l'ospite da solo non vede cosa guardano gli altri
     People.groups().forEach(function (g) {
       if (g.some(function (id) { return here.indexOf(id) >= 0; })) return;
       Object.keys(self.following(g)).forEach(function (metaId) {
@@ -51,6 +57,25 @@ var Together = {
       });
     });
     Object.keys(out).forEach(function (k) { out[k] = out[k].map(People.get, People); });
+    return out;
+  },
+
+  /* Lo stesso per una serie: [{ person, last: il suo ultimo punto, has(video): l'ha visto o iniziato }] */
+  apart: function (metaId) {
+    var self = this, here = People.sitting(), data = Seen.all(), out = [];
+    if (!here.length) return out;
+    People.groups().forEach(function (g) {
+      if (g.some(function (id) { return here.indexOf(id) >= 0; })) return;
+      var last = self.following(g)[metaId];
+      if (last) g.forEach(function (id) {
+        var a = out.filter(function (x) { return x.person.id === id; })[0];
+        if (!a) {
+          a = { person: People.get(id), last: last };
+          a.has = function (v) { return v.id === a.last.videoId || !!((data[id] || {})[metaId] || {})[Seen.key(metaId, v.id)]; };
+          out.push(a);
+        } else if (last.updated > a.last.updated) a.last = last;
+      });
+    });
     return out;
   },
 

@@ -133,17 +133,22 @@ Screens.register('detail', {
     }
     if (first) Nav.focus(first); else Nav.first();
   },
-  /* Chi è seduto ed è rimasto indietro: cosa deve recuperare, qui e sulle miniature (vedi paintEpisode) */
+  /* Chi è seduto ed è rimasto indietro, e chi segue la serie per conto suo: qui e sulle miniature (vedi paintEpisode) */
   renderBehind: function (meta) {
-    var box = $('d-behind'), list = hasEpisodes(meta) ? Together.behind(meta) : [], lacks = this.lacks = {};
-    box.innerHTML = '';
-    list.forEach(function (b) {
-      var n = b.videos.length, line = h('div', 'd-behind-line'), dot = h('i');
-      dot.style.background = b.person.color;
-      line.appendChild(dot);
-      line.appendChild(h('b', '', People.names([b.person])));
-      line.appendChild(document.createTextNode(' · ' + n + (n === 1 ? ' episodio' : ' episodi') + ' da recuperare: ' + Together.ranges(meta, b.videos)));
+    var box = $('d-behind'), series = hasEpisodes(meta), lacks = this.lacks = {};
+    function add(person, text) {
+      var line = h('div', 'd-behind-line');
+      line.appendChild(h('i')).style.background = person.color;
+      line.appendChild(h('b', '', person.name || 'La prima persona'));
+      line.appendChild(document.createTextNode(' · ' + text));
       box.appendChild(line);
+    }
+    box.innerHTML = '';
+    this.apart = series ? Together.apart(meta.id) : [];
+    this.apart.forEach(function (a) { add(a.person, 'segue la serie per conto suo' + (a.last.label ? ', ultimo episodio ' + a.last.label : '')); });
+    (series ? Together.behind(meta) : []).forEach(function (b) {
+      var n = b.videos.length;
+      add(b.person, n + (n === 1 ? ' episodio' : ' episodi') + ' da recuperare: ' + Together.ranges(meta, b.videos));
       b.videos.forEach(function (v) { (lacks[v.id] = lacks[v.id] || []).push(b.person); });
     });
   },
@@ -228,7 +233,12 @@ Screens.register('detail', {
     var v = it._video, thumb = it.firstChild, prog = Progress.get(v.id);
     removeEl(thumb.querySelector('.ep-done')); removeEl(thumb.querySelector('.card-progress'));
     removeEl(thumb.querySelector('.ep-lacks'));
-    var who = this.lacks[v.id];
+    removeEl(thumb.querySelector('.ep-dots'));
+    var who = this.lacks[v.id], apart = this.apart.filter(function (a) { return a.has(v); });
+    if (apart.length) {
+      var dots = thumb.appendChild(h('div', 'card-dots ep-dots'));
+      apart.forEach(function (a) { dots.appendChild(h('i')).style.background = a.person.color; });
+    }
     if (who) {
       var tag = h('div', 'ep-lacks');
       who.forEach(function (p) { tag.appendChild(h('i')).style.background = p.color; });

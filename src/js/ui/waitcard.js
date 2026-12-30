@@ -2,9 +2,9 @@
 'use strict';
 
 /* WaitCard.open({ people, title, text, actions: [{ label, onPick }] }): la prima voce è quella a fuoco.
- * Mentre è aperta le frecce girano solo tra i suoi pulsanti; Indietro chiude senza fare nulla. */
+ * Mentre è aperta le frecce girano solo tra i suoi pulsanti; Indietro vale come la prima voce: si aspetta. */
 var WaitCard = {
-  el: null, scope: null, from: null,
+  el: null, scope: null, from: null, back: null,
   isOpen: function () { return !!this.el; },
   open: function (o) {
     this.close(true);
@@ -24,6 +24,7 @@ var WaitCard = {
     card.appendChild(row);
     box.appendChild(card);
     Screens.top().el.appendChild(box);
+    this.back = o.actions[0].onPick;
     this.from = Nav.current;
     this.scope = Nav.scope;
     Nav.setScope(box);
@@ -38,7 +39,7 @@ var WaitCard = {
   },
   /* true se il tasto non deve andare oltre */
   onKey: function (e) {
-    if (isBackKey(e.keyCode)) { this.close(); return true; }
+    if (isBackKey(e.keyCode)) { this.close(); if (this.back) this.back(); return true; }
     return [KEY.LEFT, KEY.RIGHT, KEY.UP, KEY.DOWN, KEY.ENTER].indexOf(e.keyCode) < 0;
   }
 };

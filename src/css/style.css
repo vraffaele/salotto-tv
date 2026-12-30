@@ -310,6 +310,7 @@ body.lite .dv-fig, body.lite .dv-plus, body.lite .pe-color { -webkit-transition:
 .ep-num { position: absolute; left: 18px; bottom: 6px; font-family: 'Outfit', sans-serif; font-size: 72px; font-weight: 800; line-height: 1; color: #fff;
   text-shadow: 0 2px 20px rgba(0,0,0,0.8); }
 .ep-done { position: absolute; right: 14px; top: 14px; width: 40px; height: 40px; border-radius: 50%; background: #1fbf6a; color: #fff; text-align: center; line-height: 40px; font-weight: 800; font-size: 22px; }
+.ep-dots { top: auto; right: 14px; bottom: 26px; }
 .ep-lacks { position: absolute; left: 14px; top: 14px; padding: 4px 14px; border-radius: 12px; background: rgba(0,0,0,0.78); font-size: 19px; font-weight: 600; }
 .ep-lacks i, .d-behind-line i { display: inline-block; width: 16px; height: 16px; margin-right: 9px; border-radius: 50%; vertical-align: -1px; }
 .d-behind-line { font-size: 24px; line-height: 38px; color: #c3c9d6; white-space: nowrap; }
