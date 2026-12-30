@@ -1,7 +1,7 @@
 /* Salotto — le persone di questo TV e chi è seduto sul divano. */
 'use strict';
 
-/* people: [{ id, name, color }] — sofa: id di chi è seduto.
+/* people: [{ id, name, color, look }] (look: l'aspetto, vedi Look) — sofa: id di chi è seduto.
  * Gli id non cambiano e non si riusano: "p1" è la prima persona, le altre ne ricevono uno casuale.
  * Alla persona appartengono i visti (Seen), al gruppo i punti di ripresa (Progress).
  * Il gruppo è l'insieme degli id seduti: "p1" da sola, "p1+pabc" in due. */
@@ -78,15 +78,15 @@ var People = {
     var used = this.list().map(function (p) { return p.color; });
     return this.COLORS.filter(function (c) { return used.indexOf(c) < 0; })[0];
   },
-  add: function (name, color) {
-    var l = this.list(), p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, color: color };
+  add: function (name, color, look) {
+    var l = this.list(), p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, color: color, look: look };
     if (l.length >= this.MAX) return null;
     l.push(p);
     Store.set('people', l);
     return p;
   },
-  update: function (id, name, color) {
-    Store.set('people', this.list().map(function (p) { return p.id === id ? { id: id, name: name, color: color } : p; }));
+  update: function (id, name, color, look) {
+    Store.set('people', this.list().map(function (p) { return p.id === id ? { id: id, name: name, color: color, look: look || p.look } : p; }));
   },
   /* Toglie la persona con i suoi visti e i progressi di tutti i gruppi in cui c'era */
   remove: function (id) {

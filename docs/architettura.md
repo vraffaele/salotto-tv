@@ -32,6 +32,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `autopick.js` | `AutoPick`: punteggio e scelta della sorgente migliore, con i pesi e il perché della scelta |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `people.js` | `People`: persone di questo TV, chi è seduto sul divano, chiavi dei dati di persone e gruppi |
+| | `look.js` | `Look`: che cosa si può scegliere per il personaggio di una persona, controllo e combinazioni a caso |
 | | `library.js` | `Library`: libreria e punti di visione dell'account Stremio, in sola lettura |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `searchhistory.js` | `SearchHistory`: ultime 8 ricerche, senza doppioni |
@@ -48,7 +49,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
 | | `components.js` | righe, card, bottoni, pill |
 | | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
-| | `sofaart.js` | `SofaArt`: disegni delle persone e del divano piccolo della Home |
+| | `sofaart.js` | `SofaArt`: disegni a strati delle persone (corpo, viso, capelli, occhiali, accessorio) e del divano piccolo della Home |
 | | `mood.js` | `Mood`: i colori di chi è seduto, mescolati nello sfondo della Home e del divano |
 | | `waitcard.js` | `WaitCard`: la domanda "Aspettare Anna?" |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
@@ -60,7 +61,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |
 | | `home.js` … `settings.js` | una schermata per file, registrata con `Screens.register(nome, {...})` |
-| | `sofa.js` | "Chi c'è sul divano?" e la scheda di una persona (nome e colore) |
+| | `sofa.js` | "Chi c'è sul divano?" e la scheda di una persona (nome e personaggio) |
 | | `autoplay.js` | `AutoPlay`: "Guarda ora" senza elenco: sceglie, prova, passa alla sorgente successiva |
 | | `tonight.js` | "Stasera cosa guardo?": due domande e tre proposte a tutto schermo |
 | | `settings-panels.js` | `SetPanels`: le categorie delle Impostazioni; per aggiungerne una basta una voce nell'elenco |
@@ -97,7 +98,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 |---|---|
 | `addons` | addon installati (URL e manifest) |
 | `authKey`, `user` | sessione dell'account Stremio |
-| `people`, `sofa` | persone (`id`, `name`, `color`, al massimo 5) e id di chi è seduto. Gli id non cambiano mai: `p1` è la prima persona, gli altri sono casuali |
+| `people`, `sofa` | persone (`id`, `name`, `color`, `look`, al massimo 5; `look` sono solo le scelte del personaggio, vedi `Look`, e manca a chi non le ha mai fatte) e id di chi è seduto. Gli id non cambiano mai: `p1` è la prima persona, gli altri sono casuali |
 | `progress`, `progress.<gruppo>` | punto di visione per video, un elenco per gruppo (massimo 400 voci ciascuno). Il gruppo sono gli id seduti, in ordine e uniti da `+`; la prima persona da sola usa `progress`, dove i dati erano già prima delle persone |
 | `library` | copia compatta della libreria di Stremio (massimo 1000 voci). Resta separata da `progress`: per ogni titolo vale il punto più recente dei due |
 | `library.hidden` | titoli di Stremio tolti da "Continua a guardare" su questo TV, per gruppo |

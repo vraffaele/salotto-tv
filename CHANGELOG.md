@@ -23,6 +23,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   in "Continua a guardare" e, nella scheda, sugli episodi che ha visto, con l'ultimo a cui è arrivata.
 - **Recupero**: nella scheda di una serie si vede quali episodi mancano a chi, tra i presenti, è rimasto indietro.
 - **Atmosfera**: con più persone, i colori di chi è seduto si mescolano nello sfondo della Home. Senza "Animazioni complete" resta fermo.
+- **Personaggi**: ogni persona del divano ha un personaggio da personalizzare con ▲▼ e ◀▶: colore, pelle, capelli, barba o baffi,
+  occhiali e accessorio. *Sorprendimi* ne crea uno a caso, e chi si aggiunge ne trova già uno pronto. Si riconosce anche nel divano piccolo della Home.
 
 ## [0.6.0] - 2026-12-30
 

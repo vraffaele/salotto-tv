@@ -14,12 +14,12 @@ const ctx = vm.createContext({
   },
   Log: { info() {}, error() {} }, withTimeout: (p) => p, setTimeout, fetch: async () => { throw new Error('rete assente'); }
 });
-for (const f of ['core/util', 'core/store', 'core/people', 'core/searchhistory', 'core/library', 'core/progress', 'core/seen', 'core/together', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
+for (const f of ['core/util', 'core/store', 'core/people', 'core/look', 'core/searchhistory', 'core/library', 'core/progress', 'core/seen', 'core/together', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common', 'ui/sofaart']) {
   vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
 }
 ctx.toast = () => {};
 Object.assign(ctx.Vault, { get: async () => undefined, set: async () => {}, del: async () => {} });
-const { Store, SearchHistory, Together, People, Seen, Progress, Library, Refract, Tonight } = ctx;
+const { Store, SearchHistory, Together, People, Seen, Progress, Library, Refract, Tonight, Look, SofaArt } = ctx;
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
 
 const HOUR = 3600e3, now = Date.now();
@@ -287,5 +287,21 @@ await test('recupero: gli episodi che mancano a chi è seduto', () => {
   assert.equal(Together.ranges(serie, b[1].videos), 'S01E02, S01E04');
   assert.equal(Together.ranges(serie, serie.videos), 'S01E01–S01E04');
   People.toggle('guest'); assert.equal(Together.behind(serie).length, 2);
+});
+await test('personaggi: le scelte restano con la persona, quelle sconosciute tornano alla prima voce', () => {
+  const look = Look.random(), p = People.add('Anna', '#fff', look);
+  same(People.get(p.id).look, JSON.parse(JSON.stringify(look)));
+  People.update(p.id, 'Anna', '#000'); same(People.get(p.id).look, JSON.parse(JSON.stringify(look)));
+  People.update(p.id, 'Anna', '#000', { ...look, hair: 'afro' }); assert.equal(People.get(p.id).look.hair, 'afro');
+  same(Look.fix({ hair: 'boh', skin: 'dark' }), { skin: 'dark', hair: 'none', beard: 'none', hairColor: 'brown', glasses: 'none', extra: 'none' });
+  for (let i = 0; i < 300; i++) { const r = Look.random(); same(Look.fix(r), { ...r }); }
+});
+await test('personaggi: ogni voce ha il suo disegno', () => {
+  const draw = (look) => { const l = SofaArt.layers({ color: '#fff', look }); return l.back + l.head; }, seen = new Set();
+  const all = Look.PARTS.flatMap((k) => Look[k].slice(1).map((o) => ({ hair: 'short', [k]: o.v })));
+  for (const look of [{ hair: 'none' }, ...all.filter((l) => l.hair !== 'short' || Object.keys(l).length > 1), { hair: 'short' }]) {
+    const s = draw(look); assert.ok(!/undefined|NaN/.test(s)); assert.ok(!seen.has(s), JSON.stringify(look)); seen.add(s);
+  }
+  assert.ok(!/undefined|NaN/.test(SofaArt.mini([People.GUEST, { color: '#fff', look: Look.random() }])));
 });
 console.log(`✔ persone: ${n} test superati`);
