@@ -6,6 +6,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
 ### Aggiunto
 - **Chi c'è sul divano?** Nella Home c'è un piccolo divano con chi sta guardando: si apre col tasto VERDE
   (nella sezione TV il VERDE apre ancora la guida). Si possono aggiungere fino a 5 persone, con nome e colore.
