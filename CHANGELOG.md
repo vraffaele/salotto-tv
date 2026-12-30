@@ -10,13 +10,32 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - **Cronologia delle ricerche**: in *Cerca*, col campo vuoto, compaiono sotto la tastiera (ora più compatta) le ultime 8 ricerche. **OK** ne rifà una,
   il tasto **ROSSO** la toglie, *Cancella tutto* svuota l'elenco. Una ricerca si salva quando si apre un suo
   risultato e resta solo sul TV. Test: `npm run test:search`.
+- **Segnare a mano film ed episodi come visti o non visti**: nella scheda di un film c'è *Segna come visto*;
+  nelle serie il tasto ROSSO su un episodio (o su una stagione) segna quello, tutti fino a quello o tutta la stagione.
+  *Guarda* propone l'episodio giusto, "Continua a guardare" si aggiorna senza cambiare ordine
+  e "Stasera cosa guardo?" non propone i titoli segnati. Le spunte già presenti restano.
+  Con Refract collegato gli episodi vengono segnati (o tolti) anche lì, uno alla volta; se non risponde la spunta
+  resta sul TV e si riprova al prossimo avvio. Per i film non parte nessuna richiesta a Refract.
+  Aprendo la scheda di una serie arrivano sul TV gli episodi già visti su Refract (speciali esclusi).
+  In *Impostazioni → Refract* si vede se una spunta non è arrivata, e perché.
+  Test: `npm run test:seen`.
+- **Aspetto dei sottotitoli**: dimensione, colore (bianco o giallo), sfondo semitrasparente e posizione. Si regola in
+  *Impostazioni → Riproduzione*, con un'anteprima, o durante un film con **▲ → Aspetto dei sottotitoli**, vedendo subito
+  il risultato. Vale per i sottotitoli esterni e per quelli di testo nel file, non per quelli a immagini (PGS).
+  Se le righe sono troppe il testo si rimpicciolisce, così non esce dallo schermo.
 
 ### Corretto
 - La ricerca mostra sempre anche i risultati di Cinemeta, dopo quelli degli altri addon e senza ripetere gli stessi titoli.
   Prima mancavano se un altro addon aveva la sua ricerca.
 - Un addon lento non tiene più lontani i risultati degli altri: la sua riga compare quando risponde.
+- Menu ▲ del player: la voce su cui ti trovi ora si legge bene (prima era scura su fondo scuro).
+- Sottotitoli nel file: le parole a cavallo di due righe non restano più attaccate.
+- Sottotitoli nel file: se il TV non accetta subito la lingua scelta, Salotto riprova invece di mostrarne un'altra;
+  se proprio non ci riesce, passa a quelli esterni.
 
 ### Modificato
+- Elenco dei sottotitoli: prima la tua lingua, poi l'inglese, poi le altre in ordine alfabetico (una voce per lingua),
+  con il nome per esteso al posto della sigla.
 - Pulizia interna del codice, senza cambiamenti per chi usa l'app: tolte parti inutilizzate e riunite quelle ripetute.
 
 ## [0.4.0] - 2026-12-23

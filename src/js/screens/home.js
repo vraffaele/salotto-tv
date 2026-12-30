@@ -167,8 +167,11 @@ Screens.register('home', {
     row.classList.add('continue');
     list.forEach(function (e) {
       var left = e.duration ? Math.max(1, Math.round((e.duration - e.time) / 60)) : 0;
+      var label = e.next ? e.next.label : e.label;   // e.next: cambiato segnando gli episodi a mano
+      var chip = e.next && e.next.state === 'wait' ? 'In attesa di nuovi episodi' : e.next && !(e.time && !e.finished) ? 'Da guardare' :
+        e.finished ? 'Episodio successivo' : (left ? 'Mancano ' + left + ' min' : null);
       var card = makeCard({
-        name: e.name, poster: e.poster, badge: e.label || null,
+        name: e.name, poster: e.poster, badge: label || null,
         progress: e.finished ? 0 : (e.duration ? e.time / e.duration : 0)
       }, function () {
         Screens.push('detail', { type: e.type, id: e.metaId, preview: { name: e.name, poster: e.poster, background: e.background, logo: e.logo } });
@@ -176,8 +179,8 @@ Screens.register('home', {
       card._onFocus = function () {
         Hero.show({
           id: e.metaId, type: e.type, name: e.name, poster: e.poster, background: e.background, logo: e.logo,
-          kicker: 'Continua a guardare' + (e.label ? ' · ' + e.label : ''),
-          extraChip: e.finished ? 'Episodio successivo' : (left ? 'Mancano ' + left + ' min' : null),
+          kicker: 'Continua a guardare' + (label ? ' · ' + label : ''),
+          extraChip: chip,
           description: e.description || ''
         });
       };

@@ -1,5 +1,24 @@
-/* Salotto — parser sottotitoli esterni SRT/VTT. */
+/* Salotto — sottotitoli: parser SRT/VTT, pulizia del testo, ordine delle lingue. */
 'use strict';
+
+/* Testo da mostrare: via i codici di stile. Gli a capo scritti come codice (<br>, \N) diventano a capo veri:
+ * cancellandoli, l'ultima parola di una riga resterebbe attaccata alla prima di quella dopo. */
+function cleanSub(t) {
+  return String(t || '')
+    .replace(/\r*\n|\r|\u2028|\u2029|<br\s*\/?>|<\/(?:p|div)>|\\[Nn]/gi, '\n')
+    .replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '')
+    .replace(/\\h|&nbsp;|\u00a0/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\'').replace(/&amp;/g, '&')
+    .replace(/[ \t]*\n\s*/g, '\n').trim();
+}
+/* Sottotitoli esterni da proporre: prima la lingua preferita, poi l'inglese, poi le altre in ordine alfabetico, uno per lingua. */
+function sortSubs(list, pref) {
+  var seen = {};
+  function rank(s) { return langIs(s.lang, pref) ? 0 : langIs(s.lang, 'eng') ? 1 : 2; }
+  return list.map(function (s, i) { return { s: s, i: i, r: rank(s), n: langName(s.lang) }; })
+    .sort(function (a, b) { return a.r - b.r || (a.n < b.n ? -1 : a.n > b.n ? 1 : a.i - b.i); })
+    .filter(function (x) { seen[x.n] = (seen[x.n] || 0) + 1; return seen[x.n] <= [15, 8, 1][x.r]; })
+    .map(function (x) { return { url: x.s.url, lang: x.s.lang, id: x.s.id, source: x.s.source, other: x.r === 2 }; });
+}
 
 /* ---------- Sottotitoli esterni (SRT / VTT) ---------- */
 function parseSubs(text) {
@@ -9,7 +28,7 @@ function parseSubs(text) {
     var frac = (m[4] + '00').slice(0, 3);
     return ((+(m[1] || 0) * 3600) + (+m[2] * 60) + (+m[3])) * 1000 + (+frac);
   }
-  text = String(text).replace(/^\uFEFF/, '').replace(/\r/g, '');
+  text = String(text).replace(/^\uFEFF/, '').replace(/\r+\n/g, '\n').replace(/\r/g, '\n');
   var cues = [];
   text.split(/\n\s*\n/).forEach(function (block) {
     var lines = block.split('\n'), i = -1;
@@ -18,8 +37,7 @@ function parseSubs(text) {
     var parts = lines[i].split('-->');
     var s = ms(parts[0]), e = ms(parts[1]);
     if (isNaN(s) || isNaN(e)) return;
-    var body = lines.slice(i + 1).join('\n')
-      .replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').trim();
+    var body = cleanSub(lines.slice(i + 1).join('\n'));
     if (body) cues.push({ s: s, e: e, t: body });
   });
   cues.sort(function (a, b) { return a.s - b.s; });

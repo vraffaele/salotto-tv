@@ -210,10 +210,11 @@ dell'episodio). Salotto sceglie la sorgente da sola. Se vuoi decidere tu, premi 
 | Ovunque | **Indietro** | Torni indietro. Nella Home, due volte per uscire |
 | Home | **Giallo** | Apre "Stasera cosa guardo?" |
 | Cerca | **Rosso** | Toglie una ricerca dalle ultime fatte |
+| Episodi e stagioni di una serie | **Rosso** | Segni come visto o non visto: l'episodio, tutti fino a quello, o la stagione |
 | Durante un film | **OK** | Pausa e riprendi |
 | Durante un film | **◀ ▶** | Indietro o avanti di 10 secondi. Tieni premuto per andare più veloce |
 | Durante un film | **CH +** / **CH −** | Avanti o indietro di 5 minuti |
-| Durante un film | **▲** | Audio e sottotitoli |
+| Durante un film | **▲** | Audio e sottotitoli, anche dimensione, colore e posizione |
 | Durante un film | **Indietro** due volte | Esci. Il punto resta salvato |
 | Durante un film | **Rosso** | Passa a una sorgente più leggera, quando Salotto te lo propone |
 | Canali in diretta | **▲ ▼**, numeri | Cambi canale |
@@ -254,6 +255,8 @@ Il TV non sa scaricare torrent: lo fa per lui un PC di casa, che deve restare **
 
 [Refract](https://getrefract.app) tiene il conto degli episodi visti. In **Impostazioni → Refract** compare un codice:
 apri `getrefract.app/device` sul telefono, scrivilo e conferma. Salotto segna solo le serie, mai i film.
+Anche gli episodi che segni a mano col tasto **Rosso** vengono aggiornati su Refract: se sono molti ci vuole qualche minuto.
+Aprendo una serie, gli episodi che hai già visto su Refract prendono la spunta anche sul TV.
 
 ### Canali in diretta
 
