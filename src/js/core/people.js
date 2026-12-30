@@ -11,28 +11,54 @@ var People = {
   COLORS: ['#ff4655', '#3b9cff', '#2ecc71', '#ffb020', '#a66bff', '#ff7ac2', '#1fc8c8', '#ff7a30'],
 
   list: function () { return Store.get('people', null) || [{ id: this.FIRST, name: '', color: this.COLORS[0] }]; },
-  get: function (id) { return this.list().filter(function (p) { return p.id === id; })[0] || null; },
+  get: function (id) {
+    return id === this.GUEST.id ? this.GUEST : this.list().filter(function (p) { return p.id === id; })[0] || null;
+  },
   nameOf: function (p) { return p.name || 'Tu'; },
 
-  /* id di chi è seduto, nell'ordine dell'elenco: mai vuoto */
-  present: function () {
-    var sofa = Store.get('sofa', []), ids = this.list().map(function (p) { return p.id; });
+  /* L'ospite non è una persona del gruppo: finché c'è, la cronologia non resta sul TV (vedi Store.guest).
+   * Da solo parte da zero. Se l'app si chiude se ne va, e si ritrova chi era seduto prima di lui. */
+  GUEST: { id: 'guest', name: 'Ospite', color: '#b8c0d0' },
+  guest: false,
+  sofa: null,   // con l'ospite: id delle persone sedute con lui, solo in memoria
+
+  /* id delle persone sedute, nell'ordine dell'elenco; vuoto solo se c'è l'ospite da solo */
+  sitting: function () {
+    var sofa = this.guest ? this.sofa : Store.get('sofa', []), ids = this.list().map(function (p) { return p.id; });
     var on = ids.filter(function (id) { return sofa.indexOf(id) >= 0; });
-    return on.length ? on : ids.slice(0, 1);
+    return on.length || this.guest ? on : ids.slice(0, 1);
   },
-  seated: function (id) { return this.present().indexOf(id) >= 0; },
+  /* id di chi guarda: mai vuoto. L'ospite conta solo quando è da solo */
+  present: function () {
+    var on = this.sitting();
+    return on.length ? on : [this.GUEST.id];
+  },
+  /* tutti quelli da disegnare sul divano, ospite compreso */
+  seats: function () {
+    return this.sitting().map(this.get, this).concat(this.guest ? [this.GUEST] : []);
+  },
+  seated: function (id) { return id === this.GUEST.id ? this.guest : this.sitting().indexOf(id) >= 0; },
   /* fa sedere o alzare; false se resterebbe il divano vuoto */
   toggle: function (id) {
-    var on = this.present(), i = on.indexOf(id);
-    if (i < 0) on.push(id);
-    else if (on.length === 1) return false;
+    var on = this.sitting(), i = on.indexOf(id);
+    if (this.seated(id) && this.seats().length === 1) return false;
+    if (id === this.GUEST.id) {
+      this.guest = !this.guest;
+      Store.guest = this.guest ? {} : null;
+    } else if (i < 0) on.push(id);
     else on.splice(i, 1);
-    Store.set('sofa', on);
+    this.sit(on);
     return true;
+  },
+  sit: function (ids) {
+    if (this.guest) this.sofa = ids;
+    else Store.set('sofa', ids);
   },
 
   groupOf: function (ids) { return ids.slice().sort().join('+'); },
   group: function () { return this.groupOf(this.present()); },
+  /* cambia quando la Home va ridisegnata: altro gruppo, o ospite arrivato o andato via */
+  state: function () { return this.group() + (this.guest ? ' ospite' : ''); },
   /* Chiave dei dati di una persona o di un gruppo. La prima persona da sola usa quella senza suffisso,
    * dove i dati c'erano già prima delle persone: non serve spostare nulla. */
   key: function (name, who) { return who === this.FIRST ? name : name + '.' + who; },
@@ -53,17 +79,21 @@ var People = {
   },
   /* Toglie la persona con i suoi visti e i progressi di tutti i gruppi in cui c'era */
   remove: function (id) {
-    var self = this, l = this.list(), on = this.present(), seen = Store.get('seen', {});
+    var self = this, l = this.list();
     if (l.length < 2 || !this.get(id)) return false;
     var groups = l.reduce(function (sets, p) {
       return p.id === id ? sets : sets.concat(sets.map(function (s) { return s.concat(p.id); }));
     }, [[id]]);
-    groups.forEach(function (g) { Store.del(self.key('progress', self.groupOf(g))); });
-    Store.del(this.key('tonight.dismissed', id));
-    delete seen[id];
-    Store.set('seen', seen);
+    Store.raw(function () {
+      var seen = Store.get('seen', {});
+      groups.forEach(function (g) { Store.del(self.key('progress', self.groupOf(g))); });
+      Store.del(self.key('tonight.dismissed', id));
+      delete seen[id];
+      Store.set('seen', seen);
+    });
+    var on = this.sitting().filter(function (x) { return x !== id; });
     Store.set('people', l.filter(function (p) { return p.id !== id; }));
-    Store.set('sofa', on.filter(function (x) { return x !== id; }));
+    this.sit(on);
     return true;
   }
 };

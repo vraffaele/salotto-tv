@@ -2,7 +2,7 @@
 'use strict';
 
 Screens.register('sofa', {
-  show: function () { this.sel = People.present()[0]; this.draw(); },
+  show: function () { this.sel = People.seats()[0].id; this.draw(); },
   resume: function () { this.draw(); },
   onKey: function (e) {
     if (e.keyCode !== KEY.GREEN) return false;
@@ -11,17 +11,22 @@ Screens.register('sofa', {
   },
   /* this.sel: la persona a fuoco, quella che si modifica */
   draw: function () {
-    var self = this, box = $('dv-people'), list = People.list(), n = list.length, step = Math.min(300, 1160 / n), focus = null;
+    var self = this, box = $('dv-people'), people = People.list().length, list = People.list().concat(People.GUEST), n = list.length, step = Math.min(300, 1160 / n), w = Math.min(220, step), focus = null;
     box.innerHTML = '';
-    if (!People.get(this.sel)) this.sel = People.present()[0];
+    if (!People.get(this.sel)) this.sel = People.seats()[0].id;
     list.forEach(function (p, i) {
       var el = h('div', 'dv-p focusable'), fig = h('div', 'dv-fig');
-      el.style.left = (700 + (i - (n - 1) / 2) * step) + 'px';
+      el.style.width = w + 'px';
+      el.style.left = (700 + (i - (n - 1) / 2) * step - w / 2) + 'px';
       fig.appendChild(SofaArt.person(People.nameOf(p), p.color));
       el.appendChild(fig);
       el.appendChild(h('div', 'dv-name', People.nameOf(p)));
       el._id = p.id;
-      el._onFocus = function () { self.sel = p.id; $('dv-edit-l').textContent = 'Modifica ' + (p.name || 'nome e colore'); };
+      el._onFocus = function () {
+        self.sel = p.id;
+        $('dv-edit').style.display = p === People.GUEST ? 'none' : '';
+        $('dv-edit-l').textContent = 'Modifica ' + (p.name || 'nome e colore');
+      };
       el._onEnter = function () {
         if (!People.toggle(p.id)) { toast('Sul divano deve restare qualcuno'); return; }
         self.paint();
@@ -29,9 +34,9 @@ Screens.register('sofa', {
       box.appendChild(el);
       if (p.id === self.sel) focus = el;
     });
-    if (n < People.MAX) {
+    if (people < People.MAX) {
       var add = h('div', 'dv-p focusable');
-      add.style.left = '1530px';
+      add.style.left = '1420px';
       add.appendChild(h('div', 'dv-plus', '+'));
       add.appendChild(h('div', 'dv-name', 'Aggiungi'));
       add._onEnter = function () { Screens.push('person', {}); };
@@ -41,9 +46,10 @@ Screens.register('sofa', {
     Nav.focus(focus);
   },
   paint: function () {
-    var els = $('dv-people').children, on = People.present(), names = on.map(function (id) { return People.nameOf(People.get(id)); });
-    for (var i = 0; i < els.length; i++) els[i].classList.toggle('on', on.indexOf(els[i]._id) >= 0);
-    $('dv-sub').textContent = People.list().length === 1 ? 'Aggiungi chi guarda la TV con te: ognuno avrà i suoi episodi visti.'
+    var els = $('dv-people').children, names = People.seats().map(People.nameOf);
+    for (var i = 0; i < els.length; i++) els[i].classList.toggle('on', People.seated(els[i]._id));
+    Mood.paint($('dv-mood'));
+    $('dv-sub').textContent = People.guest ? 'Finché c\'è l\'ospite, quello che guardate non resta nella cronologia.' : People.list().length === 1 ? 'Aggiungi chi guarda la TV con te: ognuno avrà i suoi episodi visti.'
       : names.length === 1 ? (names[0] === 'Tu' ? 'Guardi solo tu.' : 'Guarda solo ' + names[0] + '.')
         : 'Guardano insieme ' + names.slice(0, -1).join(', ') + ' e ' + names[names.length - 1] + ', con il loro "Continua a guardare".';
   }

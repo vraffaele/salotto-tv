@@ -15,7 +15,7 @@ Screens.register('home', {
   resume: function () {
     if (this.version !== Addons.version) { this.load(); return; }
     this.paintSofa();
-    if (this.group !== People.group() && this.section !== 'tv') {   // sul divano c'è altra gente
+    if (this.group !== People.state() && this.section !== 'tv') {   // sul divano c'è altra gente
       this.load($('section-tabs').parentNode.contains(this.lastFocus));
       return;
     }
@@ -45,7 +45,8 @@ Screens.register('home', {
   },
   /* il divano nella barra in alto, con chi è seduto */
   paintSofa: function () {
-    $('tab-sofa-art').innerHTML = SofaArt.mini(People.present().map(function (id) { return People.get(id).color; }));
+    $('tab-sofa-art').innerHTML = SofaArt.mini(People.seats().map(function (p) { return p.color; }));
+    Mood.paint($('home-mood'));
   },
   focusFirstRow: function () {
     if (!this.userMoved && Screens.top() === this) this.focusFirstCard();
@@ -76,7 +77,7 @@ Screens.register('home', {
   load: function (keepFocus) {
     var self = this, inner = $('home-inner'), sec = this.section;
     this.version = Addons.version;
-    this.group = People.group();
+    this.group = People.state();
     this.paintSofa();
     this.userMoved = !!keepFocus;   // cambiando sezione il fuoco resta sulla tile
     this.heroSet = false;

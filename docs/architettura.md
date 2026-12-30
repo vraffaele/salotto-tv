@@ -49,6 +49,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `components.js` | righe, card, bottoni, pill |
 | | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
 | | `sofaart.js` | `SofaArt`: disegni delle persone e del divano piccolo della Home |
+| | `mood.js` | `Mood`: i colori di chi è seduto, mescolati nello sfondo della Home e del divano |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |
@@ -115,6 +116,10 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
 | `tonight.last`, `tonight.recent`, `tonight.dismissed` | ultime risposte, titoli proposti di recente e segnati "già visto" in "Stasera cosa guardo?". I "già visto" sono per persona: `tonight.dismissed.<persona>`, senza suffisso per `p1` |
 | `streamServer`, `torrentMode` | indirizzo del server di streaming e modo di riproduzione dei torrent (`direct`/`hls`) |
+
+Con un **ospite** sul divano la cronologia (le chiavi in `Store.HISTORY`: progressi, visti, ricerche, ultime sorgenti,
+"Stasera cosa guardo?", ultimo canale) si scrive solo in memoria, in `Store.guest`, e sparisce quando si alza o l'app si chiude.
+Chi salva dati nuovi che raccontano cosa si è guardato deve aggiungere la chiave a quell'elenco.
 
 Le chiavi e l'id dell'app in `config.xml` (`SaLoTtOtv1.Salotto`) non vanno cambiati alla leggera:
 un id diverso è un'altra app per il TV, che riparte senza dati.
