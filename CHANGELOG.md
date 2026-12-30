@@ -7,6 +7,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
+- **Cronologia delle ricerche**: in *Cerca*, col campo vuoto, compaiono sotto la tastiera (ora più compatta) le ultime 8 ricerche. **OK** ne rifà una,
+  il tasto **ROSSO** la toglie, *Cancella tutto* svuota l'elenco. Una ricerca si salva quando si apre un suo
+  risultato e resta solo sul TV. Test: `npm run test:search`.
 - **Segnare a mano film ed episodi come visti o non visti**: nella scheda di un film c'è *Segna come visto*;
   nelle serie il tasto ROSSO su un episodio (o su una stagione) segna quello, tutti fino a quello o tutta la stagione.
   *Guarda* propone l'episodio giusto, "Continua a guardare" si aggiorna senza cambiare ordine
@@ -22,6 +25,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Se le righe sono troppe il testo si rimpicciolisce, così non esce dallo schermo.
 
 ### Corretto
+- La ricerca mostra sempre anche i risultati di Cinemeta, dopo quelli degli altri addon e senza ripetere gli stessi titoli.
+  Prima mancavano se un altro addon aveva la sua ricerca.
+- Un addon lento non tiene più lontani i risultati degli altri: la sua riga compare quando risponde.
 - Menu ▲ del player: la voce su cui ti trovi ora si legge bene (prima era scura su fondo scuro).
 - Sottotitoli nel file: le parole a cavallo di due righe non restano più attaccate.
 - Sottotitoli nel file: se il TV non accetta subito la lingua scelta, Salotto riprova invece di mostrarne un'altra;

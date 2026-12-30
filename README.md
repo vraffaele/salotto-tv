@@ -209,6 +209,7 @@ dell'episodio). Salotto sceglie la sorgente da sola. Se vuoi decidere tu, premi 
 | Ovunque | Frecce, **OK** | Ti muovi, scegli |
 | Ovunque | **Indietro** | Torni indietro. Nella Home, due volte per uscire |
 | Home | **Giallo** | Apre "Stasera cosa guardo?" |
+| Cerca | **Rosso** | Toglie una ricerca dalle ultime fatte |
 | Episodi e stagioni di una serie | **Rosso** | Segni come visto o non visto: l'episodio, tutti fino a quello, o la stagione |
 | Durante un film | **OK** | Pausa e riprendi |
 | Durante un film | **◀ ▶** | Indietro o avanti di 10 secondi. Tieni premuto per andare più veloce |

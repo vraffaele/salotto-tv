@@ -32,6 +32,8 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `autopick.js` | `AutoPick`: punteggio e scelta della sorgente migliore, con i pesi e il perché della scelta |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
+| | `searchhistory.js` | `SearchHistory`: ultime 8 ricerche, senza doppioni |
+| | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
 | | `seen.js` | `Seen`: elenco dei visti (guardati o segnati a mano) e prossimo episodio da proporre |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione e coda di quelli segnati a mano (mai i film), punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
@@ -88,6 +90,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `addons` | addon installati (URL e manifest) |
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
+| `searches` | ultime ricerche, dalla più recente (massimo 8) |
 | `seen` | visti: `{ p1: { <id titolo>: { <stagione:episodio>: <data in secondi> } } }`, chiave vuota per i film. `p1` è l'unica persona, altre si potranno aggiungere accanto |
 | `refract.queue` | episodi segnati a mano ancora da mandare a Refract |
 | `refract.seen` | copia degli episodi visti su Refract, aggiornata con i soli cambiamenti |
