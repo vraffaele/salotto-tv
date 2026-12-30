@@ -18,6 +18,18 @@ Screens.register('home', {
     var lf = this.lastFocus, wasCont = lf && this.contRow && this.contRow.contains(lf);
     this.refreshContinue();
     if (wasCont && this.contRow) Nav.focus(this.contRow._inner.firstChild);
+    if (!this.libRow || !this.libRow.contains(lf)) this.fillLibrary();   // un titolo appena iniziato è passato in "Continua"
+    this.syncLibrary();
+  },
+  /* La Home era già aperta: se su Stremio è cambiato qualcosa aggiorna le righe */
+  syncLibrary: function () {
+    var self = this, token = this.loadToken;
+    if (this.section === 'tv') return;
+    Library.refresh().then(function (changed) {
+      if (!changed || self.loadToken !== token || Screens.top() !== self) return;
+      self.refreshContinue();
+      if (!self.libRow || !self.libRow.contains(Nav.current)) self.fillLibrary();
+    }, function (e) { Log.error('libreria', e.message); });
   },
   onKey: function (e) {
     if (e.keyCode >= 37 && e.keyCode <= 40) this.userMoved = true;
@@ -61,12 +73,13 @@ Screens.register('home', {
     inner.innerHTML = '';
     setTransform(inner, 'translate3d(0,0,0)');
     $('home-rows').scrollTop = 0;
-    this.contRow = null;
+    this.contRow = null; this.libRow = null; this.refractIds = null;
     this.markTabs();
     $('screen-home').classList.toggle('tv-mode', sec === 'tv');
     if (sec === 'tv') TvGuide.render(inner, token, keepFocus);
     this.refreshContinue();
     this.loadRefract(token);
+    this.loadLibrary(token);
     var cats = Addons.homeCatalogs(sec);
     if (!cats.length) {
       if (sec !== 'tv') {
@@ -108,6 +121,41 @@ Screens.register('home', {
       });
     });
   },
+  /* "La mia libreria" di Stremio. Ogni titolo compare una volta sola: chi è già in "Continua a guardare"
+   * o nelle righe di Refract qui non si ripete, quindi si aspettano (poco) anche quelle. */
+  loadLibrary: function (token) {
+    var self = this;
+    if (this.section === 'tv' || !Store.get('authKey', null)) return;
+    var row = this.libRow = makeRow('La mia libreria', true), known = Library.loaded();
+    $('home-inner').appendChild(row);
+    var pull = Library.refresh().then(function (changed) {
+      if (changed && self.loadToken === token) self.refreshContinue();
+    });
+    function ids(p) { return withTimeout(p, 4000, 'refract').then(function (l) { return l.map(function (x) { return x.id; }); }, function () { return []; }); }
+    Promise.all([
+      withTimeout(pull, known ? 4000 : 16000, 'libreria').then(null, function (e) { Log.error('libreria', e.message); }),
+      Refract.enabled() ? ids(Refract.upNext()) : [], Refract.enabled() ? ids(Refract.watchlist()) : []
+    ]).then(function (r) {
+      if (self.loadToken !== token) return;
+      self.refractIds = r[1].concat(r[2]);
+      self.fillLibrary();
+      if (self.libRow) self.focusFirstRow();
+    });
+  },
+  fillLibrary: function () {
+    if (!this.libRow || !this.refractIds) return;   // non c'è, o sta ancora caricando
+    var row = this.libRow, taken = this.refractIds.concat(Progress.continueList().map(function (e) { return e.metaId; }));
+    var list = Library.saved(this.section).filter(function (it) { return taken.indexOf(it.id) < 0; }).slice(0, 40);
+    if (!list.length) { removeEl(row); this.libRow = null; return; }
+    row._inner.innerHTML = '';
+    list.forEach(function (it) {
+      var card = titleCard(it);
+      card._onFocus = function () {
+        Hero.show({ id: it.id, type: it.type, name: it.name, poster: it.poster, kicker: 'Nella tua libreria', description: '' });
+      };
+      row._inner.appendChild(card);
+    });
+  },
   /* Righe dal profilo Refract (se collegato): Up Next e Watchlist, subito dopo "Continua a guardare" */
   loadRefract: function (token) {
     var self = this, sec = this.section, inner = $('home-inner');
@@ -121,7 +169,12 @@ Screens.register('home', {
         items = items.filter(function (it) { return sec === 'all' || it.type === sec; });
         if (!items.length) { removeEl(row); return; }
         clearSkeleton(row);
-        items.forEach(function (it) { row._inner.appendChild(toCard(it)); });
+        items.forEach(function (it) {
+          var card = toCard(it);
+          card._id = it.id;
+          row._inner.appendChild(card);
+        });
+        self.pruneRefract();
         self.focusFirstRow();
       }, function (e) {
         Log.error('refract', title, e.message);
@@ -156,10 +209,23 @@ Screens.register('home', {
       return card;
     });
   },
+  /* Dalle righe di Refract toglie i titoli già in "Continua a guardare", dove c'è l'episodio giusto;
+   * non quello su cui si è, per non spostare il fuoco */
+  pruneRefract: function () {
+    var cont = Progress.continueList().map(function (e) { return e.metaId; });
+    var cards = $('home-inner').querySelectorAll('.row.refract .card.focusable');
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i], inner = c.parentNode;
+      if (cont.indexOf(c._id) < 0 || c === Nav.current || c === this.lastFocus) continue;
+      inner.removeChild(c);
+      if (!inner.firstChild) removeEl(inner.parentNode.parentNode);
+    }
+  },
   refreshContinue: function () {
+    this.pruneRefract();
     var inner = $('home-inner'), sec = this.section;
     var list = sec === 'tv' ? [] : Progress.continueList().filter(function (e) { return sec === 'all' || e.type === sec; });
-    var hadFocus = this.contRow && Nav.current && this.contRow.contains(Nav.current);
+    var hadFocus = this.contRow && Nav.current && this.contRow.contains(Nav.current), was = hadFocus && Nav.current._id, again = null;
     removeEl(this.contRow);
     this.contRow = null;
     if (!list.length) { if (hadFocus) Nav.first(); return; }
@@ -184,11 +250,13 @@ Screens.register('home', {
           description: e.description || ''
         });
       };
+      card._id = e.metaId;
+      if (was === e.metaId) again = card;
       row._inner.appendChild(card);
     });
     inner.insertBefore(row, inner.firstChild);
     this.contRow = row;
-    if (hadFocus) Nav.focus(row._inner.firstChild);
+    if (hadFocus) Nav.focus(again || row._inner.firstChild);
     else if (Screens.top() === this && Nav.valid()) ensureVisible(Nav.current);  // riallinea le righe
   }
 });

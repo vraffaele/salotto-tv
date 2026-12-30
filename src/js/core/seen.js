@@ -98,7 +98,7 @@ var Seen = {
     function result(v, state) { return { video: v || null, startAt: 0, duration: 0, state: state }; }
 
     var at = last ? indexOf(vids, last.videoId) : -1;
-    if (at >= 0 && !last.finished && last.time > 0) {
+    if (at >= 0 && !last.finished && (last.time > 0 || last.pointer)) {
       return { video: vids[at], startAt: last.time, duration: last.duration, state: 'next' };
     }
     // da dove si riparte: l'ultimo guardato, o quello prima se gli è stata tolta la spunta;

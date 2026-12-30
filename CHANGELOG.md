@@ -6,8 +6,14 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **Libreria di Stremio**: nella Home c'è la riga *La mia libreria*, e quello che hai iniziato su telefono o PC compare in
+  "Continua a guardare" e riparte dallo stesso punto. Se un titolo è iniziato anche sul TV vale il punto più recente.
+  Salotto legge soltanto: sull'account Stremio non scrive niente. Test: `npm run test:library`.
+
 ### Modificato
 - README più corto e aggiornato; la guida completa all'installazione ora è in `docs/installazione.md`.
+- Un titolo già in "Continua a guardare" non si ripete più nelle righe di Refract.
 
 ## [0.5.0] - 2026-12-30
 

@@ -16,19 +16,21 @@ var SetPanels = [
   /* ================= Account Stremio ================= */
   {
     id: 'stremio', group: 'Account', title: 'Account Stremio', icon: 'user', color: '#7b5cff',
-    desc: 'Porta su Salotto gli addon del tuo account.',
+    desc: 'Porta su Salotto gli addon e la libreria del tuo account.',
     summary: function () { var u = Account.user(); return u ? ['ok', u.email] : ['none', 'Non collegato']; },
     render: function (body) {
       var self = this, user = Account.user();
       if (user) {
         body.appendChild(SetKit.status('ok', user.email, 'Gestisci gli addon da web.stremio.com, poi qui premi Sincronizza.'));
-        body.appendChild(SetKit.row({ key: 'sync', title: 'Sincronizza gli addon', sub: 'Riprende l\'elenco dal tuo account Stremio', onEnter: function () {
+        if (Library.error) body.appendChild(SetKit.note('Libreria non aggiornata: ' + Library.error));
+        body.appendChild(SetKit.row({ key: 'sync', title: 'Sincronizza gli addon', sub: 'Riprende dal tuo account anche la libreria e i punti di visione', onEnter: function () {
           toast('Sincronizzo…');
-          Account.syncAddons().then(function (n) { toast(n + ' addon sincronizzati'); setRefresh('stremio'); },
+          var lib = Library.pull().then(null, function (e) { Log.error('libreria', e.message); });
+          Account.syncAddons().then(function (n) { return lib.then(function () { toast(n + ' addon sincronizzati'); setRefresh('stremio'); }); }).then(null,
             function (e) { toast('Errore: ' + e.message, 5000); });
         } }));
-        body.appendChild(SetKit.danger({ key: 'logout', title: 'Esci dall\'account', sub: 'Gli addon già importati restano', onEnter: function () {
-          Account.logout(); self.link = null; setRefresh('stremio');
+        body.appendChild(SetKit.danger({ key: 'logout', title: 'Esci dall\'account', sub: 'Gli addon già importati restano, la libreria no', onEnter: function () {
+          Account.logout(); homeStale(); self.link = null; setRefresh('stremio');
         } }));
         return;
       }
