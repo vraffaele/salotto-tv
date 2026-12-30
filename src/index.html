@@ -113,6 +113,7 @@
       <div id="d-series" class="d-series">
         <div class="seasons" id="d-seasons-wrap" data-scroll="snapx"><div class="seasons-inner" id="d-seasons"></div></div>
         <div class="row-items ep-row" data-scroll="snapx"><div class="row-inner" id="d-episodes"></div></div>
+        <div class="d-hint"><b>OK</b> guarda &nbsp;·&nbsp; <span class="tn-key red"></span><b>Rosso</b> segna come visto o non visto</div>
       </div>
     </div>
   </div>
@@ -162,7 +163,7 @@
   <!-- PLAYER -->
   <div id="screen-player" class="screen">
     <object id="av-player" type="application/avplayer"></object>
-    <div id="p-subs" class="p-subs"></div>
+    <div id="p-subs" class="p-subs"><span id="p-subs-t" class="sub-t"></span></div>
     <div id="p-spinner" class="spinner"><div class="ring"></div><div id="p-buf" class="buf"></div></div>
     <div id="p-osd" class="osd">
       <div class="osd-top">
@@ -196,6 +197,11 @@
     <div id="p-menu" class="p-menu">
       <div class="menu-col"><div class="menu-h">Audio</div><div id="m-audio"></div></div>
       <div class="menu-col"><div class="menu-h">Sottotitoli</div><div id="m-subs" data-scroll="y" class="menu-scroll"></div></div>
+    </div>
+    <div id="p-style" class="p-style">
+      <div class="menu-h">Aspetto dei sottotitoli</div>
+      <div id="m-style"></div>
+      <div class="p-hint"><b>◀ ▶</b> cambia &nbsp;·&nbsp; <b>Indietro</b> torna al menu</div>
     </div>
     <div id="p-stall" class="p-stall"><i></i>Il video si ferma spesso. Tasto <b>ROSSO</b>: passa a una sorgente più leggera</div>
     <div id="p-error" class="p-error"></div>
@@ -277,6 +283,7 @@
 <script src="js/core/account.js"></script>
 <script src="js/core/progress.js"></script>
 <script src="js/core/searchhistory.js"></script>
+<script src="js/core/seen.js"></script>
 <script src="js/core/refract.js"></script>
 <script src="js/core/media.js"></script>
 <script src="js/core/livetv.js"></script>
@@ -293,6 +300,7 @@
 <!-- player -->
 <script src="js/player/html5-fallback.js"></script>
 <script src="js/player/subtitles.js"></script>
+<script src="js/player/substyle.js"></script>
 <script src="js/player/player.js"></script>
 <script src="js/player/live.js"></script>
 <!-- screens -->

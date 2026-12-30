@@ -52,10 +52,11 @@ var Tonight = {
     var old = this.recent().filter(function (k) { return keys.indexOf(k) < 0; });
     Store.set('tonight.recent', old.concat(keys).slice(-60));
   },
-  /* id IMDb già visti o iniziati su Salotto */
+  /* id IMDb iniziati su Salotto, visti o segnati a mano */
   watched: function () {
     var all = Progress.all(), out = {};
     Object.keys(all).forEach(function (k) { out[all[k].metaId] = true; });
+    Object.keys(Seen.mine()).forEach(function (id) { out[id] = true; });
     return out;
   },
 

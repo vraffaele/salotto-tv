@@ -34,6 +34,8 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `progress.js` | `Progress`: punto di visione per video e "Continua a guardare" |
 | | `searchhistory.js` | `SearchHistory`: ultime 8 ricerche, senza doppioni |
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione, punto di ripresa, righe Up Next e Watchlist |
+| | `seen.js` | `Seen`: elenco dei visti (guardati o segnati a mano) e prossimo episodio da proporre |
+| | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione e coda di quelli segnati a mano (mai i film), punto di ripresa, righe Up Next e Watchlist |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | | `phonelink.js` | `PhoneLink`: testo mandato dal telefono al TV tramite ntfy.sh (indirizzi della playlist) |
@@ -45,7 +47,8 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
-| | `subtitles.js` | parser SRT/VTT |
+| | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |
+| | `substyle.js` | `SubStyle`: aspetto dei sottotitoli (dimensione, colore, sfondo, posizione), per il player e l'anteprima nelle Impostazioni |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
 | | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
@@ -88,7 +91,12 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `authKey`, `user` | sessione dell'account Stremio |
 | `progress` | punto di visione per video (massimo 400 voci) |
 | `searches` | ultime ricerche, dalla più recente (massimo 8) |
+| `seen` | visti: `{ p1: { <id titolo>: { <stagione:episodio>: <data in secondi> } } }`, chiave vuota per i film. `p1` è l'unica persona, altre si potranno aggiungere accanto |
+| `refract.queue` | episodi segnati a mano ancora da mandare a Refract |
+| `refract.seen` | copia degli episodi visti su Refract, aggiornata con i soli cambiamenti |
+| `refract.error` | perché l'ultimo invio a Refract non è riuscito |
 | `lang`, `autoNext`, `lite` | impostazioni |
+| `subStyle` | aspetto dei sottotitoli: `size`, `color`, `bg`, `pos` |
 | `autoSource`, `autoProfile` | scelta automatica della sorgente: accesa, e cosa preferire (`balanced`/`quality`/`light`) |
 | `lastStream.<id>` | ultima sorgente usata per un titolo; `manual` se scelta a mano |
 | `tv.playlist`, `tv.epg` | indirizzi della playlist e della guida TV |
