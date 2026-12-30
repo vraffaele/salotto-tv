@@ -11,7 +11,7 @@ var WaitCard = {
     var self = this, box = this.el = h('div', 'wait'), card = h('div', 'wait-card'), who = h('div', 'wait-who');
     o.people.forEach(function (p) {
       var fig = h('div', 'wait-fig');
-      fig.appendChild(SofaArt.person(People.nameOf(p), p.color));
+      fig.appendChild(SofaArt.person(p));
       who.appendChild(fig);
     });
     card.appendChild(who);

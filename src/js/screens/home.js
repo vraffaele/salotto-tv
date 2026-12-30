@@ -45,7 +45,7 @@ Screens.register('home', {
   },
   /* il divano nella barra in alto, con chi è seduto */
   paintSofa: function () {
-    $('tab-sofa-art').innerHTML = SofaArt.mini(People.seats().map(function (p) { return p.color; }));
+    $('tab-sofa-art').innerHTML = SofaArt.mini(People.seats());
     Mood.paint($('home-mood'));
   },
   focusFirstRow: function () {
