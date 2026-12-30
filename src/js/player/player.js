@@ -49,7 +49,7 @@ var Player = {
         onstreamcompleted: function () { self.onEnded(); },
         onerror: function (err) { Log.error('avplay', err); self.fail('Errore di riproduzione (' + err + ').'); },
         onevent: function (type, data) { Log.info('avplay evento', type, data); },
-        onsubtitlechange: function (duration, text) { if (self.subs.mode === 'embedded') self.embeddedSub(text, duration); },
+        onsubtitlechange: function (duration, text) { if (self.subs.mode === 'embedded' && self.subs.ready) self.embeddedSub(text, duration); },
         ondrmevent: function () {}
       });
       av.prepareAsync(function () {
@@ -99,7 +99,7 @@ var Player = {
     this.saveProgress();
     if (this.p && this.duration) Refract.report(this.p, this.time / 1000, this.duration / 1000, 'stopped');
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
-    clearTimeout(this.seekTimer); clearTimeout(this.osdTimer); clearTimeout(this.embTimer);
+    clearTimeout(this.seekTimer); clearTimeout(this.osdTimer); clearTimeout(this.embTimer); clearTimeout(this.trackTimer);
     this.pendingSeek = null;
     clearTimeout(this.pauseTimer);
     clearTimeout(this.startTimer); clearTimeout(this.stallTimer);
@@ -452,7 +452,7 @@ var Player = {
     var a = this.audioTracks.filter(function (t) { return langIs(t.lang, pref); })[0];
     if (a) { this.selectAudio(a); return; }  // audio già nella tua lingua: niente sottotitoli
     var emb = this.subs.embedded.filter(function (t) { return langIs(t.lang, pref); })[0];
-    if (emb) { this.selectSub('emb:' + emb.index); return; }
+    if (emb) { this.selectSub('emb:' + emb.index, true); return; }
     this.wantExternalLang = pref;  // appena arrivano i sottotitoli esterni scelgo quelli
     this.tryAutoExternal();
   },
@@ -467,8 +467,7 @@ var Player = {
     Addons.subtitles(p.type, p.videoId).then(function (list) {
       if (self.p !== p) return;
       var pref = Store.get('lang', 'ita');
-      list.sort(function (a, b) { return (langIs(b.lang, pref) ? 1 : 0) - (langIs(a.lang, pref) ? 1 : 0); });
-      self.subs.external = list.slice(0, 40);
+      self.subs.external = sortSubs(list, pref);
       Log.info('sottotitoli esterni', self.subs.external.length);
       self.tryAutoExternal();
     });
@@ -477,10 +476,14 @@ var Player = {
     try { this.av.setSelectTrack('AUDIO', t.index); this.currentAudio = t.index; }
     catch (e) { Log.error('audio', e.message); toast('Traccia audio non selezionabile'); }
   },
-  selectSub: function (key) {
+  /* auto: scelta da Salotto, non dall'utente */
+  selectSub: function (key, auto) {
     var self = this, p = this.p;
+    clearTimeout(this.embTimer); clearTimeout(this.trackTimer);
     this.subs.activeKey = key;
     this.subs.cues = [];
+    this.subs.ready = false;
+    this.lastSub = '';
     this.setSubText('');
     if (key === 'none') {
       this.subs.mode = 'none';
@@ -489,8 +492,7 @@ var Player = {
     }
     if (key.indexOf('emb:') === 0) {
       this.subs.mode = 'embedded';
-      try { this.av.setSilentSubtitle(false); this.av.setSelectTrack('TEXT', +key.slice(4)); }
-      catch (e) { Log.error('sub interni', e.message); toast('Sottotitolo non disponibile'); }
+      this.selectEmbedded(+key.slice(4), auto, 0);
       return;
     }
     var s = this.subs.external[+key.slice(4)];
@@ -504,6 +506,26 @@ var Player = {
       if (!self.subs.cues.length) toast('File sottotitoli vuoto o non leggibile');
     }, function (e) { Log.error('sub esterni', e.message); toast('Impossibile scaricare i sottotitoli'); });
   },
+  /* Il TV può rifiutare la traccia per qualche istante e intanto manda i testi di un'altra lingua:
+   * si riprova, e finché non l'accetta non si mostra niente. */
+  selectEmbedded: function (index, auto, tries) {
+    var self = this, p = this.p;
+    try {
+      this.av.setSilentSubtitle(false);
+      this.av.setSelectTrack('TEXT', index);
+      this.subs.ready = true;
+      this.subs.logged = 0;
+      Log.info('sottotitolo nel file scelto', index);
+      return;
+    } catch (e) { Log.error('sub interni', index, e.message); }
+    if (tries < 4) {
+      this.trackTimer = setTimeout(function () { if (self.p === p) self.selectEmbedded(index, auto, tries + 1); }, 1000);
+      return;
+    }
+    this.selectSub('none');
+    if (auto) { this.wantExternalLang = Store.get('lang', 'ita'); this.tryAutoExternal(); }
+    else toast('Il TV non riesce a leggere questo sottotitolo: provane un altro', 5000);
+  },
   updateExternalSub: function () {
     if (this.subs.mode !== 'external' || !this.subs.cues.length) return;
     var t = this.time;
@@ -514,7 +536,9 @@ var Player = {
   },
   embeddedSub: function (text, duration) {
     var self = this;
-    this.setSubText(String(text || '').replace(/<[^>]+>/g, ''));
+    // le prime righe finiscono nel log tecnico così come le manda il TV: servono a capire i difetti del testo
+    if (text && this.subs.logged < 5) { this.subs.logged++; Log.info('testo dal TV', JSON.stringify(text)); }
+    this.setSubText(cleanSub(text));
     clearTimeout(this.embTimer);
     this.embTimer = setTimeout(function () { self.setSubText(''); }, Math.max(500, +duration || 3000));
   },
@@ -545,9 +569,14 @@ var Player = {
     subs.appendChild(look);
     var opts = [{ key: 'none', label: 'Nessuno' }];
     this.subs.embedded.forEach(function (t) { opts.push({ key: 'emb:' + t.index, label: langName(t.lang) + ' · nel file' }); });
-    this.subs.external.forEach(function (s, i) { opts.push({ key: 'ext:' + i, label: langName(s.lang) + ' · ' + s.source }); });
+    var count = {}, others = false;
+    this.subs.external.forEach(function (s, i) {
+      var name = langName(s.lang), n = count[name] = (count[name] || 0) + 1;
+      opts.push({ key: 'ext:' + i, label: name + (n > 1 ? ' ' + n : '') + ' · ' + s.source, other: s.other });
+    });
     var focusEl = null;
     opts.forEach(function (o) {
+      if (o.other && !others) { others = true; subs.appendChild(h('div', 'menu-offset', 'Altre lingue')); }
       var b = makeButton(o.label, function () { self.selectSub(o.key); self.closeMenu(); }, 'menu-item');
       if (o.key === self.subs.activeKey) { b.classList.add('selected'); focusEl = b; }
       subs.appendChild(b);

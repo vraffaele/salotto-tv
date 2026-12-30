@@ -44,7 +44,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `setkit.js` | `SetKit`: righe, interruttori, scelte, campi e schede di stato delle Impostazioni |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
-| | `subtitles.js` | parser SRT/VTT |
+| | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |
 | | `substyle.js` | `SubStyle`: aspetto dei sottotitoli (dimensione, colore, sfondo, posizione), per il player e l'anteprima nelle Impostazioni |
 | | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
 | | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
