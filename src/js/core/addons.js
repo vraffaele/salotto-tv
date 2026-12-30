@@ -127,10 +127,10 @@ var Addons = {
     });
     return out.slice(0, want ? 24 : 16);
   },
+  /* Cinemeta c'è sempre, in coda: gli altri addon possono trovare poco o coprire solo un tipo */
   searchCatalogs: function () {
     var out = [], self = this;
     this.ordered().forEach(function (a) {
-      if (isCinemeta(a) && out.length) return;
       (a.manifest.catalogs || []).forEach(function (c) {
         var ex = self.catalogExtras(c);
         if (ex.names.indexOf('search') < 0) return;
