@@ -7,7 +7,7 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
-- **Cronologia delle ricerche**: in *Cerca*, col campo vuoto, compaiono le ultime 8 ricerche. **OK** ne rifà una,
+- **Cronologia delle ricerche**: in *Cerca*, col campo vuoto, compaiono sotto la tastiera (ora più compatta) le ultime 8 ricerche. **OK** ne rifà una,
   il tasto **ROSSO** la toglie, *Cancella tutto* svuota l'elenco. Una ricerca si salva quando si apre un suo
   risultato e resta solo sul TV. Test: `npm run test:search`.
 

@@ -30,7 +30,6 @@ Screens.register('search', {
   onKey: function (e) {
     var k = e.keyCode;
     if (k === KEY.RED && Nav.valid() && Nav.current._query) { this.removeEntry(Nav.current); return true; }
-    if (Nav.valid() && this.historyKey(k, Nav.current)) return true;
     // tastiera fisica / tasti numerici del telecomando
     if (k >= 48 && k <= 57) { this.type(String(k - 48)); return true; }
     if (k >= 65 && k <= 90 && !e.ctrlKey && !e.altKey) { this.type(String.fromCharCode(k + 32)); return true; }
@@ -53,6 +52,10 @@ Screens.register('search', {
   renderQuery: function () {
     $('kb-text').textContent = this.q;
     $('kb-ph').style.display = this.q ? 'none' : '';
+    // la cronologia si vede solo col campo vuoto: se il fuoco era lì, torna alla tastiera
+    var box = $('search-history');
+    if (this.q && box.contains(Nav.current)) Nav.focus($('kb-grid').firstChild);
+    box.style.display = this.q ? 'none' : '';
   },
   clearResults: function () {
     var inner = $('search-inner');
@@ -89,46 +92,31 @@ Screens.register('search', {
   },
 
   /* ---------- ultime ricerche ---------- */
-  addHistory: function (inner) {
-    var self = this, list = SearchHistory.list();
+  renderHistory: function () {
+    var self = this, box = $('search-history'), list = SearchHistory.list();
+    box.innerHTML = '';
     if (!list.length) return;
-    var box = h('div', 'row sh'), items = h('div', 'sh-items'), foot = h('div', 'sh-foot');
-    box.appendChild(h('div', 'row-title', 'Ultime ricerche'));
+    box.appendChild(h('div', 'sh-title', 'Ultime ricerche'));
+    var items = h('div', 'sh-items');
     list.forEach(function (q) {
       var el = h('div', 'sh-item focusable', q);
       el._query = q;
       el._onEnter = function () { self.again(q); };
       items.appendChild(el);
     });
-    var clear = h('div', 'sh-clear focusable', 'Cancella tutto');
-    clear._onEnter = function () { SearchHistory.clear(); self.dropHistory(box); };
-    foot.appendChild(clear);
-    var hint = h('div', 'sh-hint');
-    hint.innerHTML = '<b>OK</b> cerca di nuovo &nbsp;·&nbsp; <span class="tn-key red"></span><b>Rosso</b> toglie la voce';
-    foot.appendChild(hint);
-    box.appendChild(items); box.appendChild(foot);
-    inner.appendChild(box);
+    box.appendChild(items);
+    var clear = h('div', 'sh-item sh-clear focusable', 'Cancella tutto');
+    clear._onEnter = function () { SearchHistory.clear(); self.dropHistory(); };
+    box.appendChild(clear);
   },
-  dropHistory: function (box) {
-    removeEl(box);
+  dropHistory: function () {
+    $('search-history').innerHTML = '';
     Nav.focus($('kb-grid').firstChild);
-    setTransform($('search-inner'), 'translate3d(0,0,0)');
-  },
-  /* dalla seconda colonna Nav andrebbe in diagonale sulle locandine: a destra ci si ferma,
-   * e dall'ultima fila in giù si passa sempre da "Cancella tutto" */
-  historyKey: function (k, el) {
-    var isClear = el.classList.contains('sh-clear'), items = el.parentElement;
-    if (!isClear && !el._query) return false;
-    if (k === KEY.RIGHT) return isClear || !el.nextElementSibling || el.nextElementSibling.offsetTop !== el.offsetTop;
-    if (k !== KEY.DOWN || isClear || el.offsetTop !== items.lastElementChild.offsetTop) return false;
-    items._last = el;   // tornando su si riprende da qui
-    Nav.focus(items.parentElement.querySelector('.sh-clear'));
-    return true;
   },
   removeEntry: function (el) {
-    var items = el.parentElement, next = el.nextElementSibling || el.previousElementSibling;
+    var next = el.nextElementSibling || el.previousElementSibling;
     SearchHistory.remove(el._query);
-    if (!next) { this.dropHistory(items.parentElement); return; }
+    if (!next) { this.dropHistory(); return; }
     removeEl(el);
     Nav.focus(next);
   },
@@ -147,8 +135,8 @@ Screens.register('search', {
     var self = this, inner = this.clearResults();
     this.suggested = true;
     this.token = {};
-    $('search-status').textContent = 'Più visti del momento';
-    this.addHistory(inner);
+    $('search-status').textContent = '';
+    this.renderHistory();
     var cats = Addons.homeCatalogs('movie').slice(0, 1).concat(Addons.homeCatalogs('series').slice(0, 1));
     cats.forEach(function (c) {
       self.addRow(inner, { title: c.title + ' · ' + typeLabel(c.type) }, Addons.catalog(c.addon, c.type, c.id));
