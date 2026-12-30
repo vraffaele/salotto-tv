@@ -89,7 +89,6 @@ body.playing .clock { display: none; }
 .nav { position: absolute; left: 0; top: 0; right: 0; height: 130px; padding: 38px 230px 0 90px; display: -webkit-box; display: flex; align-items: center; z-index: 5; }
 .brand { display: -webkit-box; display: flex; align-items: center; margin-right: 56px; }
 .brand-mark { width: 60px; height: 48px; margin-right: 16px; }
-.brand-word { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.5px; }
 .tabs { position: relative; display: -webkit-box; display: flex; }
 
 .hero-info { position: absolute; left: 90px; top: 168px; width: 1000px; z-index: 3;
@@ -151,16 +150,27 @@ body.playing .clock { display: none; }
 .icon-btn { display: -webkit-box; display: flex; align-items: center; height: 58px; padding: 0 24px; border-radius: 29px; margin-left: 12px; background: rgba(255,255,255,0.08);
   font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 500; color: #d5dae6; -webkit-transition: -webkit-transform .18s; transition: transform .18s; }
 .icon-btn .ico { width: 24px; height: 24px; margin-right: 10px; }
-.icon-btn.only-icon { width: 58px; padding: 0; justify-content: center; }
-.icon-btn.only-icon .ico { margin: 0; }
+/* nella barra della Home solo icone: il nome compare su quella a fuoco */
+.nav .icon-btn { padding: 0 17px; white-space: nowrap; }
+.nav .icon-btn .ico { margin: 0; }
+.nav .btn-label { display: none; }
+.nav .focused .btn-label { display: block; margin-left: 12px; }
 .icon-btn.focused { background: #fff; color: #0b0d12; -webkit-transform: scale(1.08); transform: scale(1.08); }
+
+/* ---------- barra in basso: chi c'è sul divano e cosa guardare ---------- */
+/* copre le righe invece di accorciarle, così le locandine della riga dopo si caricano in anticipo */
+.home-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; padding: 0 90px; z-index: 5; display: -webkit-box; display: flex; align-items: center; background: #0d1018;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.09); font-family: 'Outfit', sans-serif; font-size: 27px; font-weight: 600; color: #e3e7f0; white-space: nowrap; }
+.hb-sofa { -webkit-box-flex: 1; flex: 1; min-width: 0; margin-right: 60px; display: -webkit-box; display: flex; align-items: center; }
+.home-bar .tn-key { flex-shrink: 0; margin-right: 16px; }
+.home-bar .dv-mini { flex-shrink: 0; height: 48px; margin-right: 18px; }
+.home-bar .dv-mini svg { height: 48px; width: auto; }
+.hb-names { overflow: hidden; text-overflow: ellipsis; }
+.hb-guide, .has-guide .hb-tonight, .has-guide .hb-sofa .tn-key { display: none; }   /* con la guida il VERDE apre quella */
+.has-guide .hb-guide { display: block; }
 
 /* ================= DIVANO ================= */
 .dv-mini, .dv-mini svg { display: block; height: 38px; overflow: visible; }
-.nav .icon-btn { white-space: nowrap; }
-body.pc-off .brand-word { display: none; }   /* con l'avviso del PC la barra non ci starebbe */
-body.pc-off .brand { margin-right: 4px; }
-.tv-mode #tab-sofa .tn-key { display: none; }   /* lì il VERDE apre la guida */
 .dv-light { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
   background: radial-gradient(ellipse 1100px 620px at 50% 58%, rgba(255,214,170,0.16) 0%, rgba(255,214,170,0) 100%); }
 .dv-head { position: absolute; left: 90px; top: 56px; }
@@ -764,8 +774,6 @@ body.no-tizen #av-player { display: none; }
 .lv-i-fill { height: 100%; background: #ff4655; }
 
 /* ================= GUIDA TV A GRIGLIA ================= */
-#tab-guide, .has-guide #tab-tonight { display: none; }
-.has-guide #tab-guide { display: -webkit-box; display: flex; }
 .tn-key.green { background: #2ed573; }
 .lv-list-g { margin-left: 26px; font-family: 'Inter', sans-serif; font-size: 22px; font-weight: 500; color: #8f98ab; }
 .lv-list-g b { color: #fff; }
@@ -839,10 +847,10 @@ body.lite .gd-rows { -webkit-transition: none; transition: none; }
 @keyframes load { from { transform: translate3d(-90px,0,0); } to { transform: translate3d(260px,0,0); } }
 
 /* ---------- PC spento (server di streaming non raggiungibile) ---------- */
-/* pillola nella barra della Home: c'è solo mentre il PC è spento */
+/* icona nella barra della Home: c'è solo mentre il PC è spento */
 .pc-pill { display: none; background: rgba(255,70,85,0.16); color: #ffb3b9; box-shadow: inset 0 0 0 2px rgba(255,70,85,0.35); }
 body.pc-off .pc-pill { display: flex; }
-.pc-pill-dot { width: 12px; height: 12px; border-radius: 50%; background: #ff4655; margin-right: 12px; box-shadow: 0 0 12px #ff4655; animation: live 1.6s ease-in-out infinite; }
+.pc-pill .ico { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .pc-pill.focused { color: #b00716; box-shadow: none; }
 /* sorgenti torrent mentre il PC è spento */
 .s-pcoff, .s-pcnote { display: none; }

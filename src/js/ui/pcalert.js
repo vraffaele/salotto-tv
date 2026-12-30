@@ -6,7 +6,7 @@
  * e chiama onOnline (per esempio per far partire la sorgente scelta).
  * "Sfoglia il catalogo" (o Indietro) la chiude e si continua a navigare.
  * Mentre è aperta, main.js le passa tutti i tasti con PcAlert.onKey(e).
- * La pillola "PC spento" nella barra della Home la riapre. */
+ * L'icona "PC spento" nella barra della Home la riapre. */
 var PcAlert = {
   el: null, prevScope: null, prevFocus: null, opts: null, busy: false, tick: null, shown: false,
 

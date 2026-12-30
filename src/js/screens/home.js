@@ -38,14 +38,16 @@ Screens.register('home', {
   },
   onKey: function (e) {
     if (e.keyCode >= 37 && e.keyCode <= 40) this.userMoved = true;
-    if (this.section === 'tv') return TvGuide.onKey(e);
+    if (this.section === 'tv' && TvGuide.onKey(e)) return true;
     if (e.keyCode === KEY.GREEN) { Screens.push('sofa'); return true; }
     if (e.keyCode === KEY.YELLOW) { Screens.push('tonight'); return true; }
     return false;
   },
-  /* il divano nella barra in alto, con chi è seduto */
+  /* il divano nella barra in basso, con chi è seduto */
   paintSofa: function () {
-    $('tab-sofa-art').innerHTML = SofaArt.mini(People.seats());
+    var seats = People.seats(), unnamed = seats.length === 1 && !seats[0].name;
+    $('hb-sofa-art').innerHTML = SofaArt.mini(seats);
+    $('hb-sofa-l').textContent = unnamed ? 'Chi c\'è sul divano?' : People.names(seats.map(function (p) { return { name: People.nameOf(p) }; }));
     Mood.paint($('home-mood'));
   },
   focusFirstRow: function () {
@@ -282,6 +284,5 @@ Screens.register('home', {
     t._onEnter = function () { Screens.map.home.setSection(t.getAttribute('data-section')); };
   })(tiles[i]);
 })();
-$('tab-sofa')._onEnter = function () { Screens.push('sofa'); };
 $('tab-search')._onEnter = function () { Screens.push('search'); };
 $('tab-settings')._onEnter = function () { Screens.push('settings'); };

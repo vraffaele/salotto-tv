@@ -7,7 +7,7 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
-- **Chi c'è sul divano?** Nella Home c'è un piccolo divano con chi sta guardando: si apre con **OK** o col tasto VERDE
+- **Chi c'è sul divano?** Nella Home c'è un piccolo divano con chi sta guardando: si apre col tasto VERDE
   (nella sezione TV il VERDE apre ancora la guida). Si possono aggiungere fino a 5 persone, con nome e colore.
   Gli episodi e i film visti sono di ogni persona seduta, "Continua a guardare" è di chi guarda insieme;
   insieme si riparte da dove è arrivato chi è più indietro. Quello che c'era già resta alla prima persona.
@@ -25,6 +25,11 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - **Atmosfera**: con più persone, i colori di chi è seduto si mescolano nello sfondo della Home. Senza "Animazioni complete" resta fermo.
 - **Personaggi**: ogni persona del divano ha un personaggio da personalizzare con ▲▼ e ◀▶: colore, pelle, capelli, barba o baffi,
   occhiali e accessorio. *Sorprendimi* ne crea uno a caso, e chi si aggiunge ne trova già uno pronto. Si riconosce anche nel divano piccolo della Home.
+
+### Modificato
+- **Home più ordinata**: in alto restano le sezioni e, a destra, solo le icone di Cerca, Impostazioni e PC spento, con il nome su quella a fuoco.
+  In basso c'è una barra sempre in vista: a sinistra chi è sul divano (tasto VERDE), a destra "Stasera cosa guardo?" (tasto GIALLO)
+  o, nella sezione TV, la *Guida TV* (tasto VERDE). Si usa solo con i tasti colorati: le frecce non ci passano.
 
 ## [0.6.0] - 2026-12-30
 

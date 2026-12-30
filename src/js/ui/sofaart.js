@@ -77,7 +77,7 @@ var SofaArt = {
     box.querySelector('text').textContent = People.nameOf(p).charAt(0).toUpperCase();
     return box.firstChild;
   },
-  /* il divano nella barra in alto: chi è seduto, senza i dettagli minuti */
+  /* il divano nella barra in basso della Home: chi è seduto, senza i dettagli minuti */
   mini: function (people) {
     var self = this, w = 32 + people.length * 24, s = '<svg width="' + w + '" height="38" viewBox="0 0 ' + w + ' 38"><rect x="8" y="14" width="' + (w - 16) + '" height="20" rx="7" fill="#717a99"/>';
     people.forEach(function (p, i) {
