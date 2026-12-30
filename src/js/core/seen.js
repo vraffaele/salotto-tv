@@ -4,54 +4,71 @@
 /* Separato da Progress (che tiene solo le ultime 400 voci) e compatto:
  *   { <persona>: { <id titolo>: { <episodio>: <data in secondi> } } }
  * L'episodio è l'id del video senza l'id del titolo ("tt1:2:3" → "2:3"); per i film è "".
- * Oggi c'è una sola persona, PERSON: altre si aggiungono accanto senza rifare i dati (#30). */
+ * Quello che si segna vale per tutti i presenti (People.present). Un episodio risulta visto
+ * quando l'hanno visto tutti: chi è rimasto indietro detta il passo. */
 var Seen = {
-  PERSON: 'p1',
   REWATCH: 12 * 3600,   // finito di nuovo dopo più di 12 ore dalla prima volta: lo si sta rivedendo
 
   /* La prima volta l'elenco nasce dagli episodi e film già finiti in Progress */
   migrate: function () {
     if (Store.get('seen', null)) return;
-    var all = Progress.all(), mine = {}, data = {}, self = this;
+    var all = Store.get('progress', {}), mine = {}, data = {}, self = this;
     Object.keys(all).forEach(function (k) {
       var e = all[k];
       if (!e.finished) return;
       mine[e.metaId] = mine[e.metaId] || {};
       mine[e.metaId][self.key(e.metaId, k)] = Math.floor((e.updated || Date.now()) / 1000);
     });
-    data[this.PERSON] = mine;
+    data[People.FIRST] = mine;
     Store.set('seen', data);
   },
-  mine: function () { this.migrate(); return Store.get('seen', {})[this.PERSON] || {}; },
+  all: function () { this.migrate(); return Store.get('seen', {}); },
+  of: function (person) { return this.all()[person] || {}; },
+  /* id dei titoli visti, anche solo in parte, da almeno uno dei presenti */
+  titles: function () {
+    var data = this.all(), out = {};
+    People.present().forEach(function (p) { Object.keys(data[p] || {}).forEach(function (id) { out[id] = true; }); });
+    return Object.keys(out);
+  },
+  /* gli episodi del titolo visti da tutti: { <episodio>: <data dell'ultimo che l'ha visto> } */
+  title: function (metaId, who, data) {
+    data = data || this.all();
+    return (who || People.present()).map(function (p) { return (data[p] || {})[metaId] || {}; }).reduce(function (a, b) {
+      var both = {};
+      Object.keys(a).forEach(function (k) { if (b[k]) both[k] = Math.max(a[k], b[k]); });
+      return both;
+    });
+  },
   key: function (metaId, videoId) {
     if (videoId === metaId) return '';
     return videoId.indexOf(metaId + ':') === 0 ? videoId.slice(metaId.length + 1) : videoId;
   },
-  /* data (in secondi) in cui è stato visto, 0 se non visto */
-  dateOf: function (metaId, videoId) { return (this.mine()[metaId] || {})[this.key(metaId, videoId)] || 0; },
-  has: function (metaId, videoId) { return this.dateOf(metaId, videoId) > 0; },
+  /* data (in secondi) in cui è stato visto, 0 se non visto. who: id delle persone, se non sono i presenti;
+   * data: tutti i visti, se si sono già letti */
+  dateOf: function (metaId, videoId, who, data) { return this.title(metaId, who, data)[this.key(metaId, videoId)] || 0; },
+  has: function (metaId, videoId, who) { return this.dateOf(metaId, videoId, who) > 0; },
 
-  /* Segna o toglie; chi era già visto tiene la sua data. Restituisce gli id cambiati davvero. */
+  /* Segna o toglie a tutti i presenti; chi l'aveva già visto tiene la sua data.
+   * Restituisce gli id cambiati davvero, per almeno uno. */
   set: function (metaId, videoIds, on) {
-    this.migrate();
-    var self = this, data = Store.get('seen', {}), mine = data[this.PERSON] = data[this.PERSON] || {};
-    var title = mine[metaId] || {}, now = Math.floor(Date.now() / 1000);
-    var changed = videoIds.filter(function (id) {
-      var k = self.key(metaId, id);
-      if (!!title[k] === on) return false;
-      if (on) title[k] = now; else delete title[k];
-      return true;
+    var self = this, data = this.all(), now = Math.floor(Date.now() / 1000), changed = {};
+    People.present().forEach(function (p) {
+      var mine = data[p] = data[p] || {}, title = mine[metaId] || {};
+      videoIds.forEach(function (id) {
+        var k = self.key(metaId, id);
+        if (!!title[k] === on) return;
+        if (on) title[k] = now; else delete title[k];
+        changed[id] = true;
+      });
+      if (Object.keys(title).length) mine[metaId] = title; else delete mine[metaId];
     });
-    if (!changed.length) return changed;
-    if (Object.keys(title).length) mine[metaId] = title; else delete mine[metaId];
-    Store.set('seen', data);
-    return changed;
+    if (Object.keys(changed).length) Store.set('seen', data);
+    return videoIds.filter(function (id) { return changed[id]; });
   },
-  /* Visti altrove (Refract): dates = { <id video>: <secondi> }. Aggiunge soltanto; restituisce quanti.
-   * Un punto di ripresa più recente resta: lo si sta rivedendo. */
-  add: function (metaId, dates) {
-    this.migrate();
-    var self = this, data = Store.get('seen', {}), mine = data[this.PERSON] = data[this.PERSON] || {};
+  /* Visti altrove (Refract) da una persona: dates = { <id video>: <secondi> }. Aggiunge soltanto; restituisce quanti.
+   * Un punto di ripresa più recente resta (vedi Progress.settled): lo si sta rivedendo. */
+  add: function (person, metaId, dates) {
+    var self = this, data = this.all(), mine = data[person] = data[person] || {};
     var title = mine[metaId] = mine[metaId] || {};
     var ids = Object.keys(dates).filter(function (id) {
       var k = self.key(metaId, id);
@@ -61,10 +78,6 @@ var Seen = {
     });
     if (!ids.length) return 0;
     Store.set('seen', data);
-    Progress.setFinished(ids.filter(function (id) {
-      var e = Progress.get(id);
-      return e && e.updated / 1000 < dates[id];
-    }), true);
     return ids.length;
   },
   /* A mano: aggiorna anche i punti di ripresa, senza toccarne la data */
@@ -90,7 +103,7 @@ var Seen = {
   /* L'episodio da proporre: { video, startAt, duration, state }.
    * state: 'next' c'è qualcosa da vedere, 'wait' in pari e ne usciranno altri, 'done' serie finita */
   next: function (meta) {
-    var self = this, vids = sortedVideos(meta), title = this.mine()[meta.id] || {}, last = Progress.lastForMeta(meta.id);
+    var self = this, vids = sortedVideos(meta), title = this.title(meta.id), last = Progress.lastForMeta(meta.id);
     var regular = vids.filter(function (v) { return v.season > 0; });
     if (!regular.length) regular = vids;
     function seenAt(v) { return title[self.key(meta.id, v.id)] || 0; }

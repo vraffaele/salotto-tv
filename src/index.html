@@ -30,6 +30,7 @@
         <div class="icon-btn pc-pill focusable" id="pc-pill"><span class="pc-pill-dot"></span><span class="btn-label" id="pc-pill-l">PC spento</span></div>
         <div class="icon-btn focusable" id="tab-tonight"><span class="tn-key"></span><span class="btn-label">Stasera cosa guardo?</span></div>
         <div class="icon-btn focusable" id="tab-guide"><span class="tn-key green"></span><span class="btn-label">Guida TV</span></div>
+        <div class="icon-btn focusable" id="tab-sofa"><span class="tn-key green"></span><span id="tab-sofa-art" class="dv-mini"></span></div>
         <div class="icon-btn focusable" id="tab-search"><span class="ico ico-search"></span><span class="btn-label">Cerca</span></div>
         <div class="icon-btn focusable only-icon" id="tab-settings"><span class="ico ico-gear"></span></div>
       </div>
@@ -42,6 +43,30 @@
     </div>
     <div class="home-rows" id="home-rows" data-scroll="snapy"><div class="rows-inner" id="home-inner"></div></div>
     <div id="tv-dial" class="lv-dial"></div>
+  </div>
+
+  <!-- CHI C'È SUL DIVANO? -->
+  <div id="screen-sofa" class="screen">
+    <div class="dv-light"></div>
+    <div class="dv-head">
+      <div class="page-title">Chi c'è sul divano?</div>
+      <div id="dv-sub" class="dv-sub"></div>
+    </div>
+    <div class="dv-stage">
+      <div class="dv-couch dv-back"></div>
+      <div id="dv-people"></div>
+      <div class="dv-couch dv-seat"><i></i><i></i><i></i></div>
+    </div>
+    <div class="dv-foot"><div class="btn small focusable" id="dv-edit"><span class="btn-label" id="dv-edit-l"></span></div></div>
+    <div class="tn-hint"><b>◀ ▶</b> scegli &nbsp;·&nbsp; <b>OK</b> siediti o alzati &nbsp;·&nbsp; <b>▼</b> modifica &nbsp;·&nbsp; <b>Indietro</b> torna alla Home</div>
+  </div>
+
+  <!-- PERSONA: nome e colore -->
+  <div id="screen-person" class="screen">
+    <div class="dv-light"></div>
+    <div class="dv-head"><div id="pe-title" class="page-title"></div></div>
+    <div id="pe-fig" class="pe-fig"></div>
+    <div id="pe-body" class="pe-body"></div>
   </div>
 
   <!-- CERCA -->
@@ -309,6 +334,7 @@
 <script src="js/core/streamfilter.js"></script>
 <script src="js/core/autopick.js"></script>
 <script src="js/core/account.js"></script>
+<script src="js/core/people.js"></script>
 <script src="js/core/library.js"></script>
 <script src="js/core/progress.js"></script>
 <script src="js/core/searchhistory.js"></script>
@@ -327,6 +353,7 @@
 <script src="js/ui/dropdown.js"></script>
 <script src="js/ui/pcalert.js"></script>
 <script src="js/ui/setkit.js"></script>
+<script src="js/ui/sofaart.js"></script>
 <!-- player -->
 <script src="js/player/html5-fallback.js"></script>
 <script src="js/player/subtitles.js"></script>
@@ -337,6 +364,7 @@
 <script src="js/screens/router.js"></script>
 <script src="js/screens/common.js"></script>
 <script src="js/screens/home.js"></script>
+<script src="js/screens/sofa.js"></script>
 <script src="js/screens/tv.js"></script>
 <script src="js/screens/guide.js"></script>
 <script src="js/screens/search.js"></script>

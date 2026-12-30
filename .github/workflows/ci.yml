@@ -34,6 +34,8 @@ jobs:
         run: npm run test:search
       - name: Test dei visti e di Refract
         run: npm run test:seen
+      - name: Test delle persone sul divano
+        run: npm run test:people
       - name: Test della libreria di Stremio
         run: npm run test:library
       - name: Test dei sottotitoli automatici

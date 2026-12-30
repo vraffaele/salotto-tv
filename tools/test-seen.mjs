@@ -27,7 +27,7 @@ const ctx = vm.createContext({
     return { status: r.status, ok: r.status < 400, headers: { get: () => r.retry || null }, json: async () => r.body || {} };
   }
 });
-for (const f of ['core/util', 'core/library', 'core/progress', 'core/seen', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
+for (const f of ['core/util', 'core/people', 'core/library', 'core/progress', 'core/seen', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
   const own = { toast: ctx.toast };
   vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
   Object.assign(ctx, own);

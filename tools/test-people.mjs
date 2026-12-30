@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+// Test delle persone sul divano (src/js/core/people.js): visti per persona, punti di ripresa per gruppo, Refract e Stremio.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const store = {};
+let synced;
+const ctx = vm.createContext({
+  Store: {
+    get: (k, d) => (k in store ? JSON.parse(store[k]) : d),
+    set: (k, v) => { store[k] = JSON.stringify(v); },
+    del: (k) => { delete store[k]; }
+  },
+  Vault: { get: async () => undefined, set: async () => {}, del: async () => {} },
+  Log: { info() {}, error() {} }, withTimeout: (p) => p, setTimeout, fetch: async () => { throw new Error('rete assente'); }
+});
+for (const f of ['core/util', 'core/people', 'core/library', 'core/progress', 'core/seen', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
+  vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
+}
+ctx.toast = () => {};
+const { People, Seen, Progress, Library, Refract, Tonight } = ctx;
+const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+
+const HOUR = 3600e3, now = Date.now();
+const serie = { id: 'tt1', type: 'series', videos: [1, 2, 3, 4].map((e) => ({ id: 'tt1:1:' + e, season: 1, episode: e, released: new Date(now - 9e9).toISOString() })) };
+const point = (videoId, o = {}) => {
+  const metaId = videoId.split(':')[0], isSeries = metaId !== videoId;
+  return { metaId, videoId, isSeries, type: isSeries ? 'series' : 'movie', name: metaId, label: '', time: 500, duration: 2000, finished: false, ...o };
+};
+const done = (id) => point(id, { time: 2000, finished: true });
+const sit = (...ids) => { store.sofa = JSON.stringify(ids); };
+const cont = () => Progress.continueList().map((e) => e.videoId + (e.finished ? ' finito' : ''));
+const next = () => Seen.next(serie).video.id;
+let anna, bea;
+
+let n = 0;
+const test = async (name, fn) => {
+  for (const k in store) delete store[k];
+  Library.data = null; synced = [];
+  await fn(); n++; console.log('  ✔ ' + name);
+};
+/* la prima persona e altre due; seduta solo la prima */
+const three = () => { anna = People.add('Anna', '#fff').id; bea = People.add('Bea', '#000').id; };
+
+await test('i dati della 0.6.0 restano dove sono e sono della prima persona', () => {
+  store.progress = JSON.stringify({ 'tt1:1:1': { ...point('tt1:1:1'), updated: now }, tt9: { ...done('tt9'), updated: now } });
+  const before = store.progress;
+  Seen.migrate();
+  same(People.present(), ['p1']);
+  same(cont(), ['tt1:1:1']);
+  assert.ok(Seen.has('tt9', 'tt9'));
+  three();
+  same(cont(), ['tt1:1:1']);
+  assert.equal(store.progress, before);
+  sit(anna); same(cont(), []); assert.ok(!Seen.has('tt9', 'tt9'));
+});
+await test('il primo avvio con un\'altra persona seduta non le dà i visti della prima', () => {
+  store.progress = JSON.stringify({ tt9: { ...done('tt9'), updated: now } });
+  three(); sit(anna); Seen.migrate();
+  assert.ok(!Seen.has('tt9', 'tt9')); assert.ok(Seen.has('tt9', 'tt9', ['p1']));
+});
+await test('il divano non resta vuoto; l\'ordine in cui ci si siede non conta; al massimo 5', () => {
+  three();
+  assert.equal(People.toggle('p1'), false);
+  assert.equal(People.toggle(bea), true); People.toggle(anna);
+  const g = People.group();
+  People.toggle('p1'); People.toggle('p1');
+  assert.equal(People.group(), g);
+  People.add('C', '#1'); People.add('D', '#2');
+  assert.equal(People.add('E', '#3'), null);
+  assert.equal(new Set(People.list().map((p) => p.id)).size, 5);
+});
+await test('ogni gruppo ha il suo "Continua a guardare"; il visto va a tutti i presenti', () => {
+  three();
+  Progress.save(point('tt5'));
+  sit('p1', anna); same(cont(), []);
+  Progress.save(done('tt1:1:1'));
+  same(cont(), ['tt1:1:1 finito']);
+  sit('p1'); same(cont(), ['tt5']); assert.ok(Seen.has('tt1', 'tt1:1:1'));
+  sit(anna); same(cont(), []); assert.ok(Seen.has('tt1', 'tt1:1:1'));
+  sit(bea); assert.ok(!Seen.has('tt1', 'tt1:1:1'));
+});
+await test('insieme si riparte da dove è arrivato chi è più indietro', () => {
+  three();
+  Seen.mark('tt1', ['tt1:1:1', 'tt1:1:2', 'tt1:1:3'], true);
+  sit(anna); Seen.mark('tt1', ['tt1:1:1'], true);
+  sit('p1', anna); assert.equal(next(), 'tt1:1:2');
+  sit('p1'); assert.equal(next(), 'tt1:1:4');
+  // segnando insieme cambia solo chi non l'aveva visto, e la data dell'altro resta
+  const s = JSON.parse(store.seen); s.p1.tt1['1:2'] = 5; store.seen = JSON.stringify(s);
+  sit('p1', anna);
+  same(Seen.mark('tt1', ['tt1:1:1', 'tt1:1:2'], true), ['tt1:1:2']);
+  assert.equal(Seen.dateOf('tt1', 'tt1:1:2', ['p1']), 5);
+  Seen.mark('tt1', ['tt1:1:2'], false);
+  assert.ok(!Seen.has('tt1', 'tt1:1:2', ['p1'])); assert.ok(!Seen.has('tt1', 'tt1:1:2', [anna]));
+});
+await test('un film lasciato a metà da soli e finito insieme non resta in "Continua a guardare"', () => {
+  three();
+  Progress.save(point('tt5')); Progress.save(point('tt1:1:2'));
+  const all = JSON.parse(store.progress); for (const k in all) all[k].updated -= HOUR; store.progress = JSON.stringify(all);
+  sit('p1', anna); Progress.save(done('tt5')); Progress.save(done('tt1:1:1')); Progress.save(done('tt1:1:2'));
+  sit('p1'); same(cont(), ['tt1:1:2 finito']);
+  assert.equal(next(), 'tt1:1:3');
+  // se poi lo si ricomincia, il punto nuovo vale
+  const s = JSON.parse(store.seen); s.p1.tt5[''] -= 60; store.seen = JSON.stringify(s);
+  Progress.save(point('tt5', { time: 100 })); same(cont(), ['tt5', 'tt1:1:2 finito']);
+});
+await test('400 voci per gruppo: chi guarda tanto non cancella i punti degli altri', () => {
+  three(); Progress.save(point('tt5'));
+  sit(anna);
+  const all = {}; for (let i = 0; i < 400; i++) all['x' + i] = { ...point('x' + i), updated: i + 1 };
+  store['progress.' + anna] = JSON.stringify(all);
+  Progress.save(point('tt7'));
+  assert.equal(Object.keys(Progress.all()).length, 400); assert.ok(!('x0' in Progress.all()));
+  sit('p1'); same(cont(), ['tt5']);
+});
+await test('togliere una persona cancella i suoi dati e quelli dei suoi gruppi, non gli altri', () => {
+  three(); Progress.save(point('tt5')); Seen.mark('tt9', ['tt9'], true);
+  for (const g of [[anna], ['p1', anna], ['p1', anna, bea], ['p1', bea]]) { sit(...g); Progress.save(done('tt1:1:1')); }
+  sit(anna); Tonight.dismiss({ key: 'movie:1' });
+  assert.ok(People.remove(anna));
+  same(People.present(), ['p1']);
+  same(Object.keys(store).filter((k) => k.includes(anna)), []);
+  assert.ok(!store.seen.includes(anna));
+  same(cont(), ['tt5']); assert.ok(Seen.has('tt9', 'tt9'));
+  sit('p1', bea); same(cont(), ['tt1:1:1 finito']);
+  // si può togliere anche la prima, ma non l'ultima
+  assert.ok(People.remove('p1')); assert.ok(!('progress' in store));
+  assert.equal(People.remove(bea), false);
+  same(People.present(), [bea]); same(cont(), []);
+});
+await test('"Stasera cosa guardo?" esclude quello che ha visto almeno uno dei presenti', () => {
+  three();
+  Seen.mark('tt9', ['tt9'], true); Tonight.dismiss({ key: 'movie:1' });
+  sit(anna); Seen.mark('tt8', ['tt8'], true); Tonight.dismiss({ key: 'movie:2' });
+  same(Object.keys(Tonight.watched()), ['tt8']); same(Tonight.dismissed(), ['movie:2']);
+  sit('p1', anna);
+  same(Object.keys(Tonight.watched()).sort(), ['tt8', 'tt9']); same(Tonight.dismissed().sort(), ['movie:1', 'movie:2']);
+  sit(bea); same(Object.keys(Tonight.watched()), []); same(Tonight.dismissed(), []);
+});
+await test('Stremio: i punti compaiono quando è seduta la persona dell\'account, anche con altri', () => {
+  three();
+  const entry = (id) => ({ id, type: 'movie', name: id, poster: '', saved: true, seen: false, video: id, offset: 600000, duration: 6000000, updated: now - HOUR });
+  store.library = JSON.stringify([entry('tt5')]);
+  same(cont(), ['tt5']);
+  sit(anna); same(cont(), []); assert.equal(Progress.get('tt5'), null); same(Library.started(), []);
+  assert.equal(Library.saved('all').length, 1);   // i titoli salvati li vedono tutti
+  sit('p1', anna); same(cont(), ['tt5']);
+  Progress.hideMeta('tt5'); same(cont(), []);
+  sit('p1'); same(cont(), ['tt5']);   // tolto solo per quel gruppo
+  Library.setOwner(anna); same(cont(), []);
+  sit(anna); same(cont(), ['tt5']);
+  People.remove(anna); assert.equal(People.seated(Library.owner()), false);
+});
+await test('Refract: si segna solo se è seduta la persona collegata, e i film mai', () => {
+  three();
+  store['refract.tokens'] = JSON.stringify({ access: 'x', refresh: 'y', exp: now + HOUR });
+  Refract.flush = () => synced.push(...Object.keys(Refract.queue()));
+  const ep = { meta: serie, type: 'series', video: serie.videos[0] };
+  assert.ok(Refract.writable(ep));
+  sit(anna); assert.ok(!Refract.writable(ep)); Refract.sync(serie, [serie.videos[0]], true); same(synced, []);
+  sit('p1', anna); assert.ok(Refract.writable(ep)); Refract.sync(serie, [serie.videos[0]], true); same(synced, ['tt1:1:1']);
+  assert.ok(!Refract.writable({ meta: { id: 'tt9' }, type: 'movie' }));
+  Refract.setPerson(anna); sit('p1'); assert.ok(!Refract.writable(ep));
+  People.remove(anna); assert.ok(!Refract.writable(ep));
+});
+await test('Refract: collegandolo con più persone non è di nessuno finché non si sceglie', async () => {
+  Refract.post = async () => ({ status: 200, body: { access_token: 'a', refresh_token: 'b', expires_in: 3600 } });
+  await Refract.devicePoll('x');
+  assert.equal(Refract.person(), 'p1'); assert.ok(Refract.active());
+  three(); await Refract.devicePoll('x');
+  assert.equal(Refract.active(), false);
+  Refract.setPerson('p1'); assert.ok(Refract.active());
+});
+await test('i visti presi da Refract vanno solo alla persona collegata', () => {
+  three(); sit('p1', anna);
+  assert.equal(Seen.add('p1', 'tt1', { 'tt1:1:1': 100 }), 1);
+  assert.ok(Seen.has('tt1', 'tt1:1:1', ['p1'])); assert.ok(!Seen.has('tt1', 'tt1:1:1'));
+});
+console.log(`✔ persone: ${n} test superati`);

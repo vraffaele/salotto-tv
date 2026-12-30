@@ -6,6 +6,16 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **Chi c'è sul divano?** Nella Home c'è un piccolo divano con chi sta guardando: si apre con **OK** o col tasto VERDE
+  (nella sezione TV il VERDE apre ancora la guida). Si possono aggiungere fino a 5 persone, con nome e colore.
+  Gli episodi e i film visti sono di ogni persona seduta, "Continua a guardare" è di chi guarda insieme;
+  insieme si riparte da dove è arrivato chi è più indietro. Quello che c'era già resta alla prima persona.
+  "Stasera cosa guardo?" esclude i titoli visti da almeno uno dei presenti.
+  Refract segna gli episodi, e mostra le sue righe, solo quando è seduta la persona a cui è collegato; anche i punti di Stremio
+  compaiono solo quando c'è la persona dell'account. Con più persone si sceglie di chi sono nelle Impostazioni.
+  Test: `npm run test:people`.
+
 ## [0.6.0] - 2026-12-30
 
 ### Aggiunto

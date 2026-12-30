@@ -15,7 +15,7 @@ const ctx = vm.createContext({
   Log: { info() {}, error() {} }, Addons: { setAll() {} },
   postJSON: async (url, body) => { calls.push([url.replace('https://api.strem.io/api/', ''), body]); return answer(body); }
 });
-for (const f of ['core/util', 'core/account', 'core/library', 'core/progress', 'core/seen', 'core/media', 'core/tonight', 'screens/common']) {
+for (const f of ['core/util', 'core/account', 'core/people', 'core/library', 'core/progress', 'core/seen', 'core/media', 'core/tonight', 'screens/common']) {
   vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
 }
 const { Library, Progress, Seen, Tonight, Account } = ctx;
