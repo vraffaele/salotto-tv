@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const store = {};
+const store = {}, vault = {};
 let calls, toasts, answer;
 const ctx = vm.createContext({
   Store: {
@@ -12,12 +12,18 @@ const ctx = vm.createContext({
     set: (k, v) => { store[k] = JSON.stringify(v); },
     del: (k) => { delete store[k]; }
   },
+  Vault: {
+    get: async (k) => (k in vault ? JSON.parse(vault[k]) : undefined),
+    set: async (k, v) => { vault[k] = JSON.stringify(v); },
+    del: async (k) => { delete vault[k]; }
+  },
   Log: { info() {}, error() {} }, toast: (m) => toasts.push(m), withTimeout: (p) => p,
   setTimeout: (fn, ms) => { ctx.waits.push(ms); return setTimeout(fn, 0); }, waits: [],
   fetch: async (url, o) => {
     const path = url.replace('https://getrefract.app/v1', '');
     calls.push(o.method + ' ' + path);
-    const r = answer(o.method, path, o.body && JSON.parse(o.body)) || { status: 204 };
+    const form = path.endsWith('/oauth2/token');
+    const r = answer(o.method, path, o.body && (form ? Object.fromEntries(new URLSearchParams(o.body)) : JSON.parse(o.body)), o.headers) || { status: 204 };
     return { status: r.status, ok: r.status < 400, headers: { get: () => r.retry || null }, json: async () => r.body || {} };
   }
 });
@@ -50,6 +56,8 @@ const film = (o) => progress('tt9', { type: 'movie', isSeries: false, ...o });
 const next = (m) => { const n = Seen.next(m); return n.video.id.slice(4) + (n.startAt ? '@' + n.startAt : '') + ' ' + n.state; };
 function reset() {
   for (const k in store) delete store[k];
+  for (const k in vault) delete vault[k];
+  Refract.refreshing = null; Refract.cache = {};
   calls = []; toasts = []; ctx.waits.length = 0; Refract.flushing = null; Refract.pulling = null; Refract.pulled = 0;
   answer = (method, path) => {
     const m = path.match(/season=(\d+)&number=(\d+)/);
@@ -311,5 +319,47 @@ await test('Refract nega il permesso: lo dice, tiene la coda e mostra il motivo'
   answer = good; Refract.flush(); await settled();
   assert.equal(store['refract.error'], undefined);
   assert.equal(Object.keys(Refract.queue()).length, 0);
+});
+/* server che, come Refract, a ogni rinnovo annulla il refresh token precedente */
+function rotating() {
+  let n = 0;
+  const srv = { refresh: 'r0', access: 'a0', renewals: 0 };
+  answer = (method, path, body, headers) => {
+    if (path.endsWith('/oauth2/token')) {
+      assert.equal(body.resource, 'https://getrefract.app/v1');
+      if (body.refresh_token !== srv.refresh) return { status: 400, body: { error: 'invalid_grant' } };
+      n++; srv.renewals++; srv.refresh = 'r' + n; srv.access = 'a' + n;
+      return { status: 200, body: { access_token: srv.access, refresh_token: srv.refresh, expires_in: 3600 } };
+    }
+    return headers.Authorization === 'Bearer ' + srv.access ? { status: 200, body: { data: [] } } : { status: 401 };
+  };
+  store['refract.tokens'] = JSON.stringify({ access: 'a0', refresh: 'r0', exp: now - 1 });
+  return srv;
+}
+await test('Refract: se il TV perde l\'ultimo rinnovo (app chiusa per aggiornarla) resta collegato', async () => {
+  const srv = rotating(), old = store['refract.tokens'];
+  await Refract.upNext();
+  store['refract.tokens'] = old; Refract.cache = {};   // localStorage non era ancora sul disco
+  await Refract.upNext();
+  assert.equal(Refract.connected(), true);
+  assert.equal(srv.renewals, 1);
+  delete store['refract.tokens'];   // perso anche il primo accesso
+  await Refract.restore();
+  assert.equal(Refract.tokens().refresh, 'r1');
+});
+await test('Refract: richieste insieme, un solo rinnovo; scollegando sparisce anche la copia', async () => {
+  const srv = rotating();
+  store['refract.tokens'] = JSON.stringify({ access: 'vecchio', refresh: 'r0', exp: now + HOUR });   // rifiutato: 401
+  await Promise.all([Refract.upNext(), Refract.watchlist()]);
+  assert.equal(srv.renewals, 1);
+  Refract.logout();
+  await Refract.restore();
+  assert.equal(Refract.connected(), false);
+});
+await test('Refract: accesso revocato davvero, si scollega e lo dice', async () => {
+  rotating().refresh = 'altro';
+  await assert.rejects(Refract.upNext());
+  assert.equal(Refract.connected(), false);
+  assert.match(toasts[0], /scollegato/);
 });
 console.log(`✔ visti: ${n} test superati`);

@@ -25,6 +25,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Se le righe sono troppe il testo si rimpicciolisce, così non esce dallo schermo.
 
 ### Corretto
+- Refract non dovrebbe più scollegarsi quando si aggiorna l'app: l'accesso viene salvato subito anche in una copia sicura,
+  perché il TV poteva chiudere Salotto prima di averlo scritto sul disco.
 - La ricerca mostra sempre anche i risultati di Cinemeta, dopo quelli degli altri addon e senza ripetere gli stessi titoli.
   Prima mancavano se un altro addon aveva la sua ricerca.
 - Un addon lento non tiene più lontani i risultati degli altri: la sua riga compare quando risponde.
