@@ -120,8 +120,14 @@ var SetPanels = [
       var self = this;
       if (Refract.connected()) {
         body.appendChild(SetKit.status('ok', 'Collegato', 'Up Next e Watchlist sono in Home.'));
+        var left = Object.keys(Refract.queue()).length, err = Store.get('refract.error', '');
+        if (left || err) body.appendChild(SetKit.row({
+          key: 'rf-queue', title: left ? 'Spunte da mandare: ' + left : 'L\'ultima spunta non è arrivata',
+          sub: (err ? err + ' · ' : '') + (left ? 'OK per riprovare' : 'Rimettila dalla scheda della serie'),
+          onEnter: function () { toast('Riprovo…'); Refract.flush(); }
+        }));
         body.appendChild(SetKit.row({ key: 'rf-sync', title: 'Aggiorna Up Next e Watchlist', sub: 'Le ricarica quando torni alla Home', onEnter: function () {
-          Refract.cache = {}; homeStale(); toast('Torna alla Home: le righe di Refract si aggiornano');
+          Refract.cache = {}; Refract.pulled = 0; homeStale(); toast('Torna alla Home: le righe di Refract si aggiornano');
         } }));
         body.appendChild(SetKit.danger({ key: 'rf-logout', title: 'Scollega Refract', onEnter: function () {
           Refract.logout(); homeStale(); setRefresh('refract');
