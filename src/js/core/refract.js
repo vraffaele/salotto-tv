@@ -27,6 +27,8 @@ var Refract = {
   person: function () { return Store.get('refract.person', People.FIRST); },
   setPerson: function (id) { Store.set('refract.person', id); },
   active: function () { return this.enabled() && People.seated(this.person()); },
+  /* con un ospite sul divano non si segna e non si importa niente */
+  marks: function () { return this.active() && !People.guest; },
   logout: function () {
     Store.del('refract.person');
     Vault.del('refract.tokens');
@@ -212,7 +214,7 @@ var Refract = {
 
   /* Solo le serie vengono scritte su Refract (i film restano su Letterboxd) */
   writable: function (p) {
-    return this.active() && !!p && !!p.meta && p.type === 'series' && !!p.video;
+    return this.marks() && !!p && !!p.meta && p.type === 'series' && !!p.video;
   },
 
   /* Chiamata dal player: posizione in secondi, durata, 'playing' | 'paused' | 'stopped' */
@@ -260,7 +262,7 @@ var Refract = {
   /* videos: episodi a cui è stata messa (on) o tolta la spunta sul TV */
   sync: function (meta, videos, on) {
     var self = this, q = this.queue(), at = Math.floor(Date.now() / 1000);
-    if (!this.active() || meta.type !== 'series' || !imdbId(meta)) return;
+    if (!this.marks() || meta.type !== 'series' || !imdbId(meta)) return;
     videos = videos.filter(function (v) { return v.season !== undefined && v.episode !== undefined; });
     if (!videos.length) return;
     videos.forEach(function (v) {
@@ -392,7 +394,7 @@ var Refract = {
    * lì i due ordini non si somigliano. */
   importSeen: function (meta) {
     var self = this, imdb = imdbId(meta), found = {}, tmdb = +meta.moviedb_id, before = this.queue(), person = this.person();
-    if (!this.active() || meta.type !== 'series' || !imdb) return Promise.resolve(0);
+    if (!this.marks() || meta.type !== 'series' || !imdb) return Promise.resolve(0);
     function ask(v) {
       return self.resolve({ type: 'series', meta: meta, video: v }).then(null, function (e) {
         if (self.permanent(e)) return null;

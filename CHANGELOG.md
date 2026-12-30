@@ -15,6 +15,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   Refract segna gli episodi, e mostra le sue righe, solo quando è seduta la persona a cui è collegato; anche i punti di Stremio
   compaiono solo quando c'è la persona dell'account. Con più persone si sceglie di chi sono nelle Impostazioni.
   Test: `npm run test:people`.
+- **Ospite sul divano**: finché è seduto non resta nulla nella cronologia (punti di ripresa, visti, ricerche, ultimo canale) e
+  Refract non segna niente. Da solo parte da un "Continua a guardare" vuoto. Se Salotto si chiude, l'ospite se ne va.
+- **Atmosfera**: con più persone, i colori di chi è seduto si mescolano nello sfondo della Home. Senza "Animazioni complete" resta fermo.
 
 ## [0.6.0] - 2026-12-30
 

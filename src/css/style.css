@@ -173,20 +173,30 @@ body.pc-off .brand { margin-right: 14px; }
 .dv-seat i:nth-child(1) { left: 90px; top: 80px; width: 1220px; height: 110px; background: linear-gradient(180deg, #667093 0%, #414860 100%); border-radius: 26px 26px 0 0; }
 .dv-seat i:nth-child(2) { left: 0; top: 0; width: 120px; height: 190px; border-radius: 50px 50px 14px 14px; }
 .dv-seat i:nth-child(3) { right: 0; top: 0; width: 120px; height: 190px; border-radius: 50px 50px 14px 14px; }
-.dv-p { position: absolute; top: 0; width: 220px; height: 600px; margin-left: -110px; }
-.dv-fig { position: absolute; z-index: 1; left: 0; top: 0; width: 220px; height: 300px; opacity: .6; -webkit-transform: translate3d(0, 24px, 0); transform: translate3d(0, 24px, 0);
+.dv-p { position: absolute; top: 0; width: 220px; height: 600px; }
+.dv-fig { position: absolute; z-index: 1; left: 50%; margin-left: -110px; top: 0; width: 220px; height: 300px; opacity: .6; -webkit-transform: translate3d(0, 24px, 0); transform: translate3d(0, 24px, 0);
   -webkit-transition: -webkit-transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; }
 .dv-fig svg, .pe-fig svg { display: block; width: 100%; height: 100%; }
 .dv-p.on .dv-fig { z-index: 3; opacity: 1; -webkit-transform: translate3d(0, 140px, 0); transform: translate3d(0, 140px, 0); }
 .dv-p.focused .dv-fig { opacity: 1; -webkit-transform: translate3d(0, 24px, 0) scale(1.1); transform: translate3d(0, 24px, 0) scale(1.1); }
 .dv-p.on.focused .dv-fig { -webkit-transform: translate3d(0, 140px, 0) scale(1.1); transform: translate3d(0, 140px, 0) scale(1.1); }
-.dv-name { position: absolute; z-index: 5; left: 0; top: 540px; width: 220px; height: 54px; line-height: 54px; padding: 0 14px; border-radius: 27px; text-align: center;
+.dv-name { position: absolute; z-index: 5; left: 0; top: 540px; width: 100%; height: 54px; line-height: 54px; padding: 0 14px; border-radius: 27px; text-align: center;
   font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 700; color: #8f98ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dv-p.on .dv-name { color: #fff; }
 .dv-p.focused .dv-name { background: #fff; color: #0b0d12; }
 .dv-plus { position: absolute; z-index: 5; left: 50px; top: 372px; width: 120px; height: 120px; line-height: 112px; border-radius: 50%; text-align: center; background: rgba(255,255,255,0.12);
   font-family: 'Outfit', sans-serif; font-size: 68px; font-weight: 500; -webkit-transition: -webkit-transform .18s; transition: transform .18s; }
 .dv-p.focused .dv-plus { background: #fff; color: #0b0d12; -webkit-transform: scale(1.1); transform: scale(1.1); }
+/* i colori di chi è seduto */
+.mood { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; opacity: 0; -webkit-transition: opacity .8s; transition: opacity .8s; }
+.mood.on { opacity: 1; }
+#home-mood.on { opacity: .6; }   /* più leggeri sopra le immagini dei titoli */
+.mood i { position: absolute; left: -140px; top: -90px; width: 1100px; height: 630px; -webkit-transform-origin: 0 0; transform-origin: 0 0; -webkit-transform: scale(2); transform: scale(2);
+  -webkit-animation: mood 19s ease-in-out infinite alternate; animation: mood 19s ease-in-out infinite alternate; }
+.mood i:nth-child(2) { -webkit-animation-duration: 27s; animation-duration: 27s; -webkit-animation-direction: alternate-reverse; animation-direction: alternate-reverse; }
+@-webkit-keyframes mood { from { -webkit-transform: translate3d(-120px, 50px, 0) scale(2); } to { -webkit-transform: translate3d(120px, -50px, 0) scale(2); } }
+@keyframes mood { from { transform: translate3d(-120px, 50px, 0) scale(2); } to { transform: translate3d(120px, -50px, 0) scale(2); } }
+body.lite .mood, body.lite .mood i { -webkit-transition: none; transition: none; -webkit-animation: none; animation: none; }
 .dv-foot { position: absolute; left: 0; top: 880px; width: 1920px; text-align: center; }
 .pe-fig { position: absolute; left: 210px; top: 300px; width: 440px; height: 600px; }
 .pe-body { position: absolute; left: 860px; top: 270px; width: 900px; }

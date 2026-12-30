@@ -24,7 +24,7 @@ var Library = {
   loaded: function () { return this.at > 0 || Store.get('library', null) !== null; },
   clear: function () {
     this.data = null; this.at = 0; this.pulling = null; this.error = '';
-    Store.del('library'); Store.del('library.hidden'); Store.del('stremio.person');
+    Store.raw(function () { Store.del('library'); Store.del('library.hidden'); Store.del('stremio.person'); });
   },
 
   /* Della voce di Stremio si tiene solo quello che serve; null se non serve affatto */

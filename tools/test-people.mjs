@@ -7,19 +7,19 @@ import assert from 'node:assert/strict';
 const store = {};
 let synced;
 const ctx = vm.createContext({
-  Store: {
-    get: (k, d) => (k in store ? JSON.parse(store[k]) : d),
-    set: (k, v) => { store[k] = JSON.stringify(v); },
-    del: (k) => { delete store[k]; }
+  localStorage: {
+    getItem: (k) => (k.slice(8) in store ? store[k.slice(8)] : null),
+    setItem: (k, v) => { store[k.slice(8)] = v; },
+    removeItem: (k) => { delete store[k.slice(8)]; }
   },
-  Vault: { get: async () => undefined, set: async () => {}, del: async () => {} },
   Log: { info() {}, error() {} }, withTimeout: (p) => p, setTimeout, fetch: async () => { throw new Error('rete assente'); }
 });
-for (const f of ['core/util', 'core/people', 'core/library', 'core/progress', 'core/seen', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
+for (const f of ['core/util', 'core/store', 'core/people', 'core/searchhistory', 'core/library', 'core/progress', 'core/seen', 'core/refract', 'core/media', 'core/providers', 'core/tonight', 'screens/common']) {
   vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
 }
 ctx.toast = () => {};
-const { People, Seen, Progress, Library, Refract, Tonight } = ctx;
+Object.assign(ctx.Vault, { get: async () => undefined, set: async () => {}, del: async () => {} });
+const { Store, SearchHistory, People, Seen, Progress, Library, Refract, Tonight } = ctx;
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
 
 const HOUR = 3600e3, now = Date.now();
@@ -37,7 +37,7 @@ let anna, bea;
 let n = 0;
 const test = async (name, fn) => {
   for (const k in store) delete store[k];
-  Library.data = null; synced = [];
+  Library.data = null; People.guest = false; People.sofa = null; Store.guest = null; synced = [];
   await fn(); n++; console.log('  ✔ ' + name);
 };
 /* la prima persona e altre due; seduta solo la prima */
@@ -177,5 +177,50 @@ await test('i visti presi da Refract vanno solo alla persona collegata', () => {
   three(); sit('p1', anna);
   assert.equal(Seen.add('p1', 'tt1', { 'tt1:1:1': 100 }), 1);
   assert.ok(Seen.has('tt1', 'tt1:1:1', ['p1'])); assert.ok(!Seen.has('tt1', 'tt1:1:1'));
+});
+/* quello che c'è davvero sul TV */
+const disk = () => JSON.stringify(store);
+await test('ospite: finché c\'è si riprende e si segna, ma sul TV non resta nulla', () => {
+  three(); Progress.save(point('tt5')); Seen.mark('tt9', ['tt9'], true); SearchHistory.add('prima');
+  Store.set('sofa', ['p1']);
+  const before = disk();
+  assert.ok(People.toggle('guest'));
+  same(cont(), ['tt5']);   // l'elenco di chi è seduto si vede ancora
+  Progress.save(point('tt7')); Progress.save(done('tt1:1:1')); Progress.hideMeta('tt5');
+  Seen.mark('tt9', ['tt9'], false); SearchHistory.add('segreta'); SearchHistory.clear(); SearchHistory.add('altra');
+  Tonight.dismiss({ key: 'movie:1' }); Tonight.markShown([{ key: 'movie:2' }]);
+  Store.set('lastStream.tt7', { name: 'x' }); Store.set('tv.last', 'canale');
+  same(cont().sort(), ['tt1:1:1 finito', 'tt7']); assert.equal(Progress.get('tt7').time, 500);
+  assert.equal(next(), 'tt1:1:2'); same(SearchHistory.list(), ['altra']);
+  assert.equal(disk(), before);
+  assert.ok(People.toggle('guest'));
+  assert.equal(disk(), before);
+  same(cont(), ['tt5']); assert.ok(Seen.has('tt9', 'tt9')); same(SearchHistory.list(), ['prima']); same(Tonight.dismissed(), []);
+});
+await test('ospite da solo: parte da zero, non può alzarsi per ultimo, e se l\'app si chiude torna il gruppo di prima', () => {
+  three(); Progress.save(point('tt5')); Seen.mark('tt9', ['tt9'], true); Store.set('sofa', ['p1', anna]);
+  People.toggle('guest'); People.toggle('p1'); People.toggle(anna);
+  same(People.present(), ['guest']); same(People.seats().map((p) => p.name), ['Ospite']);
+  same(cont(), []); assert.ok(!Seen.has('tt9', 'tt9'));
+  assert.equal(People.toggle('guest'), false);
+  Progress.save(done('tt1:1:1')); assert.ok(Seen.has('tt1', 'tt1:1:1'));
+  same(JSON.parse(store.sofa), ['p1', anna]); assert.ok(!disk().includes('tt1:1:1'));
+  People.toggle(bea); assert.ok(People.toggle('guest'));
+  same(People.present(), [bea]); same(JSON.parse(store.sofa), [bea]); assert.ok(!Seen.has('tt1', 'tt1:1:1'));
+});
+await test('ospite: Refract non segna nulla; Stremio non compare se è da solo', () => {
+  three(); store['refract.tokens'] = JSON.stringify({ access: 'x', refresh: 'y', exp: now + HOUR });
+  Refract.flush = () => synced.push('inviato');
+  const ep = { meta: serie, type: 'series', video: serie.videos[0] };
+  People.toggle('guest');
+  assert.ok(!Refract.writable(ep)); Refract.sync(serie, serie.videos, true); same(synced, []); assert.ok(!('refract.queue' in store));
+  assert.ok(Library.watched() !== null && People.seated(Library.owner()));
+  People.toggle('p1'); assert.ok(!People.seated(Library.owner()));
+  People.toggle('p1'); People.toggle('guest'); assert.ok(Refract.writable(ep));
+});
+await test('togliere una persona con l\'ospite seduto vale davvero', () => {
+  three(); sit(anna); Progress.save(done('tt1:1:1')); sit('p1');
+  People.toggle('guest'); Seen.mark('tt9', ['tt9'], true); assert.ok(People.remove(anna)); People.toggle('guest');
+  assert.ok(!disk().includes(anna)); same(People.present(), ['p1']); assert.ok(!Seen.has('tt9', 'tt9'));
 });
 console.log(`✔ persone: ${n} test superati`);

@@ -3,17 +3,33 @@
 
 /* ---------- Storage ---------- */
 var Store = {
+  /* Con un ospite sul divano la cronologia si scrive solo qui, in memoria: { chiave: JSON, o null se tolta }.
+   * Quando si alza (o l'app si chiude) sparisce e torna tutto com'era. null: nessun ospite. */
+  guest: null,
+  HISTORY: /^(progress|seen|searches|library\.hidden|lastStream|tonight\.(dismissed|recent|last)|tv\.(last|prev))(\.|$)/,
+  temp: function (k) { return this.guest && this.HISTORY.test(k); },
+  /* esegue fn sui dati veri anche con un ospite: per ciò che deve restare, come togliere una persona */
+  raw: function (fn) {
+    var g = this.guest;
+    this.guest = null;
+    try { fn(); } finally { this.guest = g; }
+  },
   get: function (k, def) {
     try {
+      if (this.temp(k) && k in this.guest) return this.guest[k] === null ? def : JSON.parse(this.guest[k]);
       var v = localStorage.getItem('salotto.' + k);
       return v === null ? def : JSON.parse(v);
     } catch (e) { return def; }
   },
   set: function (k, v) {
+    if (this.temp(k)) { this.guest[k] = JSON.stringify(v); return; }
     try { localStorage.setItem('salotto.' + k, JSON.stringify(v)); }
     catch (e) { Log.error('storage', e.message); }
   },
-  del: function (k) { try { localStorage.removeItem('salotto.' + k); } catch (e) {} }
+  del: function (k) {
+    if (this.temp(k)) { this.guest[k] = null; return; }
+    try { localStorage.removeItem('salotto.' + k); } catch (e) {}
+  }
 };
 
 /* ---------- Vault ----------

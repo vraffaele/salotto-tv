@@ -10,7 +10,8 @@ const ctx = vm.createContext({
   Store: {
     get: (k, d) => (k in store ? JSON.parse(store[k]) : d),
     set: (k, v) => { store[k] = JSON.stringify(v); },
-    del: (k) => { delete store[k]; }
+    del: (k) => { delete store[k]; },
+    raw: (fn) => fn()
   },
   Log: { info() {}, error() {} }, Addons: { setAll() {} },
   postJSON: async (url, body) => { calls.push([url.replace('https://api.strem.io/api/', ''), body]); return answer(body); }
