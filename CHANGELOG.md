@@ -11,6 +11,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   quello aperto segnato "Sei qui"; sotto, per film e serie, i titoli simili. OK apre la scheda, Indietro torna a quella di prima
   nello stesso punto. La spunta indica i film visti da tutti i presenti, i pallini chi li ha già visti se manca qualcuno,
   "Iniziata" le serie. Serve la chiave TMDB di "Stasera cosa guardo?". Test: `npm run test:related`.
+- **Trailer**: nella scheda di film e serie il pulsante *Trailer* apre il video di YouTube in un popup, senza uscire da Salotto.
+  **OK** mette in pausa, **Indietro** chiude. Se il video non parte, il popup dice il perché.
 
 ## [0.7.0] - 2026-12-31
 

@@ -192,7 +192,7 @@ await test('Refract: per i film non parte nessuna chiamata, né segnando né tog
   Object.assign(ctx, {
     $: (id) => (els[id] = els[id] || el()), Screens: { register: (name, o) => { o.el = el(); ctx.detail = o; }, top: () => null },
     Nav: { focus() {}, first() {} }, AutoPick: { enabled: () => false }, progressBar: el,
-    Addons: {}, makeButton: (label, fn) => { buttons[label] = fn; return el(); }, clearTimeout() {}
+    Trailer: { idsOf: () => [] }, Addons: {}, makeButton: (label, fn) => { buttons[label] = fn; return el(); }, clearTimeout() {}
   });
   vm.runInContext(fs.readFileSync('src/js/screens/detail.js', 'utf8'), ctx, { filename: 'detail' });
   const meta = { id: 'tt9', type: 'movie', name: 'Film' };
