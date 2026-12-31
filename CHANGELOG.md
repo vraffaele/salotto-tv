@@ -11,6 +11,9 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
   quello aperto segnato "Sei qui"; sotto, per film e serie, i titoli simili. OK apre la scheda, Indietro torna a quella di prima
   nello stesso punto. La spunta indica i film visti da tutti i presenti, i pallini chi li ha già visti se manca qualcuno,
   "Iniziata" le serie. Serve la chiave TMDB di "Stasera cosa guardo?". Test: `npm run test:related`.
+- **Qualità del video**: quando parte un film o un episodio in 4K, HDR, HDR10+, Dolby Digital, Dolby Digital+ o Dolby Atmos,
+  in alto a destra compaiono per qualche secondo delle targhette che lo dicono. 4K e tipo di audio si leggono dal video e dalla traccia
+  che si sta ascoltando; HDR e Atmos dalla descrizione della sorgente, perché il TV non li indica. Test: `npm run test:quality`.
 - **Trailer**: nella scheda di film e serie il pulsante *Trailer* apre il video di YouTube in un popup, senza uscire da Salotto.
   **OK** mette in pausa, **Indietro** chiude. Se il video non parte, il popup dice il perché.
 
