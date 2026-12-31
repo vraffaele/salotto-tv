@@ -7,6 +7,10 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 ## [Unreleased]
 
 ### Aggiunto
+- **Saghe e titoli simili**: in fondo alla scheda di un film ci sono tutti i capitoli della sua saga, in ordine di uscita e con
+  quello aperto segnato "Sei qui"; sotto, per film e serie, i titoli simili. OK apre la scheda, Indietro torna a quella di prima
+  nello stesso punto. La spunta indica i film visti da tutti i presenti, i pallini chi li ha già visti se manca qualcuno,
+  "Iniziata" le serie. Serve la chiave TMDB di "Stasera cosa guardo?". Test: `npm run test:related`.
 - **Trailer**: nella scheda di film e serie il pulsante *Trailer* apre il video di YouTube in un popup, senza uscire da Salotto.
   **OK** mette in pausa, **Indietro** chiude. Se il video non parte, il popup dice il perché.
 

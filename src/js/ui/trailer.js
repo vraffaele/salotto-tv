@@ -63,6 +63,7 @@ var Trailer = {
     var self = this, f = document.createElement('iframe'), id = this.ids[this.n], tries = 0;
     this.unload();
     this.failed = false;
+    $('trailer').classList.remove('fail');
     this.pageOk = false;
     this.state = null;
     this.say('Carico il trailer…');
@@ -142,6 +143,7 @@ var Trailer = {
     if (this.failed) return;
     var why = text || this.ERRORS[code] || 'errore sconosciuto';
     this.failed = true;
+    $('trailer').classList.add('fail');
     clearTimeout(this.timer);
     clearInterval(this.hello);
     Log.error('trailer: ' + (code === null ? '' : 'errore ' + code + ', ') + why + ' · ' + this.ids[this.n]);

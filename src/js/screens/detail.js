@@ -16,6 +16,7 @@ Screens.register('detail', {
     $('d-actions').appendChild(h('div', 'loading-line', ''));
     $('d-seasons').innerHTML = ''; $('d-episodes').innerHTML = '';
     $('d-series').style.display = 'none';
+    this.more = null; this.renderMore();
     $('d-scroll').scrollTop = 0;
     Addons.meta(p.type, p.id).then(function (meta) {
       if (self.p !== p) return;
@@ -24,6 +25,7 @@ Screens.register('detail', {
       meta.poster = meta.poster || pv.poster;
       self.render(meta);
       self.fromRefract(meta);
+      self.loadMore(meta);
     });
   },
   /* Le spunte che la serie ha già su Refract: arrivano dopo, senza spostare il fuoco */
@@ -38,7 +40,10 @@ Screens.register('detail', {
       toast('✓  Da Refract: ' + (n === 1 ? 'un episodio già visto' : n + ' episodi già visti'));
     }).then(null, function (e) { Log.error('refract visti', e.message); });
   },
-  resume: function () { if (this.meta) this.render(this.meta, this.lastFocus ? this.lastFocus.getAttribute('data-k') : null); },
+  resume: function () {
+    if (this.goingBack) { this.restore(this.goingBack); return; }
+    if (this.meta) this.render(this.meta, this.lastFocus ? this.lastFocus.getAttribute('data-k') : null);
+  },
   setBg: function (url) {
     var bg = $('d-bg');
     if (bg._url === url) return;
@@ -67,6 +72,7 @@ Screens.register('detail', {
   renderActions: function (meta, prevKey, onlyActions) {
     var self = this, actions = $('d-actions'); actions.innerHTML = '';
     this.renderBehind(meta);
+    this.paintMore();
     var last = Progress.lastForMeta(meta.id), first = null, target = null, startAt = 0;
     function act(b, key) {
       b.setAttribute('data-k', key);
@@ -189,12 +195,16 @@ Screens.register('detail', {
       if (e.keyCode === KEY.RED) { if (Nav.valid()) cur._onEnter(); return true; }   // ROSSO due volte: segna questo
       return Dropdown.onKey(e);
     }
+    if (e.keyCode === KEY.UP && this.moveUp()) return true;
     if (e.keyCode !== KEY.RED || !Nav.valid() || !(cur._video || cur._season !== undefined)) return false;
     this.openSeenMenu(cur);
     return true;
   },
   hide: function () { Dropdown.close(true); WaitCard.close(true); },
-  leave: function () { Trailer.close(); Dropdown.close(true); WaitCard.close(true); },
+  leave: function () {
+    Trailer.close(); Dropdown.close(true); WaitCard.close(true);
+    this.goingBack = this.trail.pop();
+  },
   openSeenMenu: function (el) {
     var self = this, meta = this.meta, v = el._video, season = v ? v.season || 0 : el._season, items = [];
     function unseen(list) { return list.filter(function (x) { return !Seen.has(meta.id, x.id); }); }
@@ -304,6 +314,108 @@ Screens.register('detail', {
       box.appendChild(it);
       if (target && target.id === v.id) box._last = it;  // scendendo, si arriva sull'episodio da guardare
     });
+  },
+  /* ---------- saga e titoli simili (vedi Related) ---------- */
+  /* Arrivano dopo, sotto a tutto il resto: niente si sposta */
+  loadMore: function (meta) {
+    var self = this;
+    Related.load(meta).then(function (more) {
+      if (!more || self.meta !== meta) return;
+      self.more = more;
+      self.renderMore();
+      if (more.saga || more.similar.length) Related.learn(function () { self.paintMore(); });
+    }).then(null, function (e) { Log.info('titoli simili', meta.id, e.message); });
+  },
+  renderMore: function () {
+    var self = this, box = $('d-more'), more = this.more;
+    function add(title, sub, items) {
+      var row = makeRow(title);
+      if (sub) row.firstChild.appendChild(h('span', '', sub));
+      row._inner.setAttribute('data-lane', '');
+      items.forEach(function (it) { row._inner.appendChild(self.moreCard(it)); });
+      box.appendChild(row);
+    }
+    box.innerHTML = '';
+    if (!more) return;
+    if (more.saga) add('Saga', (more.saga.name ? more.saga.name + ' · ' : '') + more.saga.items.length + ' film, in ordine di uscita', more.saga.items);
+    if (more.similar.length) add('Titoli simili', '', more.similar);
+    this.paintMore();
+  },
+  moreCard: function (it) {
+    var self = this, here = it.key === this.more.key;
+    var c = makeCard({ name: it.name, poster: it.poster, badge: here ? 'Sei qui' : it.soon ? 'In arrivo' : '' }, function () {
+      if (here) self.toActions(); else self.openRelated(it, c);
+    });
+    if (here) c.classList.add('here');
+    c.setAttribute('data-k', 'more:' + it.key);
+    c._it = it;
+    c._onFocus = function () { if (hasEpisodes(self.meta)) self.el.classList.add('eps'); };
+    c.appendChild(h('div', 'card-name', it.name));
+    c.appendChild(h('div', 'card-year', it.year));
+    return c;
+  },
+  /* i segni dei visti: la spunta se il film l'hanno visto tutti i presenti, altrimenti i colori di chi l'ha visto */
+  paintMore: function () {
+    if (!this.more) return;
+    var cards = $('d-more').querySelectorAll('.card'), marks = Related.marks();
+    for (var i = 0; i < cards.length; i++) {
+      var it = cards[i]._it, box = cards[i].firstChild, m = marks[it.key];
+      removeEl(box.querySelector('.ep-done')); removeEl(box.querySelector('.card-dots')); removeEl(box.querySelector('.started'));
+      if (!m) continue;
+      if (it.type !== 'movie') {
+        if (!box.querySelector('.card-badge')) box.appendChild(h('div', 'card-badge started', 'Iniziata'));
+      } else if (m.all) box.appendChild(h('div', 'ep-done', '✓'));
+      else {
+        var dots = box.appendChild(h('div', 'card-dots'));
+        m.who.map(People.get, People).forEach(function (p) { dots.appendChild(h('i')).style.background = p.color; });
+      }
+    }
+  },
+  toActions: function () {
+    var b = $('d-actions').querySelector('.focusable');
+    if (b) Nav.focus(b);
+    $('d-scroll').scrollTop = 0;
+  },
+  /* risalendo ai pulsanti, da dovunque, la scheda torna com'era all'apertura */
+  moveUp: function () {
+    if (!Nav.valid() || $('d-actions').contains(Nav.current)) return false;
+    Nav.move('up');
+    if ($('d-actions').contains(Nav.current)) $('d-scroll').scrollTop = 0;
+    return true;
+  },
+  /* La scheda è una sola: prima di aprirne un'altra si mette da parte questa, e Indietro la ritrova (restore) */
+  trail: [], goingBack: null, opening: null,
+  openRelated: function (it, card) {
+    var self = this, meta = this.meta;
+    if (this.opening === card) return;
+    this.opening = card;
+    function still() { return self.opening === card && self.meta === meta && Screens.top() === self && Nav.current === card; }
+    Related.imdb(it).then(function (id) {
+      var ok = still();
+      if (self.opening === card) self.opening = null;
+      if (!ok) return;   // nel frattempo ci si è spostati
+      if (!id) { toast('Di questo titolo non c\'è la scheda'); return; }
+      self.trail.push({
+        p: self.p, meta: meta, more: self.more, key: card.getAttribute('data-k'),
+        season: self.season, scroll: $('d-scroll').scrollTop
+      });
+      it.preview.id = id;
+      Screens.push('detail', { type: it.type, id: id, preview: it.preview });
+    }).then(null, function (e) {
+      var ok = still();
+      if (self.opening === card) self.opening = null;
+      Log.error('titolo simile', it.key, e.message);
+      if (ok) toast('La scheda non si apre: ' + e.message);
+    });
+  },
+  restore: function (was) {
+    this.goingBack = null;
+    this.p = was.p; this.meta = was.meta; this.more = was.more;
+    this.el.classList.toggle('eps', !!hasEpisodes(was.meta));
+    this.renderMore();   // prima, così render ritrova la locandina da cui si era partiti
+    this.render(was.meta, was.key);
+    if (hasEpisodes(was.meta) && was.season !== null && was.season !== this.season) this.renderEpisodes(was.meta, was.season);
+    $('d-scroll').scrollTop = was.scroll;
   },
   /* "Aspettami": si sta per andare avanti senza qualcuno. args: quelli di openStreams, per proseguire */
   askWait: function (meta, video, ids, args) {
