@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- Salotto: pagina intermedia per i trailer (https://github.com/vraffaele/salotto-tv).
+     L'app sul TV si apre da file:// e YouTube la rifiuta (errore 153, manca il referrer): il popup dei trailer
+     apre questa pagina, che contiene solo il player di YouTube. Uso: ?v=<id del video>
+     Non salva e non raccoglie niente. Gira su Chromium 56: solo ES5. -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Salotto · trailer</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  var YT = 'https://www.youtube.com';
+  var id = (/[?&]v=([\w-]{11})(?:&|$)/.exec(location.search) || [])[1];
+  if (!id) return;
+  var f = document.createElement('iframe');
+  f.setAttribute('allow', 'autoplay; encrypted-media');
+  f.setAttribute('referrerpolicy', 'origin');
+  f.tabIndex = -1;
+  // fa da tramite: i comandi dell'app vanno al player, le risposte del player tornano all'app
+  window.addEventListener('message', function (e) {
+    if (e.source === f.contentWindow && e.origin === YT) window.parent.postMessage(e.data, '*');
+    else if (e.source === window.parent && window.parent !== window && f.contentWindow) f.contentWindow.postMessage(e.data, YT);
+  });
+  f.src = YT + '/embed/' + id + '?autoplay=1&enablejsapi=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&hl=it&origin=' + encodeURIComponent(location.origin);
+  document.body.appendChild(f);
+  if (window.parent !== window) window.parent.postMessage('{"event":"salottoPage"}', '*');
+})();
+</script>
+</body>
+</html>
