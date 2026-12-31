@@ -46,6 +46,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `phonelink.js` | `PhoneLink`: testo mandato dal telefono al TV tramite ntfy.sh (indirizzi della playlist) |
 | | `providers.js` | `Services`: servizi in abbonamento scelti, disponibilità in Italia da TMDB `/watch/providers`, ricerca e apertura dell'app del TV (`tizen.application`) |
 | | `tonight.js` | `Tonight`: tempi e generi di "Stasera cosa guardo?", ricerca su TMDB `/discover`, titoli da non riproporre |
+| | `related.js` | `Related`: saga e titoli simili della scheda da TMDB, id TMDB dei titoli visti per riconoscerli |
 | `ui/` | `nav.js` | `Nav`: navigazione spaziale tra gli elementi `.focusable`, scorrimento delle righe |
 | | `lazy.js` | `Lazy`: immagini caricate quando stanno per entrare nello schermo, con indirizzo di riserva in HTTP |
 | | `components.js` | righe, card, bottoni, pill |
@@ -118,9 +119,10 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `tv.cache`, `tv.epgCache` | copie di canali e guida |
 | `tv.fav`, `tv.last`, `tv.prev` | preferiti, ultimo canale e quello prima |
 | `tonight.last`, `tonight.recent`, `tonight.dismissed` | ultime risposte, titoli proposti di recente e segnati "già visto" in "Stasera cosa guardo?". I "già visto" sono per persona: `tonight.dismissed.<persona>`, senza suffisso per `p1` |
+| `tmdbIds` | id TMDB dei titoli visti o aperti, `{ <id IMDb>: "movie:123" }`, vuoto se TMDB non li conosce |
 | `streamServer`, `torrentMode` | indirizzo del server di streaming e modo di riproduzione dei torrent (`direct`/`hls`) |
 
-Con un **ospite** sul divano la cronologia (le chiavi in `Store.HISTORY`: progressi, visti, ricerche, ultime sorgenti,
+Con un **ospite** sul divano la cronologia (le chiavi in `Store.HISTORY`: progressi, visti, ricerche, ultime sorgenti, id TMDB,
 "Stasera cosa guardo?", ultimo canale) si scrive solo in memoria, in `Store.guest`, e sparisce quando si alza o l'app si chiude.
 Chi salva dati nuovi che raccontano cosa si è guardato deve aggiungere la chiave a quell'elenco.
 

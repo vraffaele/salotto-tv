@@ -30,6 +30,8 @@ jobs:
         run: npm run test:auto
       - name: Test di "Stasera cosa guardo?"
         run: npm run test:tonight
+      - name: Test di saghe e titoli simili
+        run: npm run test:related
       - name: Test della ricerca
         run: npm run test:search
       - name: Test dei visti e di Refract

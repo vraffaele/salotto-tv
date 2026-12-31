@@ -21,6 +21,7 @@ raccoglie dati.
 - **Segnare come visti** film, episodi o stagioni intere.
 - **Regolare i sottotitoli**: lingua, ritardo, dimensione, colore, sfondo e posizione.
 - **Farti consigliare qualcosa.** *Stasera cosa guardo?* ti chiede quanto tempo hai e che genere vuoi, poi propone tre titoli.
+- **Passare da un titolo all'altro.** In fondo alla scheda trovi gli altri film della saga e i titoli simili.
 - **Aprire Netflix, Prime Video e altre app** quando il titolo è compreso in un tuo abbonamento.
 - **Guardare canali in diretta** da una tua playlist, con la guida dei programmi a griglia.
 
@@ -98,7 +99,7 @@ Si trovano tutte nelle Impostazioni, dall'ingranaggio in alto a destra. Nessuna 
 
 ![Le impostazioni di Salotto](docs/img/impostazioni.jpg)
 
-### Netflix, Prime Video e "Stasera cosa guardo?"
+### Netflix, Prime Video, "Stasera cosa guardo?" e titoli simili
 
 Serve una chiave gratuita di TMDB, il sito da cui arrivano le informazioni sui titoli.
 
@@ -108,6 +109,8 @@ Serve una chiave gratuita di TMDB, il sito da cui arrivano le informazioni sui t
 
 Nella scheda di un titolo compreso comparirà *Guarda su…*. Di solito si apre l'app del servizio, non direttamente il
 film: lì va cercato.
+
+Con la stessa chiave, in fondo alla scheda compaiono la saga e i titoli simili.
 
 ### Torrent
 

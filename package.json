@@ -11,11 +11,12 @@
   "scripts": {
     "lint": "eslint .",
     "check": "node tools/check.mjs",
-    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:search && npm run test:seen && npm run test:people && npm run test:library && npm run test:guide && npm run test:player && npm run test:intro",
+    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:related && npm run test:auto && npm run test:search && npm run test:seen && npm run test:people && npm run test:library && npm run test:guide && npm run test:player && npm run test:intro",
     "serve": "node tools/serve.mjs",
     "test:guide": "node tools/test-guide.mjs",
     "test:tv": "node tools/test-livetv.mjs",
     "test:tonight": "node tools/test-tonight.mjs",
+    "test:related": "node tools/test-related.mjs",
     "test:auto": "node tools/test-autopick.mjs",
     "test:seen": "node tools/test-seen.mjs",
     "test:people": "node tools/test-people.mjs",
