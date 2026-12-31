@@ -40,6 +40,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione e coda di quelli segnati a mano (mai i film), punto di ripresa, righe Up Next e Watchlist |
 | | `together.js` | `Together`: chi aspettare prima di andare avanti ("Aspettami"), chi segue una serie per conto suo, chi è rimasto indietro |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
+| | `intro.js` | `Intro`: inizio e fine della sigla di un episodio, da IntroDB e, se lì manca, da TheIntroDB |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | | `epggrid.js` | `EpgGrid`: conti della guida a griglia (caselle, orari, spostamenti), senza disegno |
 | | `phonelink.js` | `PhoneLink`: testo mandato dal telefono al TV tramite ntfy.sh (indirizzi della playlist) |
@@ -56,7 +57,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |
 | | `substyle.js` | `SubStyle`: aspetto dei sottotitoli (dimensione, colore, sfondo, posizione), per il player e l'anteprima nelle Impostazioni |
-| | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
+| | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, salta sigla, prossimo episodio |
 | | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |
@@ -109,7 +110,7 @@ Tutto in `localStorage`, con prefisso `salotto.`:
 | `refract.queue` | episodi segnati a mano ancora da mandare a Refract |
 | `refract.seen` | copia degli episodi visti su Refract, aggiornata con i soli cambiamenti |
 | `refract.error` | perché l'ultimo invio a Refract non è riuscito |
-| `lang`, `autoNext`, `lite` | impostazioni |
+| `lang`, `autoNext`, `skipIntro`, `lite` | impostazioni |
 | `subStyle` | aspetto dei sottotitoli: `size`, `color`, `bg`, `pos` |
 | `autoSource`, `autoProfile` | scelta automatica della sorgente: accesa, e cosa preferire (`balanced`/`quality`/`light`) |
 | `lastStream.<id>` | ultima sorgente usata per un titolo; `manual` se scelta a mano |

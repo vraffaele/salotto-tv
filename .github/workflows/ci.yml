@@ -40,6 +40,8 @@ jobs:
         run: npm run test:library
       - name: Test dei sottotitoli automatici
         run: npm run test:player
+      - name: Test di "Salta sigla"
+        run: npm run test:intro
       - name: config.xml valido
         run: command -v xmllint || sudo apt-get install -y -q libxml2-utils; xmllint --noout src/config.xml
       - name: Archivio del sorgente dell'app

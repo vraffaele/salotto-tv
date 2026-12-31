@@ -516,6 +516,10 @@ var SetPanels = [
         key: 'autonext', title: 'Episodio successivo automatico', sub: 'A fine puntata parte la prossima, con un conto alla rovescia.',
         on: Store.get('autoNext', true), onChange: function (on) { Store.set('autoNext', on); }
       }));
+      body.appendChild(SetKit.toggle({
+        key: 'skipintro', title: 'Pulsante "Salta sigla"', sub: 'Chiede i tempi a IntroDB e TheIntroDB, che ricevono l\'episodio e il tuo indirizzo IP.',
+        on: Intro.enabled(), onChange: function (on) { Intro.setEnabled(on); }
+      }));
       // anteprima e quattro scelte: insieme stanno nel pannello, così l'anteprima resta sempre in vista
       var box = h('div', 'sub-demo-box'), demo = h('div', 'sub-demo');
       demo.appendChild(h('span', 'sub-t', SubStyle.SAMPLE));

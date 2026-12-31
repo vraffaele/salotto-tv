@@ -11,7 +11,7 @@
   "scripts": {
     "lint": "eslint .",
     "check": "node tools/check.mjs",
-    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:search && npm run test:seen && npm run test:people && npm run test:library && npm run test:guide && npm run test:player",
+    "test": "npm run lint && npm run check && npm run test:tv && npm run test:tonight && npm run test:auto && npm run test:search && npm run test:seen && npm run test:people && npm run test:library && npm run test:guide && npm run test:player && npm run test:intro",
     "serve": "node tools/serve.mjs",
     "test:guide": "node tools/test-guide.mjs",
     "test:tv": "node tools/test-livetv.mjs",
@@ -21,7 +21,8 @@
     "test:people": "node tools/test-people.mjs",
     "test:library": "node tools/test-library.mjs",
     "test:search": "node tools/test-search.mjs",
-    "test:player": "node tools/test-player.mjs"
+    "test:player": "node tools/test-player.mjs",
+    "test:intro": "node tools/test-intro.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -17,6 +17,7 @@ raccoglie dati.
   successiva. Puoi anche sceglierla tu, con filtri per qualità, lingua, codec e audio.
 - **Riprendere da dove eri rimasto**, anche se avevi iniziato con Stremio sul telefono o sul PC, e passare da solo
   all'episodio dopo.
+- **Saltare la sigla** degli episodi con OK, quando se ne conoscono i tempi.
 - **Segnare come visti** film, episodi o stagioni intere.
 - **Regolare i sottotitoli**: lingua, ritardo, dimensione, colore, sfondo e posizione.
 - **Farti consigliare qualcosa.** *Stasera cosa guardo?* ti chiede quanto tempo hai e che genere vuoi, poi propone tre titoli.
@@ -74,7 +75,7 @@ Ci si muove con le frecce, si sceglie con **OK** e si torna con **Indietro**. Qu
 
 | Tasto | Cosa fa |
 |---|---|
-| OK | Pausa e riprendi |
+| OK | Pausa e riprendi; durante la sigla, quando compare il pulsante, *Salta sigla* |
 | ◀ ▶ | 10 secondi indietro o avanti; tenendo premuto va più veloce |
 | CH + / CH − | 5 minuti avanti o indietro |
 | ▲ | Audio e sottotitoli |
@@ -124,6 +125,12 @@ codice che compare su `getrefract.app/device` dal telefono.
 
 Gli episodi che guardi o segni sul TV arrivano su Refract, e quelli già visti lì prendono la spunta sul TV quando apri
 la serie. I film non vengono mai inviati.
+
+### Salta sigla
+
+È già attivo. I tempi delle sigle vengono da [IntroDB](https://introdb.app) (dati con licenza ODbL) e, se lì mancano, da
+[TheIntroDB](https://theintrodb.org). Quando parte un episodio questi siti ricevono quale episodio è e il tuo indirizzo
+IP. Se non vuoi, spegni **Pulsante "Salta sigla"** in **Impostazioni → Riproduzione**: Salotto non chiede più niente.
 
 ### Canali in diretta
 

@@ -19,6 +19,8 @@ var Player = {
     this.lastSub = '';
     this.next = { stream: null, prefetched: false, shown: false, dismissed: false };
     this.hideNext();
+    this.ready = false; this.intros = []; this.introSkipped = null;
+    this.showIntro(null);
     this.hidePauseInfo();
     this.stalls = []; this.stallTimer = null; this.startedAt = 0;
     $('p-stall').classList.remove('show');
@@ -45,7 +47,7 @@ var Player = {
         onbufferingstart: function () { self.spinner(true); self.stalled(); },
         onbufferingprogress: function (pct) { $('p-buf').textContent = pct ? pct + '%' : ''; },
         onbufferingcomplete: function () { self.spinner(false); clearTimeout(self.stallTimer); },
-        oncurrentplaytime: function (ms) { if (ms > 0) self.time = ms; self.renderProgress(); self.checkNext(); },
+        oncurrentplaytime: function (ms) { if (ms > 0) self.time = ms; self.renderProgress(); self.checkNext(); self.checkIntro(); },
         onstreamcompleted: function () { self.onEnded(); },
         onerror: function (err) { Log.error('avplay', err); self.fail('Errore di riproduzione (' + err + ').'); },
         onevent: function (type, data) { Log.info('avplay evento', type, data); },
@@ -90,6 +92,11 @@ var Player = {
       if (self.p === p && self.state === 'loading') { Log.info('avvio troppo lento'); self.tryNext(); }
     }, 20000);
     if (!p.live) this.loadExternalSubs();
+    Intro.find(p).then(function (list) {
+      if (self.p !== p) return;
+      self.intros = list;
+      if (list.length) Log.info('sigla', list);
+    });
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);
     this.subTimer = setInterval(function () { self.updateExternalSub(); }, 200);
@@ -106,6 +113,7 @@ var Player = {
     $('p-stall').classList.remove('show');
     this.hidePauseInfo();
     this.hideNext();
+    this.showIntro(null);
     WaitCard.close(true);
     if (this.av) {
       try { this.av.stop(); } catch (e) {}
@@ -159,6 +167,7 @@ var Player = {
     this.spinner(false);
     this.errorShown = true;
     this.state = 'error';
+    this.checkIntro();
     var e = $('p-error');
     e.textContent = live
       ? 'Questo canale ora non si vede.\n\nPremi ▲ ▼ per cambiare canale, OK per l\'elenco, Indietro per la guida.'
@@ -214,6 +223,31 @@ var Player = {
   },
   hidePauseInfo: function () { $('p-pause').classList.remove('show'); $('screen-player').classList.remove('pause-on'); },
   pauseInfoVisible: function () { return $('p-pause').classList.contains('show'); },
+
+  /* ---- salta sigla ---- */
+  showIntro: function (seg) {
+    this.intro = seg;   // la sigla che OK salterebbe adesso
+    $('p-intro').classList.toggle('show', !!seg);
+    $('p-ok').textContent = seg ? 'salta sigla' : 'pausa';
+  },
+  /* Il pulsante c'è solo quando OK salta davvero: non in pausa, durante un salto, nei menu o col prossimo episodio.
+   * ready: prima che il salto al punto di ripresa sia finito AVPlay non ne accetta un altro. */
+  checkIntro: function () {
+    var ok = this.ready && this.state === 'playing' && this.pendingSeek === null && !this.menuOpen && !$('p-next').classList.contains('show');
+    var seg = ok ? Intro.current(this.intros, this.time) : null;
+    // il TV può atterrare poco prima del punto chiesto: il pulsante non deve ricomparire
+    if (seg && seg === this.introSkipped && this.time > seg.end - 15000) seg = null;
+    if (seg && this.duration && seg.end >= this.duration) seg = null;   // tempi di un'altra versione dell'episodio
+    if (seg !== this.intro) this.showIntro(seg);
+  },
+  skipIntro: function () {
+    clearTimeout(this.seekTimer);
+    this.introSkipped = this.intro;
+    this.pendingSeek = this.intro.end;
+    this.lastSeekAt = Date.now();
+    this.checkIntro();
+    this.seekNow();
+  },
 
   /* ---- prossimo episodio ---- */
   hideNext: function () { $('p-next').classList.remove('show'); $('screen-player').classList.remove('next-on'); },
@@ -328,6 +362,7 @@ var Player = {
       this.state = 'paused';
       this.saveProgress();
       Refract.report(this.p, this.time / 1000, this.duration / 1000, 'paused');
+      this.checkIntro();
       this.showOsd(true);
       var self = this;
       clearTimeout(this.pauseTimer);
@@ -337,6 +372,7 @@ var Player = {
       this.hidePauseInfo();
       try { this.av.play(); } catch (e) {}
       this.state = 'playing';
+      this.checkIntro();
       this.showOsd();
     }
   },
@@ -351,21 +387,24 @@ var Player = {
     var base = this.pendingSeek !== null ? this.pendingSeek : this.time;
     var max = this.duration ? this.duration - 3000 : base + sec * 1000;
     this.pendingSeek = Math.max(0, Math.min(max, base + sec * 1000));
+    this.checkIntro();
     this.showOsd(this.state === 'paused');
     var self = this;
     clearTimeout(this.seekTimer);
-    this.seekTimer = setTimeout(function () {
-      var target = self.pendingSeek;
-      if (target === null) return;
-      self.spinner(true);
-      try {
-        self.av.seekTo(Math.floor(target), function () {
-          self.time = target; self.pendingSeek = null; self.spinner(false); self.renderProgress();
-        }, function (e) {
-          Log.error('seek', e); self.pendingSeek = null; self.spinner(false); self.renderProgress();
-        });
-      } catch (e) { Log.error('seek', e.message); self.pendingSeek = null; self.spinner(false); }
-    }, 700);
+    this.seekTimer = setTimeout(function () { self.seekNow(); }, 700);
+  },
+  /* va al punto scelto (pendingSeek) */
+  seekNow: function () {
+    var self = this, target = this.pendingSeek;
+    if (target === null) return;
+    this.spinner(true);
+    try {
+      this.av.seekTo(Math.floor(target), function () {
+        self.time = target; self.pendingSeek = null; self.spinner(false); self.renderProgress();
+      }, function (e) {
+        Log.error('seek', e); self.pendingSeek = null; self.spinner(false); self.renderProgress();
+      });
+    } catch (e) { Log.error('seek', e.message); this.pendingSeek = null; this.spinner(false); }
   },
 
   onKey: function (e) {
@@ -398,6 +437,7 @@ var Player = {
       if (isBackKey(k) || k === KEY.GREEN || k === KEY.YELLOW) { this.closeMenu(); return true; }
       return false; // frecce e OK li gestisce Nav dentro al menu
     }
+    if (k === KEY.ENTER && this.intro) { this.skipIntro(); return true; }
     switch (k) {
       case KEY.ENTER: case KEY.PLAYPAUSE: this.togglePause(); return true;
       case KEY.PLAY: if (this.state === 'paused') this.togglePause(); return true;
@@ -456,6 +496,7 @@ var Player = {
 
   /* ---- tracce audio / sottotitoli ---- */
   loadTracks: function () {
+    this.ready = true;   // riproduzione avviata e punto di ripresa raggiunto
     var tracks = [];
     try { tracks = this.av.getTotalTrackInfo() || []; } catch (e) { Log.error('tracce', e.message); }
     this.audioTracks = []; this.subs.embedded = [];
@@ -616,6 +657,7 @@ var Player = {
     }
     var wasOpen = this.menuOpen, prevFocus = Nav.current && Nav.current.textContent;
     this.menuOpen = true;
+    this.checkIntro();
     $('p-menu').classList.add('show');
     this.showOsd(true);
     Nav.setScope($('p-menu'));
@@ -660,6 +702,7 @@ var Player = {
     if (!this.menuOpen) return;
     this.closeStyle();
     this.menuOpen = false;
+    this.checkIntro();
     $('p-menu').classList.remove('show');
     Nav.blur();
     Nav.setScope($('screen-player'));

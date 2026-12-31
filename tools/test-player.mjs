@@ -25,7 +25,7 @@ const ctx = vm.createContext({
   artFor: () => ({}), setTitle() {}, pad2: String, fmtTime: () => '', toast() {}, fetchText: async () => '',
   setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {}
 });
-for (const f of ['core/media', 'player/subtitles', 'player/substyle', 'player/player']) vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
+for (const f of ['core/media', 'core/intro', 'player/subtitles', 'player/substyle', 'player/player']) vm.runInContext(fs.readFileSync(`src/js/${f}.js`, 'utf8'), ctx, { filename: f });
 const { Player, SubStyle, cleanSub, parseSubs, sortSubs, langName } = ctx;
 
 const wait = () => new Promise((ok) => setImmediate(ok));
