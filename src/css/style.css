@@ -298,7 +298,8 @@ body.lite .dv-fig, body.lite .dv-plus { -webkit-transition: none; transition: no
   background:
     linear-gradient(90deg, #07080c 0%, rgba(7,8,12,0.92) 32%, rgba(7,8,12,0.45) 62%, rgba(7,8,12,0.1) 100%),
     linear-gradient(0deg, #07080c 0%, rgba(7,8,12,0.7) 30%, rgba(7,8,12,0) 60%); }
-.detail-body { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; padding: 130px 90px 300px; }
+.detail-body { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; padding: 130px 90px 300px;
+  overflow-anchor: none; /* lo scorrimento lo decide Nav: tornando a una scheda deve restare quello di prima */ }
 .detail-head { width: 1100px; }
 .d-title { min-height: 120px; display: -webkit-box; display: flex; align-items: flex-end; margin-bottom: 24px; }
 .d-name { font-family: 'Outfit', sans-serif; font-size: 92px; font-weight: 800; line-height: 1; letter-spacing: -2px; text-shadow: 0 4px 30px rgba(0,0,0,0.5); }
@@ -341,6 +342,20 @@ body.lite .dv-fig, body.lite .dv-plus { -webkit-transition: none; transition: no
 .d-hint { margin: 26px 90px 0; font-size: 21px; color: #8f98ab; white-space: nowrap; opacity: 0; }
 .d-hint b { color: #d5dae6; }
 .eps .d-hint { opacity: 1; }
+/* saga e titoli simili, sotto a tutto */
+.d-more { margin: 24px -90px 0; }
+.d-more .row { padding-bottom: 6px; }
+.d-more .row-title { opacity: 1; }
+.d-more .row-title span { margin-left: 16px; font-family: 'Inter', sans-serif; font-size: 23px; font-weight: 500; color: #8f98ab; }
+.d-more .row-items { padding: 28px 0 24px; }
+.d-more .card { opacity: 1; -webkit-transform-origin: 50% 150px; transform-origin: 50% 150px; }
+.d-more .card.here .card-img { box-shadow: 0 0 0 4px #ff4655; }
+.d-more .card.here.focused .card-img { box-shadow: 0 0 0 4px #fff, 0 24px 50px rgba(0,0,0,0.75); }
+.d-more .card.here .card-badge { background: #e50914; }
+.d-more .ep-done { z-index: 2; }
+.card-name { position: relative; margin-top: 16px; font-size: 21px; line-height: 27px; font-weight: 600; color: #d5dae6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-year { position: relative; margin-top: 2px; min-height: 24px; font-size: 19px; line-height: 24px; color: #8f98ab; }
+.card.focused .card-name { color: #fff; }
 
 /* ================= SORGENTI ================= */
 .s-bg { position: absolute; left: -60px; top: -60px; width: 2040px; height: 1200px; background-size: cover; background-position: center; opacity: .35; }

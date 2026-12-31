@@ -82,6 +82,9 @@ var Nav = {
     for (var i = 0; i < items.length; i++) {
       var el = items[i];
       if (el === cur) continue;
+      // data-lane (saga e titoli simili nella scheda): con destra/sinistra non si entra nella riga e non se ne esce
+      if ((dir === 'left' || dir === 'right') && el.parentElement !== cur.parentElement &&
+        (el.parentElement.hasAttribute('data-lane') || cur.parentElement.hasAttribute('data-lane'))) continue;
       var r = el.getBoundingClientRect();
       var x = r.left + r.width / 2, y = r.top + r.height / 2, main, cross;
       if (dir === 'left') { if (r.right > cr.left + 4) continue; main = cr.left - r.right; cross = Math.abs(y - cy); }

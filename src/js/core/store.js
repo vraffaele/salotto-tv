@@ -6,7 +6,7 @@ var Store = {
   /* Con un ospite sul divano la cronologia si scrive solo qui, in memoria: { chiave: JSON, o null se tolta }.
    * Quando si alza (o l'app si chiude) sparisce e torna tutto com'era. null: nessun ospite. */
   guest: null,
-  HISTORY: /^(progress|seen|searches|library\.hidden|lastStream|tonight\.(dismissed|recent|last)|tv\.(last|prev))(\.|$)/,
+  HISTORY: /^(progress|seen|searches|library\.hidden|lastStream|tmdbIds|tonight\.(dismissed|recent|last)|tv\.(last|prev))(\.|$)/,
   temp: function (k) { return this.guest && this.HISTORY.test(k); },
   /* esegue fn sui dati veri anche con un ospite: per ciò che deve restare, come togliere una persona */
   raw: function (fn) {
