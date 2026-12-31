@@ -52,7 +52,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `sofaart.js` | `SofaArt`: disegni a strati delle persone (corpo, viso, capelli, occhiali, accessorio) e del divano piccolo della Home |
 | | `mood.js` | `Mood`: i colori di chi è seduto, mescolati nello sfondo della Home e del divano |
 | | `waitcard.js` | `WaitCard`: la domanda "Aspettare Anna?" |
-| | `trailer.js` | `Trailer`: popup con il trailer di YouTube sopra la scheda |
+| | `trailer.js` | `Trailer`: popup con il trailer di YouTube sopra la scheda. Il player sta in una pagina su GitHub Pages (ramo `gh-pages`, un solo file), perché YouTube rifiuta le app aperte da `file://` |
 | | `dropdown.js` | `Dropdown`: menu a tendina col telecomando (usato dai filtri delle sorgenti) |
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |

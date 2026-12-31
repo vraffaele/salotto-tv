@@ -2,13 +2,14 @@
 'use strict';
 
 /* Trailer.idsOf(meta) dà gli id dei video YouTube del titolo; Trailer.open(meta) apre il popup.
- * Il player di YouTube sta in un <iframe> e si comanda con postMessage, lo stesso protocollo della
- * sua libreria JavaScript, che così non serve caricare.
+ * YouTube rifiuta le pagine aperte da file://, come l'app sul TV (errore 153, manca il referrer): il riquadro
+ * apre quindi una pagina su GitHub Pages (ramo gh-pages) che contiene solo il player e fa da tramite.
+ * Si comanda con postMessage, lo stesso protocollo della libreria JavaScript di YouTube, che così non serve caricare.
  * Mentre è aperto, main.js gli passa tutti i tasti con Trailer.onKey(e): il fuoco di Nav resta sul
  * pulsante della scheda, e il riquadro di YouTube non deve mai prendere quello della pagina,
  * altrimenti Indietro non arriva più a Salotto. */
 var Trailer = {
-  HOSTS: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],   // OK dopo un errore passa all'altro
+  PAGE: 'https://vraffaele.github.io/salotto-tv/',
   WAIT_MS: 20000,
   ERRORS: {
     2: 'indirizzo del video non valido',
@@ -20,7 +21,7 @@ var Trailer = {
   },
   STATES: { '-1': 'non iniziato', 0: 'finito', 1: 'in riproduzione', 2: 'in pausa', 3: 'caricamento', 5: 'pronto' },
 
-  frame: null, host: 0, id: null, state: null, failed: false, hello: null, timer: null, guard: null,
+  frame: null, ids: [], n: 0, state: null, failed: false, pageOk: false, hello: null, timer: null, guard: null,
 
   idsOf: function (meta) {
     var ids = [];
@@ -36,9 +37,10 @@ var Trailer = {
 
   open: function (meta) {
     var el = $('trailer'), self = this;
-    this.id = this.idsOf(meta)[0];
-    if (!this.id || this.isOpen()) return;
-    this.host = 0;
+    if (this.isOpen()) return;
+    this.ids = this.idsOf(meta);
+    this.n = 0;
+    if (!this.ids.length) return;
     $('tr-title').textContent = meta.name || '';
     el.style.display = 'block';
     void el.offsetWidth;   // forza il layout, così l'animazione d'ingresso parte
@@ -58,17 +60,20 @@ var Trailer = {
   },
 
   load: function () {
-    var self = this, f = document.createElement('iframe'), host = this.HOSTS[this.host], tries = 0;
+    var self = this, f = document.createElement('iframe'), id = this.ids[this.n], tries = 0;
     this.unload();
     this.failed = false;
+    this.pageOk = false;
     this.state = null;
     this.say('Carico il trailer…');
-    Log.info('trailer:', this.id, 'da', host, '· pagina', location.protocol, '· referrer "' + document.referrer + '"');
+    Log.info('trailer:', id, 'da', this.PAGE);
     f.setAttribute('allow', 'autoplay; encrypted-media');
-    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.tabIndex = -1;
-    f.onload = function () { Log.info('trailer: riquadro caricato'); };
-    f.src = host + '/embed/' + this.id + '?autoplay=1&enablejsapi=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&hl=it';
+    f.onload = function () {
+      Log.info('trailer: riquadro caricato');
+      setTimeout(function () { if (self.frame === f && !self.pageOk) self.fail(null, 'la pagina del player non risponde'); }, 2000);
+    };
+    f.src = this.PAGE + '?v=' + id;
     this.frame = f;
     $('tr-video').appendChild(f);
     // si ripete finché il player non risponde: prima di essere pronto ignora i messaggi
@@ -77,7 +82,8 @@ var Trailer = {
       self.post({ event: 'listening' });
     }, 250);
     this.timer = setTimeout(function () {
-      if (self.state === null) self.fail(null, 'YouTube non risponde');
+      if (!self.pageOk) self.fail(null, 'la pagina del player non risponde');
+      else if (self.state === null) self.fail(null, 'YouTube non risponde');
       else self.fail(null, 'il video non parte (stato: ' + self.STATES[self.state] + ')');
     }, this.WAIT_MS);
   },
@@ -94,18 +100,20 @@ var Trailer = {
     this.frame = null;
   },
 
+  origin: function () { return this.PAGE.split('/').slice(0, 3).join('/'); },
   post: function (msg) {
     if (!this.frame || !this.frame.contentWindow) return;
     msg.id = 'trailer'; msg.channel = 'widget';
-    this.frame.contentWindow.postMessage(JSON.stringify(msg), this.HOSTS[this.host]);
+    this.frame.contentWindow.postMessage(JSON.stringify(msg), this.origin());
   },
   command: function (func, args) { this.post({ event: 'command', func: func, args: args || [] }); },
 
   onMessage: function (e) {
     var d;
-    if (!this.frame || e.source !== this.frame.contentWindow || e.origin !== this.HOSTS[this.host]) return;
+    if (!this.frame || e.source !== this.frame.contentWindow || e.origin !== this.origin()) return;
     try { d = JSON.parse(e.data); } catch (err) { return; }
     if (!d || !d.event) return;
+    if (d.event === 'salottoPage') { this.pageOk = true; Log.info('trailer: pagina del player pronta'); return; }
     if (d.event === 'initialDelivery' || d.event === 'onReady') {
       clearInterval(this.hello);
       if (d.event === 'onReady') {
@@ -136,9 +144,9 @@ var Trailer = {
     this.failed = true;
     clearTimeout(this.timer);
     clearInterval(this.hello);
-    Log.error('trailer: ' + (code === null ? '' : 'errore ' + code + ', ') + why + ' · ' + this.HOSTS[this.host] + ' · ' + this.id);
+    Log.error('trailer: ' + (code === null ? '' : 'errore ' + code + ', ') + why + ' · ' + this.ids[this.n]);
     this.say('<b class="tr-err">Il trailer non parte' + (code === null ? '' : ' · errore ' + Number(code)) + '</b><br>' + why +
-      '<br><b>OK</b> riprova in un altro modo &nbsp;·&nbsp; <b>Indietro</b> chiudi');
+      '<br><b>OK</b> ' + (this.ids.length > 1 ? 'prova un altro trailer' : 'riprova') + ' &nbsp;·&nbsp; <b>Indietro</b> chiudi');
   },
 
   /* solo testi nostri, mai quello che arriva dal riquadro */
@@ -158,7 +166,7 @@ var Trailer = {
     var k = e.keyCode;
     if (isBackKey(k) || k === KEY.STOP) this.close();
     else if (k === KEY.ENTER && this.failed) {
-      this.host = (this.host + 1) % this.HOSTS.length;
+      this.n = (this.n + 1) % this.ids.length;
       this.load();
     } else if (k === KEY.PLAY) this.command('playVideo');
     else if (k === KEY.PAUSE) this.command('pauseVideo');
