@@ -6,6 +6,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
 ### Aggiunto
 - **Saghe e titoli simili**: in fondo alla scheda di un film ci sono tutti i capitoli della sua saga, in ordine di uscita e con
   quello aperto segnato "Sei qui"; sotto, per film e serie, i titoli simili. OK apre la scheda, Indietro torna a quella di prima
