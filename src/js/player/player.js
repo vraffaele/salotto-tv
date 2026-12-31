@@ -20,6 +20,11 @@ var Player = {
     this.next = { stream: null, prefetched: false, shown: false, dismissed: false };
     this.hideNext();
     this.hidePauseInfo();
+    this.currentAudio = undefined; this.videoSize = null;
+    this.hideQuality();
+    // cambiando sorgente a metà il film è lo stesso: l'avviso non torna
+    this.quality = { ready: false, done: !!p.live || (!!p.videoId && this.qualitySeen === p.videoId) };
+    this.qualitySeen = null;
     this.stalls = []; this.stallTimer = null; this.startedAt = 0;
     $('p-stall').classList.remove('show');
     var art = artFor(p.meta || {});
@@ -45,7 +50,7 @@ var Player = {
         onbufferingstart: function () { self.spinner(true); self.stalled(); },
         onbufferingprogress: function (pct) { $('p-buf').textContent = pct ? pct + '%' : ''; },
         onbufferingcomplete: function () { self.spinner(false); clearTimeout(self.stallTimer); },
-        oncurrentplaytime: function (ms) { if (ms > 0) self.time = ms; self.renderProgress(); self.checkNext(); },
+        oncurrentplaytime: function (ms) { if (ms > 0) self.time = ms; self.renderProgress(); self.checkNext(); self.checkQuality(); },
         onstreamcompleted: function () { self.onEnded(); },
         onerror: function (err) { Log.error('avplay', err); self.fail('Errore di riproduzione (' + err + ').'); },
         onevent: function (type, data) { Log.info('avplay evento', type, data); },
@@ -106,6 +111,8 @@ var Player = {
     $('p-stall').classList.remove('show');
     this.hidePauseInfo();
     this.hideNext();
+    this.hideQuality();
+    if (this.p) this.qualitySeen = this.p.switching && this.quality.done ? this.p.videoId : null;
     WaitCard.close(true);
     if (this.av) {
       try { this.av.stop(); } catch (e) {}
@@ -157,6 +164,7 @@ var Player = {
     if (live && Live.onFail()) return;
     if (this.tryNext()) return;
     this.spinner(false);
+    this.hideQuality();
     this.errorShown = true;
     this.state = 'error';
     var e = $('p-error');
@@ -214,6 +222,38 @@ var Player = {
   },
   hidePauseInfo: function () { $('p-pause').classList.remove('show'); $('screen-player').classList.remove('pause-on'); },
   pauseInfoVisible: function () { return $('p-pause').classList.contains('show'); },
+
+  /* ---- avviso con le qualità del video (4K, HDR, Dolby) ---- */
+  hideQuality: function () { clearTimeout(this.qualityTimer); $('p-quality').classList.remove('show'); },
+  /* una volta per film o episodio, quando il video scorre davvero e le tracce sono state lette */
+  checkQuality: function () {
+    var q = this.quality, self = this;
+    if (q.done || !q.ready || this.state !== 'playing' || this.pendingSeek !== null || this.menuOpen) return;
+    q.done = true;
+    var list = videoQuality(this.videoSize, this.activeAudio(), this.p.stream && this.p.stream.info), box = $('p-quality');
+    Log.info('qualità', list);
+    if (!list.length) return;
+    box.innerHTML = '';
+    list.forEach(function (x) {
+      var it = h('div', 'pq-i pq-' + x.id);
+      it.appendChild(h('div', 'pq-over', x.over));
+      it.appendChild(h('div', 'pq-name', x.name));
+      box.appendChild(it);
+    });
+    void box.offsetWidth;   // senza, le targhette appena create comparirebbero già ferme
+    box.classList.add('show');
+    this.qualityTimer = setTimeout(function () { self.hideQuality(); }, 3500);
+  },
+  /* traccia audio che si sta ascoltando: quella scelta, o quella che il TV ha preso da solo */
+  activeAudio: function () {
+    var index = this.currentAudio;
+    if (index === undefined) {
+      try {
+        index = this.av.getCurrentStreamInfo().filter(function (t) { return t.type === 'AUDIO'; })[0].index;
+      } catch (e) {}
+    }
+    return this.audioTracks.filter(function (t) { return t.index === index; })[0] || (index === undefined ? this.audioTracks[0] : null) || null;
+  },
 
   /* ---- prossimo episodio ---- */
   hideNext: function () { $('p-next').classList.remove('show'); $('screen-player').classList.remove('next-on'); },
@@ -471,6 +511,8 @@ var Player = {
     if (!video && tracks.length && this.tryNext()) return;
     if (!video && tracks.length) toast('Il TV non trova il video in questo file (codec non supportato?): prova un\'altra sorgente', 8000);
     this.autoSelect();
+    this.videoSize = video;
+    this.quality.ready = true;
   },
   autoSelect: function () {
     var pref = Store.get('lang', 'ita');

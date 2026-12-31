@@ -85,8 +85,10 @@ var AutoPick = {
 
   /* due file dello stesso torrent sono la stessa sorgente */
   sourceId: function (f) { return f.kind === 'torrent' ? f.key.split(':')[0] : f.key; },
-  /* quello che si salva di una sorgente per ritrovarla */
-  ref: function (f) { return { addon: f.addon, name: f.name, binge: f.binge || null, key: f.key }; },
+  /* quello che si salva di una sorgente per ritrovarla; info serve solo al player, per l'avviso con le qualità */
+  ref: function (f) {
+    return { addon: f.addon, name: f.name, binge: f.binge || null, key: f.key, info: { res: f.res, hdr: f.hdr, hdr10p: f.hdr10p, audio: f.audio } };
+  },
 
   sameAsLast: function (f, last) {
     if (!last || f.addon !== last.addon) return false;

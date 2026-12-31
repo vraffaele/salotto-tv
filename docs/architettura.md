@@ -29,6 +29,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `addons.js` | `Addons`: elenco addon, manifest, URL delle risorse, cataloghi, meta, stream, sottotitoli |
 | | `streaming.js` | `StreamServer`: server di streaming sul PC, link per i torrent, ricerca nella rete |
 | | `streamfilter.js` | `streamInfo`/`streamTags` (qualità, HDR, codec, audio, lingua dal testo della sorgente), `StreamFilter`: filtri, conteggi, ordinamento, scelte salvate |
+| | `quality.js` | `videoQuality`: che cosa dire nell'avviso del player (4K, HDR, Dolby), da video, traccia audio in uso e descrizione della sorgente |
 | | `autopick.js` | `AutoPick`: punteggio e scelta della sorgente migliore, con i pesi e il perché della scelta |
 | | `account.js` | `Account`: login, accesso col telefono (link.stremio.com), sincronizzazione addon |
 | | `people.js` | `People`: persone di questo TV, chi è seduto sul divano, chiavi dei dati di persone e gruppi |
@@ -57,7 +58,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | `player/` | `html5-fallback.js` | `Html5AV`: stessa interfaccia di AVPlay basata su `<video>`, per il browser del PC |
 | | `subtitles.js` | parser SRT/VTT, pulizia del testo, ordine delle lingue |
 | | `substyle.js` | `SubStyle`: aspetto dei sottotitoli (dimensione, colore, sfondo, posizione), per il player e l'anteprima nelle Impostazioni |
-| | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, prossimo episodio |
+| | `player.js` | `Player`: AVPlay, tracce audio e sottotitoli, OSD, avviso con le qualità del video, prossimo episodio |
 | | `live.js` | `Live`: diretta TV nel player (zapping, numeri, banner, elenco canali) |
 | `screens/` | `router.js` | `Screens`: pila delle schermate (`push`, `back`), uscita, splash |
 | | `common.js` | utilità condivise, sfondo `Hero` |

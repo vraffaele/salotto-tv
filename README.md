@@ -18,6 +18,7 @@ raccoglie dati.
 - **Riprendere da dove eri rimasto**, anche se avevi iniziato con Stremio sul telefono o sul PC, e passare da solo
   all'episodio dopo.
 - **Segnare come visti** film, episodi o stagioni intere.
+- **Sapere quando un video è speciale**: all'avvio un breve avviso dice se è in 4K, HDR o Dolby.
 - **Regolare i sottotitoli**: lingua, ritardo, dimensione, colore, sfondo e posizione.
 - **Farti consigliare qualcosa.** *Stasera cosa guardo?* ti chiede quanto tempo hai e che genere vuoi, poi propone tre titoli.
 - **Passare da un titolo all'altro.** In fondo alla scheda trovi gli altri film della saga e i titoli simili.
