@@ -128,9 +128,9 @@ la serie. I film non vengono mai inviati.
 
 ### Salta sigla
 
-È già attivo. I tempi delle sigle vengono da [IntroDB](https://introdb.app) (dati con licenza ODbL) e, se lì mancano, da
-[TheIntroDB](https://theintrodb.org). Quando parte un episodio questi siti ricevono quale episodio è e il tuo indirizzo
-IP. Se non vuoi, spegni **Pulsante "Salta sigla"** in **Impostazioni → Riproduzione**: Salotto non chiede più niente.
+È già attivo. I tempi delle sigle vengono da [TheIntroDB](https://theintrodb.org) e, se lì mancano, da
+[IntroDB](https://introdb.app) (dati con licenza ODbL). Quando parte un episodio questi siti ricevono quale episodio è,
+quanto dura il video e il tuo indirizzo IP. Se non vuoi, spegni **Pulsante "Salta sigla"** in **Impostazioni → Riproduzione**: Salotto non chiede più niente.
 
 ### Canali in diretta
 

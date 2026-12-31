@@ -644,12 +644,14 @@ body.no-tizen #av-player { display: none; }
 .pn-fill { height: 100%; width: 0; background: #fff; -webkit-transition: width .5s linear; transition: width .5s linear; }
 .pn-hint { font-size: 20px; color: #8f98ab; margin-top: 14px; }
 
-/* salta sigla: sta sopra i sottotitoli e i comandi, così non si sposta quando compaiono */
-.p-intro { position: absolute; right: 90px; bottom: 410px; z-index: 8; padding: 16px 36px 16px 18px; border-radius: 40px; line-height: 44px; white-space: nowrap;
+/* salta sigla: nello stesso angolo del prossimo episodio; i sottotitoli si stringono per non finirci sotto */
+.p-intro { position: absolute; right: 90px; bottom: 100px; z-index: 8; padding: 16px 36px 16px 18px; border-radius: 40px; line-height: 44px; white-space: nowrap;
   font-family: 'Outfit', sans-serif; font-size: 30px; font-weight: 700; background: rgba(16,18,24,0.96); box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 20px 50px rgba(0,0,0,0.6);
   opacity: 0; visibility: hidden; -webkit-transform: translate3d(60px, 0, 0); transform: translate3d(60px, 0, 0);
   -webkit-transition: opacity .3s, visibility .3s, -webkit-transform .3s; transition: opacity .3s, visibility .3s, transform .3s; }
 .p-intro.show { opacity: 1; visibility: visible; -webkit-transform: none; transform: none; }
+.osd-on .p-intro { bottom: 250px; }
+.intro-on .p-subs { left: 410px; right: 410px; }
 .p-intro b { display: inline-block; padding: 0 18px; margin-right: 18px; border-radius: 22px; background: #fff; color: #0b0d12; font-size: 24px; }
 
 .p-menu { position: absolute; right: 0; top: 0; bottom: 0; width: 1100px; z-index: 9; padding: 90px 70px; display: -webkit-box; display: flex;

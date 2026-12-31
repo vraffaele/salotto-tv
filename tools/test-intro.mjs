@@ -37,10 +37,10 @@ for (const f of ['core/intro', 'player/player']) vm.runInContext(fs.readFileSync
 const { Player, Intro } = ctx;
 
 const A = 'api.introdb.app', B = 'api.theintrodb.org';
-const EP = { url: 'x', type: 'series', videoId: 'tt0944947:1:2', video: { season: 1, episode: 2 }, meta: { id: 'tt0944947' } };
+const EP = { url: 'x', type: 'series', videoId: 'tt0944947:1:2', video: { season: 1, episode: 2 }, meta: { id: 'tt0944947', tvdb_id: 121361 } };
 const wait = () => new Promise((ok) => setImmediate(ok));
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const find = async (p = EP) => plain(await Intro.find(p));
+const find = async (p = EP, ms = 3600000) => plain(await Intro.find(p, ms));
 const shown = () => $('p-intro').on.has('show');
 const at = (ms) => { listener.oncurrentplaytime(ms); return shown(); };
 const key = (k) => Player.onKey({ keyCode: k });
@@ -58,25 +58,26 @@ const test = async (name, fn) => {
 };
 
 const ASK_A = `https://${A}/segments?imdb_id=tt0944947&season=1&episode=2`;
-const ASK_B = `https://${B}/v2/media?imdb_id=tt0944947&season=1&episode=2`;
-await test('dati: IntroDB per primo, con serie, stagione ed episodio', async () => {
-  net[A] = { intro: { start_sec: 6, end_sec: 105, start_ms: 6000, end_ms: 105000 }, no_intro: false };
-  assert.deepEqual(await find(), [{ start: 6000, end: 105000 }]);
-  assert.deepEqual(asked, [ASK_A]);
-});
-await test('dati: se IntroDB non ha la sigla, o non risponde, si chiede a TheIntroDB; senza inizio parte da zero', async () => {
+const ASK_B = `https://${B}/v4/media?tvdb_id=121361&season=1&episode=2&duration_ms=3600000`;
+await test('dati: TheIntroDB per primo, con la durata del video; senza inizio parte da zero', async () => {
   net[B] = { intro: [{ start_ms: null, end_ms: 105072 }], credits: [{ start_ms: 3251053, end_ms: null }] };
-  for (const first of [{ intro: null, no_intro: false }, undefined]) {
-    net[A] = first; asked = []; Intro.cache = {};
-    assert.deepEqual(await find(), [{ start: 0, end: 105072 }]);
-    assert.deepEqual(asked, [ASK_A, ASK_B]);
-  }
+  assert.deepEqual(await find(), [{ start: 0, end: 105072 }]);
+  assert.deepEqual(asked, [ASK_B]);
 });
-await test('dati: se IntroDB dice che la sigla non c\'è, non si chiede all\'altro', async () => {
-  net[A] = { intro: null, no_intro: true };
+await test('dati: senza id TheTVDB si usa quello IMDb, senza durata non la si manda', async () => {
   net[B] = { intro: [{ start_ms: 0, end_ms: 9000 }] };
+  await find({ ...EP, meta: { id: 'tt0944947' } }, 0);
+  assert.deepEqual(asked, [`https://${B}/v4/media?imdb_id=tt0944947&season=1&episode=2`]);
+});
+await test('dati: se TheIntroDB non ha la sigla, o non risponde, si chiede a IntroDB', async () => {
+  net[A] = { intro: { start_sec: 6, end_sec: 105, start_ms: 6000, end_ms: 105000 }, no_intro: false };
+  for (const first of [{ credits: [] }, undefined]) {
+    net[B] = first; asked = []; Intro.cache = {};
+    assert.deepEqual(await find(), [{ start: 6000, end: 105000 }]);
+    assert.deepEqual(asked, [ASK_B, ASK_A]);
+  }
+  net[A] = { intro: null, no_intro: true }; Intro.cache = {};
   assert.deepEqual(await find(), []);
-  assert.deepEqual(asked, [ASK_A]);
 });
 await test('dati: tempi senza senso o servizi spenti danno un elenco vuoto, e poi si riprova', async () => {
   for (const intro of [[{ start_ms: 5000, end_ms: null }], [{ start_ms: 9000, end_ms: 4000 }], [null], [], undefined]) {
@@ -88,11 +89,14 @@ await test('dati: tempi senza senso o servizi spenti danno un elenco vuoto, e po
   net[A] = { intro: { start_ms: 0, end_ms: 9000 } };
   assert.equal((await find()).length, 1);
 });
-await test('dati: lo stesso episodio si chiede una volta sola', async () => {
-  net[A] = { intro: { start_ms: 0, end_ms: 9000 } };
+await test('dati: lo stesso episodio si chiede una volta sola, un\'altra versione di nuovo', async () => {
+  net[B] = { intro: [{ start_ms: 0, end_ms: 9000 }] };
   await Promise.all([find(), find()]);
   await find();
   assert.equal(asked.length, 1);
+  net[B] = { intro: [{ start_ms: 0, end_ms: 9000 }] };
+  await find(EP, 3450000);
+  assert.ok(asked.pop().endsWith('duration_ms=3450000'));
 });
 await test('nessuna richiesta da spento, per i film, la diretta e gli id con un\'altra numerazione', async () => {
   await find({ type: 'movie', videoId: 'tt1', meta: {} });
@@ -115,10 +119,15 @@ await test('pulsante: OK va subito alla fine; se il TV atterra poco prima non ri
   await play();
   at(70000);
   assert.equal(key(13), true);
-  assert.equal(seeks[0].ms, 150000);
-  assert.equal(shown(), false);
-  assert.equal(at(70500), false, 'non durante il salto');
+  assert.equal(seeks[0].ms, 149000);
+  at(70500);
+  assert.deepEqual([shown(), $('p-intro-t').textContent], [true, 'Salto…'], 'durante il salto lo dice');
+  key(13); key(13); key(13);
+  assert.deepEqual([Player.state, seeks.length], ['playing', 1], 'altri OK non mettono in pausa e non saltano ancora');
   seeks[0].ok();
+  key(13);
+  assert.deepEqual([Player.state, shown()], ['playing', false], 'nemmeno appena arrivati');
+  Player.okFrom = 0;
   assert.equal(at(144000), false);
   assert.equal(at(70000), true);
   assert.equal(Player.state, 'playing');
@@ -128,6 +137,8 @@ await test('pulsante: se il salto non riesce si può riprovare', async () => {
   await play();
   at(70000); key(13); seeks[0].ko('errore');
   assert.equal(at(71000), true);
+  key(13);
+  assert.equal(seeks.length, 2);
 });
 await test('pulsante: gli altri tasti fanno quello che fanno sempre; in pausa OK riprende', async () => {
   net[A] = INTRO;

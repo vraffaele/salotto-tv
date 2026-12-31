@@ -19,7 +19,7 @@ var Player = {
     this.lastSub = '';
     this.next = { stream: null, prefetched: false, shown: false, dismissed: false };
     this.hideNext();
-    this.ready = false; this.intros = []; this.introSkipped = null;
+    this.ready = false; this.intros = []; this.introSkipped = null; this.okFrom = 0;
     this.showIntro(null);
     this.hidePauseInfo();
     this.stalls = []; this.stallTimer = null; this.startedAt = 0;
@@ -59,6 +59,7 @@ var Player = {
         clearTimeout(self.startTimer);
         self.startedAt = Date.now();
         self.duration = av.getDuration() || 0;
+        Intro.find(p, self.duration).then(function (list) { if (self.p === p) self.intros = list; });
         av.play();
         self.state = 'playing';
         // AVPlay accetta setSelectTrack e seekTo solo a riproduzione avviata, e non due operazioni
@@ -92,11 +93,6 @@ var Player = {
       if (self.p === p && self.state === 'loading') { Log.info('avvio troppo lento'); self.tryNext(); }
     }, 20000);
     if (!p.live) this.loadExternalSubs();
-    Intro.find(p).then(function (list) {
-      if (self.p !== p) return;
-      self.intros = list;
-      if (list.length) Log.info('sigla', list);
-    });
     clearInterval(this.saveTimer); clearInterval(this.subTimer);
     this.saveTimer = setInterval(function () { self.saveProgress(); }, 10000);
     this.subTimer = setInterval(function () { self.updateExternalSub(); }, 200);
@@ -228,6 +224,8 @@ var Player = {
   showIntro: function (seg) {
     this.intro = seg;   // la sigla che OK salterebbe adesso
     $('p-intro').classList.toggle('show', !!seg);
+    $('screen-player').classList.toggle('intro-on', !!seg);
+    $('p-intro-t').textContent = 'Salta sigla';
     $('p-ok').textContent = seg ? 'salta sigla' : 'pausa';
   },
   /* Il pulsante c'è solo quando OK salta davvero: non in pausa, durante un salto, nei menu o col prossimo episodio.
@@ -243,10 +241,15 @@ var Player = {
   skipIntro: function () {
     clearTimeout(this.seekTimer);
     this.introSkipped = this.intro;
-    this.pendingSeek = this.intro.end;
+    this.pendingSeek = this.intro.end - 1000;   // meglio un secondo di sigla che perdere l'inizio della scena
     this.lastSeekAt = Date.now();
-    this.checkIntro();
-    this.seekNow();
+    // il TV può metterci qualche secondo: il pulsante lo dice, e altri OK intanto non mettono in pausa
+    this.okFrom = Date.now() + 15000;
+    this.showIntro(null);
+    $('p-intro').classList.add('show');
+    $('screen-player').classList.add('intro-on');
+    $('p-intro-t').textContent = 'Salto…';
+    this.seekNow(true);
   },
 
   /* ---- prossimo episodio ---- */
@@ -393,18 +396,23 @@ var Player = {
     clearTimeout(this.seekTimer);
     this.seekTimer = setTimeout(function () { self.seekNow(); }, 700);
   },
-  /* va al punto scelto (pendingSeek) */
-  seekNow: function () {
+  /* va al punto scelto (pendingSeek); skip: è il salto della sigla */
+  seekNow: function (skip) {
+    function done(ok) {
+      self.pendingSeek = null; self.spinner(false); self.renderProgress();
+      if (!skip) return;
+      self.okFrom = ok ? Date.now() + 1000 : 0;
+      self.showIntro(null);
+    }
     var self = this, target = this.pendingSeek;
     if (target === null) return;
     this.spinner(true);
     try {
       this.av.seekTo(Math.floor(target), function () {
-        self.time = target; self.pendingSeek = null; self.spinner(false); self.renderProgress();
-      }, function (e) {
-        Log.error('seek', e); self.pendingSeek = null; self.spinner(false); self.renderProgress();
-      });
-    } catch (e) { Log.error('seek', e.message); this.pendingSeek = null; this.spinner(false); }
+        self.time = target; done(true);
+        if (skip) { try { Log.info('sigla saltata: chiesto', target, 'arrivato', self.av.getCurrentTime()); } catch (e) {} }
+      }, function (e) { Log.error('seek', e); done(false); });
+    } catch (e) { Log.error('seek', e.message); done(false); }
   },
 
   onKey: function (e) {
@@ -437,6 +445,7 @@ var Player = {
       if (isBackKey(k) || k === KEY.GREEN || k === KEY.YELLOW) { this.closeMenu(); return true; }
       return false; // frecce e OK li gestisce Nav dentro al menu
     }
+    if (k === KEY.ENTER && Date.now() < this.okFrom) return true;
     if (k === KEY.ENTER && this.intro) { this.skipIntro(); return true; }
     switch (k) {
       case KEY.ENTER: case KEY.PLAYPAUSE: this.togglePause(); return true;

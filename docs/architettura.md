@@ -40,7 +40,7 @@ e `qrcode.js` (QR disegnati sul TV):
 | | `refract.js` | `Refract`: accesso col codice a getrefract.app, "visto" a fine visione e coda di quelli segnati a mano (mai i film), punto di ripresa, righe Up Next e Watchlist |
 | | `together.js` | `Together`: chi aspettare prima di andare avanti ("Aspettami"), chi segue una serie per conto suo, chi è rimasto indietro |
 | | `media.js` | immagini di fallback (MetaHub), orologio, lingue |
-| | `intro.js` | `Intro`: inizio e fine della sigla di un episodio, da IntroDB e, se lì manca, da TheIntroDB |
+| | `intro.js` | `Intro`: inizio e fine della sigla di un episodio, da TheIntroDB (secondo la durata del video) e, se lì manca, da IntroDB |
 | | `livetv.js` | `LiveTV`: playlist M3U, guida XMLTV in streaming, preferiti e ultimo canale ([dettagli](tv-in-diretta.md)) |
 | | `epggrid.js` | `EpgGrid`: conti della guida a griglia (caselle, orari, spostamenti), senza disegno |
 | | `phonelink.js` | `PhoneLink`: testo mandato dal telefono al TV tramite ntfy.sh (indirizzi della playlist) |

@@ -8,8 +8,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ### Aggiunto
 - **Salta sigla**: durante la sigla di un episodio compare un pulsante, e OK porta alla fine. Non salta mai da solo e, se per un episodio
-  non ci sono dati, non compare. I tempi arrivano da [IntroDB](https://introdb.app) e, se lì mancano, da [TheIntroDB](https://theintrodb.org),
-  che ricevono l'episodio e l'indirizzo IP. Si spegne in *Impostazioni → Riproduzione*: da spento non parte nessuna richiesta.
+  non ci sono dati, non compare. I tempi arrivano da [TheIntroDB](https://theintrodb.org), che li sceglie anche in base
+  alla durata del video, e se lì mancano da [IntroDB](https://introdb.app): ricevono l'episodio e l'indirizzo IP. Si spegne in *Impostazioni → Riproduzione*: da spento non parte nessuna richiesta.
   Test: `npm run test:intro`.
 
 ## [0.7.0] - 2026-12-31

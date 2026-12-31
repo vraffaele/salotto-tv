@@ -517,7 +517,7 @@ var SetPanels = [
         on: Store.get('autoNext', true), onChange: function (on) { Store.set('autoNext', on); }
       }));
       body.appendChild(SetKit.toggle({
-        key: 'skipintro', title: 'Pulsante "Salta sigla"', sub: 'Chiede i tempi a IntroDB e TheIntroDB, che ricevono l\'episodio e il tuo indirizzo IP.',
+        key: 'skipintro', title: 'Pulsante "Salta sigla"', sub: 'Chiede i tempi a TheIntroDB e IntroDB, che ricevono l\'episodio e il tuo indirizzo IP.',
         on: Intro.enabled(), onChange: function (on) { Intro.setEnabled(on); }
       }));
       // anteprima e quattro scelte: insieme stanno nel pannello, così l'anteprima resta sempre in vista
