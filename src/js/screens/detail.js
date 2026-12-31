@@ -115,6 +115,7 @@ Screens.register('detail', {
         else self.openStreams(null, prog && !prog.finished ? prog.time : 0, vid, true);
       }), 'pick');
     }
+    if (Trailer.idsOf(meta).length) act(makeButton('Trailer', function () { Trailer.open(meta); }), 'trailer');
     if (last && Progress.inContinue(last)) {
       var hide = act(makeButton('Togli da Continua', function () {
         Progress.hideMeta(meta.id); toast('Tolto da Continua a guardare'); removeEl(hide); Nav.focus(first);
@@ -193,7 +194,7 @@ Screens.register('detail', {
     return true;
   },
   hide: function () { Dropdown.close(true); WaitCard.close(true); },
-  leave: function () { Dropdown.close(true); WaitCard.close(true); },
+  leave: function () { Trailer.close(); Dropdown.close(true); WaitCard.close(true); },
   openSeenMenu: function (el) {
     var self = this, meta = this.meta, v = el._video, season = v ? v.season || 0 : el._season, items = [];
     function unseen(list) { return list.filter(function (x) { return !Seen.has(meta.id, x.id); }); }

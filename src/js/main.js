@@ -31,7 +31,7 @@ document.addEventListener('keydown', function (e) {
   }
 
   if (k === KEY.BLUE) { toggleLog(); e.preventDefault(); return; }
-  if (PcAlert.onKey(e) || Guide.onKey(e)) { e.preventDefault(); return; }
+  if (PcAlert.onKey(e) || Trailer.onKey(e) || Guide.onKey(e)) { e.preventDefault(); return; }
   var s = Screens.top();
   if (s && s.onKey && s.onKey(e)) { e.preventDefault(); return; }
 
@@ -50,6 +50,7 @@ document.addEventListener('keydown', function (e) {
 // Se si preme Home durante un film, mette in pausa il decoder e salva il punto
 document.addEventListener('visibilitychange', function () {
   var s = Screens.top();
+  if (document.hidden) Trailer.close();
   if (!document.hidden && s && s.name === 'home') s.syncLibrary();   // magari si è guardato qualcosa sul telefono
   if (!s || s.name !== 'player' || !Player.av) return;
   if (document.hidden) { Player.saveProgress(); try { Player.av.suspend(); } catch (e) {} }

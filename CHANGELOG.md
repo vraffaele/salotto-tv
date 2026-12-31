@@ -6,6 +6,10 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
+### Aggiunto
+- **Trailer**: nella scheda di film e serie il pulsante *Trailer* apre il video di YouTube in un popup, senza uscire da Salotto.
+  **OK** mette in pausa, **Indietro** chiude. Se il video non parte, il popup dice il perché.
+
 ## [0.7.0] - 2026-12-31
 
 ### Aggiunto
