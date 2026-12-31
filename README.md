@@ -17,6 +17,7 @@ raccoglie dati.
   successiva. Puoi anche sceglierla tu, con filtri per qualità, lingua, codec e audio.
 - **Riprendere da dove eri rimasto**, anche se avevi iniziato con Stremio sul telefono o sul PC, e passare da solo
   all'episodio dopo.
+- **Vedere il trailer** in un riquadro sopra la scheda, senza uscire da Salotto.
 - **Segnare come visti** film, episodi o stagioni intere.
 - **Sapere quando un video è speciale**: all'avvio un breve avviso dice se è in 4K, HDR o Dolby.
 - **Regolare i sottotitoli**: lingua, ritardo, dimensione, colore, sfondo e posizione.

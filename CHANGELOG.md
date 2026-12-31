@@ -14,6 +14,8 @@ e il progetto usa il [Semantic Versioning](https://semver.org/lang/it/).
 - **Qualità del video**: quando parte un film o un episodio in 4K, HDR, HDR10+, Dolby Digital, Dolby Digital+ o Dolby Atmos,
   in alto a destra compaiono per qualche secondo delle targhette che lo dicono. 4K e tipo di audio si leggono dal video e dalla traccia
   che si sta ascoltando; HDR e Atmos dalla descrizione della sorgente, perché il TV non li indica. Test: `npm run test:quality`.
+- **Trailer**: nella scheda di film e serie il pulsante *Trailer* apre il video di YouTube in un popup, senza uscire da Salotto.
+  **OK** mette in pausa, **Indietro** chiude. Se il video non parte, il popup dice il perché.
 
 ## [0.7.0] - 2026-12-31
 

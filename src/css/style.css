@@ -957,6 +957,25 @@ body.pc-off .s-pcnote { display: inline-block; margin-left: 18px; padding: 3px 1
 body.lite .pc-aurora, body.lite .pc-halo, body.lite .pc-z span, body.lite .pc-power { animation: none; }
 body.lite .pc-z { display: none; }
 
+/* ================= TRAILER ================= */
+.trailer { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 44; opacity: 0; transition: opacity .25s ease-out; }
+.trailer.open { opacity: 1; }
+.tr-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(4,5,8,0.82); }
+.tr-card { position: absolute; left: 380px; top: 145px; width: 1160px; height: 790px; padding: 0 40px; border-radius: 36px; background: #14161e;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.09), 0 50px 120px rgba(0,0,0,0.7); transform: translate3d(0,40px,0) scale(.96); transition: transform .3s ease-out; }
+.trailer.open .tr-card { transform: none; }
+.tr-head { height: 84px; line-height: 84px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-kicker { font-size: 19px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #ff4655; margin-right: 22px; }
+.tr-title { font-family: 'Outfit', sans-serif; font-size: 34px; font-weight: 700; }
+.tr-video { width: 1080px; height: 608px; border-radius: 16px; overflow: hidden; background: #000; }
+.tr-video iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.tr-msg { margin-top: 26px; font-size: 25px; line-height: 1.5; color: #c3c9d6; }
+.tr-msg b { color: #fff; }
+/* errore: il messaggio va al posto del video */
+.trailer.fail .tr-video { opacity: 0; }
+.trailer.fail .tr-msg { position: absolute; left: 40px; right: 40px; top: 290px; margin: 0; text-align: center; line-height: 1.8; }
+.tr-msg .tr-err { font-size: 36px; color: #ff7a85; }
+
 /* ================= STASERA COSA GUARDO? ================= */
 .tn-key { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 12px; background: #ffc400; }
 .tn-key.red { background: #e50914; margin-right: 8px; }
